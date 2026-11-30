@@ -540,5 +540,13 @@
   "file": "src/StarterPlayer/StarterPlayerScripts/TutorialClient.client.luau",
   "attributes": [],
   "lines": 100
+ },
+ {
+  "studioPath": "ServerStorage.IslandKit",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ServerStorage/IslandKit.luau",
+  "attributes": [],
+  "lines": 143
  }
 ]

@@ -18,7 +18,20 @@ Claude makes the "ask first" calls itself and posts a one-line plan before each 
    - HUDReef has leather capsules, brass rims and pirate fonts.
    - Shop/settings cards are leather. The tutorial note sits under windows.
    - Old looks kept: `UI_v1_Backup`, `UI_v2_Backup`, `archive/`.
-2. ☐ Island 5× bigger: harbour town, shipwreck cove (battle lobby), breeding lab, crafting workshop, boat dock, trading plaza placeholder, leaderboard wall, spin wheel stand, Pod Sanctuary pets. No seaweed, torches, flower bushes, lanterns or Lighting.
+2. ✅ Island 5× bigger (30 Nov, v114):
+   - Land went from about 360 to 1,959 sampled cells. The new area is x −270…260, z −380…130; the reef side (+Z) stays open water.
+   - Terrain: grass hills, shore rocks, 110 cloned palms, sandstone paths from the spawn to every district, and a signpost by the spawn.
+   - District positions (all under `workspace.Island.Districts`):
+     - Harbour Town (−175,−40): 7 houses, 2 stalls, a well, a west jetty
+     - Shipwreck Cove (175,−120): a wreck, benches, and the **BattlePad** (`Feature=BattleLobby`)
+     - Breeding Lab (172,40): 4 glowing tanks and the **BreedingDesk** (`Feature=Breeding`)
+     - Crafting Workshop (−150,−210): workbench (`Feature=Crafting`) and cauldron (`Feature=Potions`)
+     - Trading Plaza (0,−200): 8 closed tents and the **LeaderboardWall** (5 boards, `Leaderboard` attribute)
+     - Boat Dock (0,−330): pier and **Ferry** (`Feature=BoatToReef2`)
+     - SpinWheel (22,−78), `Feature=DailySpin`
+   - Built with `ServerStorage.IslandKit` (hut, stall, barrel, crates, signpost, board, fence, path, wreck, tank, flatten).
+   - Later features hook onto the `Feature` attributes.
+   - Still to do: fill the Pod Sanctuary with pets (Part 8).
 3. ☐ Balance pass (step 8)
 4. ☐ Event scheduler + battle lobby + pot (step 9)
 5. ☐ Battle modes: Harpoon FFA, Coral Rush (solo mining race), Reef Defence (2 teams) + pot payout (step 10)
