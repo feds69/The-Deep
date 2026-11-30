@@ -1,22 +1,25 @@
 -- THE DEEP UI THEME v2: ocean blues with coral accents
 local T={}
 local C3=Color3.fromRGB
-T.Ink=C3(8,26,50)        -- outlines
-T.Navy=C3(14,46,92)      -- panel base
-T.Blue=C3(30,112,206)    -- panel top
-T.Deep=C3(10,34,70)
-T.Aqua=C3(70,211,230)
-T.Coral=C3(255,118,88)
-T.CoralDark=C3(206,72,56)
-T.Cream=C3(255,244,222)
-T.Sand=C3(30,74,132)     -- inner rows (kept name for compatibility)
+-- House style (30 Nov): "sea-worn pirate log with bioluminescent glow". Same keys as before so every window re-skins:
+-- leather panels, brass/ink outlines, wax-red actions, cyan glow accent. Old navy/brass values: ServerStorage.UI_v1_Backup.UITheme
+T.Ink=C3(30,18,10)       -- outlines (dark tar)
+T.Navy=C3(62,40,24)      -- panel base (sea-worn leather)
+T.Blue=C3(104,70,40)     -- panel top (lighter leather)
+T.Deep=C3(38,24,14)
+T.Aqua=C3(77,234,255)    -- bioluminescent accent / primary action
+T.Coral=C3(168,42,40)    -- wax red
+T.CoralDark=C3(118,26,26)
+T.Cream=C3(250,236,206)  -- parchment
+T.Sand=C3(84,56,32)      -- inner rows (kept name for compatibility)
 T.Teal=T.Aqua
 T.Sun=C3(255,206,92)
 T.Air=C3(92,214,255)
 T.Health=C3(255,96,104)
-T.Muted=C3(160,196,232)
-T.Font=Font.new("rbxasset://fonts/families/FredokaOne.json")
-T.Body=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Bold)
+T.Muted=C3(210,188,150)
+T.Brass=C3(206,160,82)
+T.Font=Font.new("rbxasset://fonts/families/Fondamento.json")
+T.Body=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Bold)
 T.Icons={Pearl="rbxassetid://129716615912735"}
 T.Images={
  harpoon="rbxassetid://90600165205061", -- kind -> rbxassetid (Deep icon art)

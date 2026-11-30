@@ -12,11 +12,13 @@ local player=Players.LocalPlayer
 local cam=workspace.CurrentCamera
 
 local C3=Color3.fromRGB
-local P={abyss=C3(4,27,45),lume=C3(77,234,255),lumePale=C3(158,245,255),text=C3(232,251,255),muted=C3(157,195,212),
-	ink=C3(4,27,45),pearl=C3(255,214,128),gold=C3(255,182,73),warn=C3(255,93,143),health=C3(255,115,181)}
-local F_DISPLAY=Font.new("rbxasset://fonts/families/JosefinSans.json",Enum.FontWeight.Bold)
-local F_DATA=Font.new("rbxasset://fonts/families/Jura.json",Enum.FontWeight.Bold)
-local F_BODY=Font.new("rbxasset://fonts/families/Nunito.json",Enum.FontWeight.Bold)
+-- House style (30 Nov): "sea-worn pirate log with bioluminescent glow" = barnacled leather + brass frames + parchment ink, cyan glow for anything alive/rare.
+-- abyss = dark sea-worn leather, lumePale = brass rim, lume = bioluminescent cyan accent. Glass v2 colours: ServerStorage.UI_v2_Backup.HUDReef
+local P={abyss=C3(38,24,14),lume=C3(77,234,255),lumePale=C3(206,160,82),text=C3(250,236,206),muted=C3(206,184,150),
+	ink=C3(38,24,14),pearl=C3(255,214,128),gold=C3(255,182,73),warn=C3(222,62,62),health=C3(226,80,80)}
+local F_DISPLAY=Font.new("rbxasset://fonts/families/Fondamento.json",Enum.FontWeight.Regular)
+local F_DATA=Font.new("rbxasset://fonts/families/SpecialElite.json",Enum.FontWeight.Regular)
+local F_BODY=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Bold)
 local ICON={store=Vector2.new(0,0),bag=Vector2.new(128,0),book=Vector2.new(256,0),settings=Vector2.new(384,0),
 	pearl=Vector2.new(0,128),air=Vector2.new(128,128),heart=Vector2.new(256,128),pick=Vector2.new(384,128)}
 
@@ -38,9 +40,9 @@ local function icon(parent,name,color,size,props)
 	for k,v in pairs(props or {}) do i[k]=v end return i
 end
 local function glass(parent,props)
-	local f=new("Frame",parent,{BackgroundColor3=P.abyss,BackgroundTransparency=0.35,BorderSizePixel=0})
+	local f=new("Frame",parent,{BackgroundColor3=P.abyss,BackgroundTransparency=0.12,BorderSizePixel=0})
 	corner(f,999)
-	local s=new("UIStroke",f,{Color=P.lumePale,Transparency=0.6,Thickness=1.2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+	local s=new("UIStroke",f,{Color=P.lumePale,Transparency=0.15,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 	new("UIGradient",f,{Rotation=90,Transparency=NumberSequence.new(0.05,0.3)})
 	for k,v in pairs(props or {}) do f[k]=v end return f,s
 end
@@ -72,7 +74,7 @@ local function paintBag()
 	bagLbl.Text=n.."/"..cap
 	local full=n>=cap
 	bagLbl.TextColor3=full and P.warn or (n>=cap*0.8 and P.pearl or P.text)
-	bStroke.Color=full and P.warn or P.lumePale bStroke.Transparency=full and 0.1 or 0.6
+	bStroke.Color=full and P.warn or P.lumePale bStroke.Transparency=full and 0 or 0.15
 end
 paintBag()
 player:GetAttributeChangedSignal("BagCap"):Connect(paintBag)
@@ -140,8 +142,8 @@ local function orb(order,name,text,key,onClick)
 	end
 	local b=new("TextButton",h,{BackgroundTransparency=1,Text="",Size=UDim2.fromScale(1,1),ZIndex=5})
 	local sc=new("UIScale",o)
-	b.MouseEnter:Connect(function() tw(sc,0.15,{Scale=1.08}) tw(glow,0.2,{ImageTransparency=0.6}) tw(ic,0.2,{ImageColor3=P.lume}) tw(st,0.2,{Transparency=0.15}) end)
-	b.MouseLeave:Connect(function() tw(sc,0.15,{Scale=1}) tw(glow,0.25,{ImageTransparency=1}) tw(ic,0.25,{ImageColor3=P.lumePale}) tw(st,0.25,{Transparency=0.6}) end)
+	b.MouseEnter:Connect(function() tw(sc,0.15,{Scale=1.08}) tw(glow,0.2,{ImageTransparency=0.6}) tw(ic,0.2,{ImageColor3=P.lume}) tw(st,0.2,{Transparency=0}) end)
+	b.MouseLeave:Connect(function() tw(sc,0.15,{Scale=1}) tw(glow,0.25,{ImageTransparency=1}) tw(ic,0.25,{ImageColor3=P.lumePale}) tw(st,0.25,{Transparency=0.15}) end)
 	b.MouseButton1Click:Connect(function()
 		sonar(h,UDim2.fromOffset(40,28),P.lume,56)
 		local s=RS:FindFirstChild("SFX") and RS.SFX:FindFirstChild("Click") if s then local c=s:Clone() c.PlaybackSpeed=1.2 c.Parent=cam c:Play() game.Debris:AddItem(c,2) end

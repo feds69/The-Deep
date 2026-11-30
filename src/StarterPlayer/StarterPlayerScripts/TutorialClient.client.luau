@@ -28,7 +28,7 @@ local ORDER={"welcome","dive","mine","book","sell","goal"}
 local function tw(o,t,p,s) local x=TS:Create(o,TweenInfo.new(t,s or Enum.EasingStyle.Quad,Enum.EasingDirection.Out),p) x:Play() return x end
 local function new(class,parent,props) local o=Instance.new(class) for k,v in pairs(props or {}) do o[k]=v end o.Parent=parent return o end
 
-local gui=new("ScreenGui",player:WaitForChild("PlayerGui"),{Name="Tutorial",ResetOnSpawn=false,DisplayOrder=8,IgnoreGuiInset=true,Enabled=false})
+local gui=new("ScreenGui",player:WaitForChild("PlayerGui"),{Name="Tutorial",ResetOnSpawn=false,DisplayOrder=1,IgnoreGuiInset=true,Enabled=false})
 local note=new("ImageLabel",gui,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.page[1],ImageRectSize=A.PaperRect.page[2],
 	AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,150),Size=UDim2.fromOffset(470,150)})
 local sc=new("UIScale",note)

@@ -96,7 +96,7 @@ local function makeWindow(name,title,col,w,h)
 	end
 	function obj:show(id)
 		for k,pg in pairs(self.pages) do pg.Visible=(k==id) end
-		for k,setc in pairs(self.tabBtns) do setc(k==id and T.Aqua or Color3.fromRGB(28,70,128)) end
+		for k,setc in pairs(self.tabBtns) do setc(k==id and T.Aqua or T.Sand) end
 		self.current=id if self.onShow then self.onShow(id) end
 	end
 	windows[name]=obj
@@ -129,10 +129,10 @@ local function emptyState(pg,iconKind,title,sub)
 end
 -- premium item card
 local function itemCard(pg,order,o)
-	local h,card=T.card(pg,UDim2.new(),UDim2.new(),nil,Color3.fromRGB(26,80,150),18) h.LayoutOrder=order
+	local h,card=T.card(pg,UDim2.new(),UDim2.new(),nil,T.Blue,18) h.LayoutOrder=order
 	local stripe=Instance.new("Frame",card) stripe.BackgroundColor3=o.color or T.Aqua stripe.BorderSizePixel=0 stripe.Size=UDim2.new(1,-16,0,6) stripe.Position=UDim2.fromOffset(8,8) T.corner(stripe,3)
 	local plate=Instance.new("Frame",card) plate.BackgroundColor3=Color3.new(1,1,1) plate.BorderSizePixel=0 plate.Position=UDim2.fromOffset(10,18) plate.Size=UDim2.new(1,-20,0,100) T.corner(plate,14)
-	local pg2=Instance.new("UIGradient",plate) pg2.Rotation=90 pg2.Color=ColorSequence.new(Color3.fromRGB(20,64,124),Color3.fromRGB(8,30,62))
+	local pg2=Instance.new("UIGradient",plate) pg2.Rotation=90 pg2.Color=ColorSequence.new(Color3.fromRGB(70,48,28),Color3.fromRGB(34,22,12))
 	plate.ClipsDescendants=true
 	T.porthole(plate,o.color or T.Aqua,94)
 	local ic=T.icon(plate,o.icon,80) ic.AnchorPoint=Vector2.new(0.5,0.5) ic.Position=UDim2.fromScale(0.5,0.5) ic.ZIndex=8
@@ -326,7 +326,7 @@ local pgSet=set:page("Main",nil)
 local sl=Instance.new("UIListLayout",pgSet) sl.Padding=UDim.new(0,12) sl.SortOrder=Enum.SortOrder.LayoutOrder
 local function toggleRow(order,label,desc,attr,default)
 	if player:GetAttribute(attr)==nil then player:SetAttribute(attr,default) end
-	local h,card=T.card(pgSet,UDim2.new(1,-6,0,68),UDim2.new(),nil,Color3.fromRGB(26,80,150),16) h.LayoutOrder=order
+	local h,card=T.card(pgSet,UDim2.new(1,-6,0,68),UDim2.new(),nil,T.Blue,16) h.LayoutOrder=order
 	local t=T.title(card,label,22) t.Position=UDim2.fromOffset(20,9) t.Size=UDim2.new(1,-140,0,28) t.TextXAlignment=Enum.TextXAlignment.Left
 	local d=T.text(card,desc,13,T.Muted,T.Body) d.Position=UDim2.fromOffset(20,37) d.Size=UDim2.new(1,-140,0,20) d.TextXAlignment=Enum.TextXAlignment.Left
 	local sw=Instance.new("TextButton",card) sw.Text="" sw.AutoButtonColor=false sw.AnchorPoint=Vector2.new(1,0.5) sw.Position=UDim2.new(1,-20,0.5,0) sw.Size=UDim2.fromOffset(78,38) sw.BorderSizePixel=0 T.corner(sw,99) T.stroke(sw,3)
