@@ -548,5 +548,37 @@
   "file": "src/ServerStorage/IslandKit.luau",
   "attributes": [],
   "lines": 143
+ },
+ {
+  "studioPath": "ServerScriptService.IslandLife",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/IslandLife.server.luau",
+  "attributes": [],
+  "lines": 54
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.IslandLifeClient",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/IslandLifeClient.client.luau",
+  "attributes": [],
+  "lines": 97
+ },
+ {
+  "studioPath": "ServerScriptService.Districts",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/Districts.server.luau",
+  "attributes": [],
+  "lines": 385
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.DistrictUI",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/DistrictUI.client.luau",
+  "attributes": [],
+  "lines": 231
  }
 ]

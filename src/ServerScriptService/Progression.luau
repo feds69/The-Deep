@@ -27,7 +27,7 @@ function P.Init(plr,level,xp)
 end
 function P.Award(plr,amount)
 	if not plr or not plr.Parent or not plr:GetAttribute("Level") then return end
-	amount=math.floor(amount*(plr:GetAttribute("XPMult") or 1))
+	amount=math.floor(amount*(plr:GetAttribute("XPMult") or 1)*(plr:GetAttribute("PotionXPMult") or 1))
 	if amount<=0 then return end
 	local lv=plr:GetAttribute("Level") local xp=plr:GetAttribute("XP")+amount
 	local gained={}

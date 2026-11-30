@@ -38,7 +38,7 @@ end
 local function bagCap(plr)
 	local cap=S.Bags[1].cap local owned=plr:FindFirstChild("Owned")
 	for _,b in ipairs(S.Bags) do if b.price==0 or (owned and owned:FindFirstChild(b.id)) then cap=math.max(cap,b.cap) end end
-	return cap+(plr:GetAttribute("BonusBag") or 0)
+	return cap+(plr:GetAttribute("BonusBag") or 0)+(plr:GetAttribute("ExtraBag") or 0)
 end
 local function refreshBag(plr)
 	plr:SetAttribute("BagCount",bagCount(plr)) plr:SetAttribute("BagCap",bagCap(plr))
@@ -84,18 +84,21 @@ local function setup(plr)
 			for _,id in ipairs(data.book or {}) do if Cat.ById[id] and Cat.ById[id].book and not book:FindFirstChild(id) then local b=Instance.new("BoolValue") b.Name=id b.Value=true b.Parent=book end end
 			if data.page1 then plr:SetAttribute("Page1Done",true) end
 			if data.tut then plr:SetAttribute("TutorialDone",true) end
+			-- district progress (Districts.server): any S_ attribute
+			for k,v in pairs(type(data.ext)=="table" and data.ext or {}) do if type(k)=="string" and k:sub(1,2)=="S_" and (type(v)=="number" or type(v)=="string") then plr:SetAttribute(k,v) end end
 		end
 	end
 	local function applyGear()
 		local p=S.ById[plr:GetAttribute("Pick")] local g=S.ById[plr:GetAttribute("Goggles")]
 		plr:SetAttribute("PickPower",p and p.power or 1)
-		plr:SetAttribute("MaxBreath",S.BaseAir+(g and g.air or 0)+(plr:GetAttribute("BonusAir") or 0))
+		plr:SetAttribute("MaxBreath",S.BaseAir+(g and g.air or 0)+(plr:GetAttribute("BonusAir") or 0)+(plr:GetAttribute("ExtraAir") or 0))
 	end
 	applyGear()
 	refreshBag(plr)
 	plr:SetAttribute("BookCount",#book:GetChildren())
 	owned.ChildAdded:Connect(function() refreshBag(plr) end)
 	plr:GetAttributeChangedSignal("BonusBag"):Connect(function() refreshBag(plr) end)
+	plr:GetAttributeChangedSignal("ExtraBag"):Connect(function() refreshBag(plr) end) plr:GetAttributeChangedSignal("ExtraAir"):Connect(applyGear)
 	plr:GetAttributeChangedSignal("Pick"):Connect(applyGear) plr:GetAttributeChangedSignal("Goggles"):Connect(applyGear) plr:GetAttributeChangedSignal("BonusAir"):Connect(applyGear)
 	Progression.Init(plr,lvl,xp)
 	plr:SetAttribute("Loaded",true)
@@ -109,6 +112,7 @@ local function save(plr)
 	data.book={} for _,b in ipairs(plr.Book:GetChildren()) do table.insert(data.book,b.Name) end
 	data.page1=plr:GetAttribute("Page1Done") or nil
 	data.tut=plr:GetAttribute("TutorialDone") or nil
+	data.ext={} for k,v in pairs(plr:GetAttributes()) do if k:sub(1,2)=="S_" then data.ext[k]=v end end
 	pcall(function() store:SetAsync("p"..plr.UserId,data) end)
 end
 Players.PlayerAdded:Connect(setup)
@@ -189,7 +193,7 @@ local function sellOf(plr,id,n)
 	if not sp or not v or v.Value<=0 then return 0,0 end
 	n=math.clamp(math.floor(n or v.Value),1,v.Value)
 	v.Value-=n
-	local total=math.floor(n*sp.value*(plr:GetAttribute("PearlMult") or 1))
+	local total=math.floor(n*sp.value*(plr:GetAttribute("PearlMult") or 1)*(plr:GetAttribute("PotionPearlMult") or 1))
 	plr.leaderstats.Pearls.Value+=total
 	return total,n
 end
