@@ -500,5 +500,13 @@
   "file": "src/StarterPack/Coral Pick/PickVisuals.server.luau",
   "attributes": [],
   "lines": 37
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.HUDReef",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/HUDReef.client.luau",
+  "attributes": [],
+  "lines": 236
  }
 ]

@@ -43,3 +43,14 @@ New assets needed: glow sprite, caustics, bubbles, sonar ring, coral-fringe 9-sl
 - Photos are **public-domain** Wikimedia Commons images (credits in `Pictures/TheDeepIcons/coral_photos/credits.json`). Epic/Legendary ones are colour-graded to the rarity palette.
 - ForgeGUI is out of credits until 17 Dec, so no AI images. Upload route used: file → Blender PUT to a ForgeGUI signed upload → register → publish to Roblox (no credits).
 - Next: HUD, bag and shops in the same style.
+
+## Built (30 Nov, place v105): HUD v3
+- New `StarterPlayerScripts.HUDReef` draws:
+  - pearls and bag capsules (bag turns pink and shakes when full)
+  - level ring with title and XP bar
+  - depth readout on a sonar arc, with the zone name and a sweep on zone change
+  - glass menu dock: STORE (G), BAG (B), BOOK (K, with N/20 chip), SETTINGS
+  - curved air and health gauges (air turns pink and flashes under 25%)
+- `HUD` still builds the windows (bag, shops, settings). It now hides its own v2 widgets. LevelUI's card is hidden; its XP popups and banners are kept.
+- Icons: `UIAssets.Icons` = 110578335633124 (`assets/hud_icons.png`, built by `tools/build_hud_icons.py`).
+- Still old style: the tool slot (bottom-centre), the windows (bag/shops/settings), toasts and the Golden Coral event UI. They're next.

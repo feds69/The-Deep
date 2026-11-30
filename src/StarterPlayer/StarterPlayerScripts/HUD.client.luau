@@ -57,11 +57,14 @@ local hpBg,hpFill,hpLbl=T.bar(stack,UDim2.fromOffset(270,34),UDim2.fromOffset(32
 T.badge(stack,50,UDim2.fromOffset(28,21),T.Air,"air")
 T.badge(stack,50,UDim2.fromOffset(28,69),T.Health,"heart")
 -- the depth gauge means nothing in the Coral Arena, and its spot is used by the arena timer
-local function arenaVis() local a=player:GetAttribute("InArena")==true dHold.Visible=not a zHold.Visible=not a end
+-- v3 (Living Reef): these widgets are now drawn by HUDReef; HUD keeps the windows
+local function arenaVis() end
+for _,f in ipairs({dHold,zHold,pHold,bHold,stack}) do f.Visible=false end
 arenaVis() player:GetAttributeChangedSignal("InArena"):Connect(arenaVis)
 
 -- ================= LEFT MENU =================
 local menu=Instance.new("Frame",root) menu.BackgroundTransparency=1 menu.AnchorPoint=Vector2.new(0,0.5) menu.Position=UDim2.new(0,16,0.5,-20) menu.Size=UDim2.fromOffset(86,410)
+menu.Visible=false -- v3: the dock is drawn by HUDReef
 local ml=Instance.new("UIListLayout",menu) ml.Padding=UDim.new(0,16) ml.SortOrder=Enum.SortOrder.LayoutOrder
 local windows={} local openWin=nil
 
