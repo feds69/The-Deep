@@ -67,7 +67,7 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
 - Matches stay open from the start.
 - Read: [[Golden Coral Event]]
 
-### ☐ 7. Tutorial + first-time tips  *(~1)*
+### ✅ 7. Tutorial + first-time tips  *(~1)*
 - Show, don't tell: a ghost diver and arrows walk through dive → mine → surface → sell or add to Book → upgrade.
 - One-time tips the first time you open the Bag, the Book or the Gear Shop, meet a locked coral, or fill your bag.
 
@@ -134,3 +134,11 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
   - Admin "COMPLETE PAGE 1 (TEST)" button.
   - Event rewards now pay in "minutes of income" by pick tier: Golden cash-in 8 min, win 6, 2nd 3.5, 3rd 2, taking part 1, each KO 1.
   - Golden Coral and Night Tide now stay ≥5 min apart, via workspace attributes NightNextAt/NightEndedAt/GoldenActive/GoldenEndedAt.
+- (30 Nov) Step 7 tutorial done (`ServerScriptService.Tutorial` + `TutorialClient`). Six steps on a parchment note:
+  1. Leilani's welcome
+  2. dive off the pier
+  3. mine a guaranteed Reef Coral spawned by the pier, with a glowing marker
+  4. ADD TO BOOK
+  5. sell plain coral to Finn
+  6. the Shell Pick (180 pearls) goal
+- Runs once per player and is saved as `data.tut`. Veterans skip it automatically, and it can always be skipped. Admin: "RESTART TUTORIAL".

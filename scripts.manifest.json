@@ -524,5 +524,21 @@
   "file": "archive/ui_v2/HUDReef.client.luau",
   "attributes": [],
   "lines": 236
+ },
+ {
+  "studioPath": "ServerScriptService.Tutorial",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/Tutorial.server.luau",
+  "attributes": [],
+  "lines": 116
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.TutorialClient",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/TutorialClient.client.luau",
+  "attributes": [],
+  "lines": 100
  }
 ]

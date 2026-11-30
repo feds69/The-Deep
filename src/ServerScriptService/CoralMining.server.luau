@@ -83,6 +83,7 @@ local function setup(plr)
 			end
 			for _,id in ipairs(data.book or {}) do if Cat.ById[id] and Cat.ById[id].book and not book:FindFirstChild(id) then local b=Instance.new("BoolValue") b.Name=id b.Value=true b.Parent=book end end
 			if data.page1 then plr:SetAttribute("Page1Done",true) end
+			if data.tut then plr:SetAttribute("TutorialDone",true) end
 		end
 	end
 	local function applyGear()
@@ -107,6 +108,7 @@ local function save(plr)
 	for _,v in ipairs(plr.Inventory:GetChildren()) do if v.Value>0 then data.inv[v.Name]=v.Value end end
 	data.book={} for _,b in ipairs(plr.Book:GetChildren()) do table.insert(data.book,b.Name) end
 	data.page1=plr:GetAttribute("Page1Done") or nil
+	data.tut=plr:GetAttribute("TutorialDone") or nil
 	pcall(function() store:SetAsync("p"..plr.UserId,data) end)
 end
 Players.PlayerAdded:Connect(setup)

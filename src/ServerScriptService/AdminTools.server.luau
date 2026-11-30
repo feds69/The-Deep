@@ -29,6 +29,7 @@ R.AdminAction.OnServerInvoke=function(plr,action)
 		game.ServerStorage.CheckPage1:Fire(plr)
 		return true,"Page 1 completed"
 	end
+	if action=="tutorial" then game.ServerStorage.RestartTutorial:Fire(plr) return true,"Tutorial restarted" end
 	if action=="nighttide" then workspace:SetAttribute("ForceNightTide",true) return true,"Night Tide started" end
 	if action=="golden" or action=="golden_solo" then
 		game.ServerStorage.GoldenTrigger:Fire(action=="golden_solo" and "solo" or nil)
