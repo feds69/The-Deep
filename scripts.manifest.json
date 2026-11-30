@@ -580,5 +580,29 @@
   "file": "src/StarterPlayer/StarterPlayerScripts/DistrictUI.client.luau",
   "attributes": [],
   "lines": 231
+ },
+ {
+  "studioPath": "ServerScriptService.Orders",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/Orders.server.luau",
+  "attributes": [],
+  "lines": 100
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.OrdersUI",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/OrdersUI.client.luau",
+  "attributes": [],
+  "lines": 85
+ },
+ {
+  "studioPath": "ServerScriptService.RuinRelics",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/RuinRelics.server.luau",
+  "attributes": [],
+  "lines": 48
  }
 ]
