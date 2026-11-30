@@ -21,7 +21,7 @@ The game runs in **Roblox Studio** (place `91352914814452`). The `src/` folder i
 - Open a branch + pull request for anything bigger than a small fix (see §5).
 
 ## 2. What agents CANNOT do (hard rules from Fedor)
-1. **Never touch Lighting.** That covers `Lighting`, `Atmosphere`, `Sky`, `Bloom`, `ColorCorrection` and post-effects in Lighting. Lighting is Fedor's. A `BlurEffect` on the *camera* while a menu is open is allowed.
+1. **Lighting is open (30 Nov 2026).** Fedor lifted the old "never touch Lighting" rule. Lighting, Atmosphere, Sky and post-effects can be changed when a task calls for it.
 2. **No AI-looking UI or models.**
    - Avoid: generic gradients, emoji icons, flat bright rectangle buttons, "simulator" aesthetics, corporate dashboards.
    - Follow the **Living Reef** style: glass, cyan bioluminescence, sonar pulses, dim underwater backgrounds. Palette and rules: `docs/vault/Art/Living Reef UI.md`.
