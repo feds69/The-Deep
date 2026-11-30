@@ -135,7 +135,7 @@ local function doTide()
 			end
 		end
 		task.wait(NIGHT_LENGTH)
-		workspace:SetAttribute("NightTide",false)
+		workspace:SetAttribute("NightTide",false) workspace:SetAttribute("NightEndedAt",workspace:GetServerTimeNow())
 		Notify:FireAllClients("Night Tide over","The Ember Fans have gone dark.")
 		for m in pairs(active) do
 			if m:GetAttribute("Species")=="ember_fan" and not m:GetAttribute("Broken") then
@@ -146,7 +146,17 @@ local function doTide()
 end
 local function runNightTides()
 	while true do
+		workspace:SetAttribute("NightNextAt",workspace:GetServerTimeNow()+NIGHT_EVERY-NIGHT_LENGTH)
 		task.wait(NIGHT_EVERY-NIGHT_LENGTH)
+		-- keep 5 min clear of the Golden Coral event (it moves itself out of our way too)
+		local function clash()
+			local t=workspace:GetServerTimeNow()
+			if workspace:GetAttribute("GoldenActive") then return true end
+			local g=workspace:GetAttribute("GoldenNextAt") if g and g-t>0 and g-t<300 then return true end
+			local e=workspace:GetAttribute("GoldenEndedAt") if e and t-e<300 then return true end
+			return false
+		end
+		if clash() then workspace:SetAttribute("NightNextAt",nil) repeat task.wait(5) until not clash() end
 		doTide()
 	end
 end

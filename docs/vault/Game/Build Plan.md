@@ -58,11 +58,11 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
 - Locked further pages visible.
 - Read: [[Coral Book]], [[UI & HUD]]
 
-### ☐ 5. Page 1 complete moment  *(~0.5)*
+### ✅ 5. Page 1 complete moment  *(done 30 Nov 2026)*
 - Cutscene/celebration, XP reward that lifts you to Level 20 "Coral Cracker", rest of the Book revealed (locked).
 - Saves a `Page1Done` flag that later systems (breeding etc.) check.
 
-### ☐ 6. Event rewards rescale  *(~0.25)*
+### ✅ 6. Event rewards rescale  *(done 30 Nov 2026)*
 - Golden Coral cash-in and arena prizes become "minutes of your income" (table in [[Reef 1 Balance]]).
 - Matches stay open from the start.
 - Read: [[Golden Coral Event]]
@@ -129,3 +129,8 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
 - Vault writes: commit each note from a FRESH staged path (re-using a path can send a stale copy), then check file sizes on the Mac.
 - Forge credits refill 17 Dec; the custom book sound could come from Forge then.
 - (27 Nov) **UI redesign inserted before step 5:** [[Living Reef UI]] board made; once Fedor approves, the in-game UI is rebuilt piece by piece (Book gets ◀ ▶ paging with individual locked corals). The old UI is backed up in `ServerStorage.UI_v1_Backup`; see [[UI v1 (archived)]].
+- (30 Nov) Steps 5–6 done. What was built:
+  - Page-complete: `CoralMining.checkPage1` sets the saved `Page1Done` flag (`data.page1`) and awards XP up to Level 20 (at least 2,500 XP). It fires `Remotes.PageComplete` (Book celebration with a wax seal) and posts a Notify announcement to everyone.
+  - Admin "COMPLETE PAGE 1 (TEST)" button.
+  - Event rewards now pay in "minutes of income" by pick tier: Golden cash-in 8 min, win 6, 2nd 3.5, 3rd 2, taking part 1, each KO 1.
+  - Golden Coral and Night Tide now stay ≥5 min apart, via workspace attributes NightNextAt/NightEndedAt/GoldenActive/GoldenEndedAt.

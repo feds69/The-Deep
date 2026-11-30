@@ -69,7 +69,7 @@
   "disabled": false,
   "file": "src/ReplicatedStorage/UIAssets.luau",
   "attributes": [],
-  "lines": 15
+  "lines": 25
  },
  {
   "studioPath": "ServerScriptService.IslandAmbience",
@@ -101,7 +101,7 @@
   "disabled": false,
   "file": "src/ServerScriptService/CoralMining.server.luau",
   "attributes": [],
-  "lines": 223
+  "lines": 246
  },
  {
   "studioPath": "ServerScriptService.Breath",
@@ -141,7 +141,7 @@
   "disabled": false,
   "file": "src/ServerScriptService/AdminTools.server.luau",
   "attributes": [],
-  "lines": 30
+  "lines": 39
  },
  {
   "studioPath": "ServerScriptService.GoggleVisuals",
@@ -165,7 +165,7 @@
   "disabled": false,
   "file": "src/ServerScriptService/GoldenCoralEvent.server.luau",
   "attributes": [],
-  "lines": 359
+  "lines": 390
  },
  {
   "studioPath": "ServerScriptService.CoralSpawner",
@@ -173,7 +173,7 @@
   "disabled": false,
   "file": "src/ServerScriptService/CoralSpawner.luau",
   "attributes": [],
-  "lines": 178
+  "lines": 188
  },
  {
   "studioPath": "ServerStorage.WalkSpeedGain",
@@ -411,7 +411,7 @@
   "disabled": false,
   "file": "src/StarterPlayer/StarterPlayerScripts/HUD.client.luau",
   "attributes": [],
-  "lines": 463
+  "lines": 466
  },
  {
   "studioPath": "StarterPlayer.StarterPlayerScripts.CoralFX",
@@ -467,7 +467,7 @@
   "disabled": false,
   "file": "src/StarterPlayer/StarterPlayerScripts/CoralBook.client.luau",
   "attributes": [],
-  "lines": 363
+  "lines": 402
  },
  {
   "studioPath": "StarterPlayer.StarterCharacterScripts.TidalSwim",
@@ -506,6 +506,22 @@
   "class": "LocalScript",
   "disabled": false,
   "file": "src/StarterPlayer/StarterPlayerScripts/HUDReef.client.luau",
+  "attributes": [],
+  "lines": 236
+ },
+ {
+  "studioPath": "ServerStorage.UI_v2_Backup.CoralBook",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v2/CoralBook.client.luau",
+  "attributes": [],
+  "lines": 363
+ },
+ {
+  "studioPath": "ServerStorage.UI_v2_Backup.HUDReef",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v2/HUDReef.client.luau",
   "attributes": [],
   "lines": 236
  }

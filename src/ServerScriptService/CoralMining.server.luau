@@ -8,6 +8,25 @@ local R=RS.Remotes
 local reef=workspace:WaitForChild("Ocean"):WaitForChild("Reef")
 local store do local ok,s=pcall(function() return DSS:GetDataStore("DeepSong_v1") end) if ok then store=s end end
 local Cat=require(RS:WaitForChild("CoralCatalog"))
+local L=require(RS:WaitForChild("LevelConfig"))
+
+-- ===== Page 1 complete (all 20 Book corals): once per player, saved as Page1Done =====
+local PageDone=R:FindFirstChild("PageComplete") or Instance.new("RemoteEvent") PageDone.Name="PageComplete" PageDone.Parent=R
+local Notify=RS:WaitForChild("Notify")
+local function checkPage1(plr)
+	if not plr.Parent or plr:GetAttribute("Page1Done") or not plr:FindFirstChild("Book") then return end
+	for _,sp in ipairs(Cat.Book) do if not plr.Book:FindFirstChild(sp.id) then return end end
+	plr:SetAttribute("Page1Done",true)
+	-- XP that lifts you to at least Level 20 ("Coral Cracker"); a flat bonus if you're already past it
+	local lv,xp=plr:GetAttribute("Level") or 1,plr:GetAttribute("XP") or 0
+	local need=-xp for l=lv,19 do need+=L.xpFor(l) end
+	local reward=math.max(need,2500)
+	local mult=plr:GetAttribute("XPMult") or 1
+	Progression.Award(plr,math.ceil(reward/mult))
+	PageDone:FireClient(plr,{page=1,xp=reward})
+	Notify:FireAllClients("The First Reef charted!",plr.DisplayName.." completed Page 1 of the Coral Book.")
+end
+do local be=game.ServerStorage:FindFirstChild("CheckPage1") or Instance.new("BindableEvent") be.Name="CheckPage1" be.Parent=game.ServerStorage be.Event:Connect(checkPage1) end
 
 -- ===== coral bag helpers =====
 -- Inventory = IntValues named by species id (count). Book = BoolValues named by species id.
@@ -63,6 +82,7 @@ local function setup(plr)
 				end
 			end
 			for _,id in ipairs(data.book or {}) do if Cat.ById[id] and Cat.ById[id].book and not book:FindFirstChild(id) then local b=Instance.new("BoolValue") b.Name=id b.Value=true b.Parent=book end end
+			if data.page1 then plr:SetAttribute("Page1Done",true) end
 		end
 	end
 	local function applyGear()
@@ -78,6 +98,7 @@ local function setup(plr)
 	plr:GetAttributeChangedSignal("Pick"):Connect(applyGear) plr:GetAttributeChangedSignal("Goggles"):Connect(applyGear) plr:GetAttributeChangedSignal("BonusAir"):Connect(applyGear)
 	Progression.Init(plr,lvl,xp)
 	plr:SetAttribute("Loaded",true)
+	task.delay(6,checkPage1,plr) -- old saves that already hold all 20
 end
 local function save(plr)
 	if not store or not plr:GetAttribute("Loaded") then return end
@@ -85,6 +106,7 @@ local function save(plr)
 	for _,b in ipairs(plr.Owned:GetChildren()) do table.insert(data.owned,b.Name) end
 	for _,v in ipairs(plr.Inventory:GetChildren()) do if v.Value>0 then data.inv[v.Name]=v.Value end end
 	data.book={} for _,b in ipairs(plr.Book:GetChildren()) do table.insert(data.book,b.Name) end
+	data.page1=plr:GetAttribute("Page1Done") or nil
 	pcall(function() store:SetAsync("p"..plr.UserId,data) end)
 end
 Players.PlayerAdded:Connect(setup)
@@ -198,6 +220,7 @@ CA.OnServerInvoke=function(plr,action,id,n)
 		local b=Instance.new("BoolValue") b.Name=id b.Value=true b.Parent=plr.Book
 		refreshBag(plr)
 		plr:SetAttribute("BookCount",#plr.Book:GetChildren())
+		task.delay(1.6,checkPage1,plr) -- after the stamp-in animation
 		return true,sp.name
 	end
 	return false,"Unknown action"

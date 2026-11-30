@@ -32,3 +32,18 @@ Everything is checked on the server: cooldowns, ammo, round start, that you're h
 
 ## Testing
 Admin Panel → Tools → **Spawn Golden Coral** or **Golden Coral (solo arena test)**. Tested solo in Studio on 18 Nov: 2-hit kill, ammo cap, pickaxe 4-hit kill + bonus harpoon, fall death, rewards and returning to the island all worked. Still needs a real 2+ player test.
+
+## Rewards (rescaled 30 Nov)
+Pearls are paid as **minutes of your own income**, set by your pick tier: Coral = Shallows, Shell = Twilight, Pearl = Trench, Abyss/Song = Glow.
+| | Minutes | Shallows | Twilight | Trench | Glow |
+|---|---|---|---|---|---|
+| Golden coral cash-in (alone) | 8 | 130 | 370 | 840 | 1,900 |
+| Arena win | 6 | 100 | 280 | 630 | 1,425 |
+| 2nd | 3.5 | 55 | 160 | 370 | 830 |
+| 3rd | 2 | 35 | 95 | 210 | 475 |
+| Taking part | 1 | 15 | 45 | 105 | 240 |
+| Each KO | 1 | 15 | 45 | 105 | 240 |
+
+XP is unchanged. The result message also sends each player their own pearl amount (`you`).
+
+**Scheduling:** the event won't start within ~9 min before a Night Tide, during one, or within 5 min after one. Night Tide also waits 5 min around the event.

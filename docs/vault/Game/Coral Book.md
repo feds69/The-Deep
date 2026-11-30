@@ -80,3 +80,9 @@ Each slot is a brass **porthole** (our existing UI style). Rarity changes the fr
 
 ## In the world
 Mining VFX follow the same rarity colours, so players recognise a rare coral before they open the book. See Build Plan step 1.
+
+## Page 1 complete (built 30 Nov)
+- Adding the 20th coral → the server checks all 20 are present → sets `Page1Done` (saved) and awards XP up to Level 20 "Coral Cracker" (at least 2,500 XP).
+- Then the Book opens and plays the celebration (gold burst, wax seal, "Page I Charted"), and everyone on the server gets an announcement.
+- Pages II–V then read "More of the ocean is coming soon."
+- Old saves that already hold all 20 get it on join. Test it with Admin → "COMPLETE PAGE 1 (TEST)".

@@ -30,6 +30,17 @@ local CFG={
 }
 local function now() return workspace:GetServerTimeNow() end
 
+-- ===== rewards scale with the player's own income (Reef 1 Balance: "minutes of your income") =====
+-- pearls per minute by deepest zone your pick unlocks: Shallows / Twilight / Trench / Glow+Bottom
+local PER_MIN={130/8,370/8,840/8,1900/8}
+local MINUTES={Golden=8,Win=6,Second=3.5,Third=2,Play=1,KO=1}
+local function tierOf(plr) local p=plr:GetAttribute("PickPower") or 1 if p>=5 then return 4 elseif p>=3 then return 3 elseif p>=2 then return 2 end return 1 end
+local function pay(plr,kind)
+	local n=math.floor(PER_MIN[tierOf(plr)]*MINUTES[kind]/5+0.5)*5
+	local ls=plr:FindFirstChild("leaderstats") if ls and ls:FindFirstChild("Pearls") then ls.Pearls.Value+=n end
+	return n
+end
+
 local proj=Instance.new("Folder") proj.Name="ArenaProjectiles" proj.Parent=workspace
 local busy=false
 local round=nil
@@ -158,6 +169,7 @@ local function onDeath(plr)
 			GE:FireClient(by,{t="bonus",ammo=ks.ammo})
 		end
 		Progression.Award(by,CFG.KillXP)
+		pay(by,"KO")
 	end
 	local fell=not by
 	tell({t="feed",killer=ks and by.DisplayName or nil,victim=plr.DisplayName,weapon=fell and "fall" or weapon,alive=#aliveList()})
@@ -178,13 +190,21 @@ local function finish()
 		return (ha and ha.Health or 0)>(hb and hb.Health or 0)
 	end)
 	local winner=alive[1]
-	if winner then
-		local ls=winner:FindFirstChild("leaderstats") if ls and ls:FindFirstChild("Pearls") then ls.Pearls.Value+=CFG.WinPearls end
-		Progression.Award(winner,CFG.WinXP)
+	-- full ranking: survivors first (as sorted above), then knocked-out players by KOs
+	local ranked={} for _,p in ipairs(alive) do table.insert(ranked,p) end
+	local out={} for plr,st in pairs(round.players) do if not table.find(alive,plr) and plr.Parent then table.insert(out,plr) end end
+	table.sort(out,function(a,b) return round.players[a].kills>round.players[b].kills end)
+	for _,p in ipairs(out) do table.insert(ranked,p) end
+	local got={}
+	for i,plr in ipairs(ranked) do
+		if plr.Parent then
+			got[plr]=pay(plr,(i==1 and winner==plr) and "Win" or (i==2 and "Second") or (i==3 and "Third") or "Play")
+			Progression.Award(plr,(i==1 and winner==plr) and CFG.WinXP or CFG.PlayXP)
+		end
 	end
-	for plr in pairs(round.players) do if plr.Parent and plr~=winner then Progression.Award(plr,CFG.PlayXP) end end
-	local msg={t="result",winner=winner and winner.DisplayName or nil,winnerId=winner and winner.UserId or 0,pearls=CFG.WinPearls,xp=CFG.WinXP,kills=winner and round.players[winner].kills or 0}
-	for _,p in ipairs(Players:GetPlayers()) do GE:FireClient(p,msg) end
+	for _,p in ipairs(Players:GetPlayers()) do
+		GE:FireClient(p,{t="result",winner=winner and winner.DisplayName or nil,winnerId=winner and winner.UserId or 0,pearls=winner and got[winner] or 0,xp=CFG.WinXP,kills=winner and round.players[winner].kills or 0,you=got[p]})
+	end
 	task.wait(4.5)
 	for plr,st in pairs(round.players) do
 		if st.conn then st.conn:Disconnect() end
@@ -323,9 +343,9 @@ local function runEvent(mode)
 			startArena(inside,#inside==1)
 		elseif #inside==1 then
 			local plr=inside[1]
-			local ls=plr:FindFirstChild("leaderstats") if ls and ls:FindFirstChild("Pearls") then ls.Pearls.Value+=CFG.SoloPearls end
+			local paid=pay(plr,"Golden")
 			Progression.Award(plr,CFG.SoloXP)
-			GE:FireAllClients({t="solo",name=plr.DisplayName,pearls=CFG.SoloPearls,xp=CFG.SoloXP,userId=plr.UserId})
+			GE:FireAllClients({t="solo",name=plr.DisplayName,pearls=paid,xp=CFG.SoloXP,userId=plr.UserId})
 		else
 			GE:FireAllClients({t="fade"})
 		end
@@ -353,6 +373,17 @@ task.spawn(function()
 		workspace:SetAttribute("GoldenNextAt",nextAt)
 		while now()<nextAt do task.wait(1) end
 		if busy then repeat task.wait(1) until not busy end
+		-- keep at least 5 min between this and Night Tide (event takes ~4 min)
+		local function clash()
+			local t=now()
+			if workspace:GetAttribute("NightTide") then return true end
+			local n=workspace:GetAttribute("NightNextAt") if n and n-t>0 and n-t<300+240 then return true end
+			local e=workspace:GetAttribute("NightEndedAt") if e and t-e<300 then return true end
+			return false
+		end
+		if clash() then workspace:SetAttribute("GoldenNextAt",nil) repeat task.wait(5) until not clash() end
+		workspace:SetAttribute("GoldenActive",true)
 		runEvent()
+		workspace:SetAttribute("GoldenActive",false) workspace:SetAttribute("GoldenEndedAt",now())
 	end
 end)

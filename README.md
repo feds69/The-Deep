@@ -98,9 +98,9 @@ Remotes live in `ReplicatedStorage.Remotes` (created in Studio). Client-only Bin
 
 ## 4. Current status (30 Nov 2026)
 - Phase A steps 1–4 are done: catalogue, spawner and zones, bag and prices, Coral Book.
-- **UI redesign in progress:** "Living Reef". Done: Coral Book v2 and the HUD (HUDReef). Next: tool slot, bag/shop/settings windows, notifications.
+- **UI redesign in progress:** HUD = "Living Reef" glass (HUDReef). Coral Book = sea-worn pirate log (v3, 30 Nov; glass v2 kept in archive/ui_v2). Next: tool slot, bag/shop/settings windows, notifications.
   - The Coral Book v2 is done: real coral photos, grey until unlocked, 5 pages.
   - Next: HUD, then Bag and shops, then notifications.
-- Next build steps: Page 1 complete moment → event reward rescale → tutorial → playtest/balance (`docs/vault/Game/Build Plan.md`).
+- Build steps 1–6 done (incl. Page 1 complete moment + event reward rescale). Next: tutorial → playtest/balance (`docs/vault/Game/Build Plan.md`).
 
 See `docs/vault/00 The Deep - Home.md` for the full wiki index.

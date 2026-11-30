@@ -1,4 +1,4 @@
--- CoralBook v2 (Living Reef): a glass field journal of real coral photos.
+-- CoralBook v3: a sea-worn pirate log (barnacled leather cover, torn parchment, brass portholes, wax seals) of real coral photos.
 -- Locked corals show as a grey photo; once added to the Book the photo blooms into full colour.
 -- Pages: ◀ ▶ (Page 1 = The First Reef; pages 2-5 show each uncharted coral individually).
 -- Open with K or the BOOK button (RS.OpenBook). RS.BookStamp:Fire(id) opens it and stamps a coral in.
@@ -20,14 +20,16 @@ local function ev(name) local e=RS:FindFirstChild(name) or Instance.new("Bindabl
 local OpenBook,BookStamp=ev("OpenBook"),ev("BookStamp")
 
 local C3=Color3.fromRGB
-local P={abyss=C3(4,27,45),deep=C3(11,47,74),shelf=C3(21,94,117),lume=C3(77,234,255),lumeSoft=C3(98,221,253),lumePale=C3(158,245,255),
-	text=C3(232,251,255),muted=C3(157,195,212),ink=C3(4,27,45)}
+-- v3 "sea-worn pirate log" palette (the glass v2 palette is in ServerStorage.UI_v2_Backup / archive/ui_v2)
+local P={abyss=C3(40,26,16),deep=C3(11,47,74),shelf=C3(21,94,117),lume=C3(150,32,34),lumeSoft=C3(122,72,32),lumePale=C3(112,80,46),
+	text=C3(52,32,16),muted=C3(110,84,56),ink=C3(250,236,206),brass=C3(196,150,72)}
 local RAR={Common=C3(191,216,224),Uncommon=C3(77,234,255),Rare=C3(255,115,181),Epic=C3(195,137,255),Legendary=C3(255,182,73)}
 local RORDER={"Common","Uncommon","Rare","Epic","Legendary"}
-local F_DISPLAY=Font.new("rbxasset://fonts/families/JosefinSans.json",Enum.FontWeight.Bold)
-local F_BODY=Font.new("rbxasset://fonts/families/Nunito.json",Enum.FontWeight.SemiBold)
-local F_ITALIC=Font.new("rbxasset://fonts/families/Nunito.json",Enum.FontWeight.Regular,Enum.FontStyle.Italic)
-local F_DATA=Font.new("rbxasset://fonts/families/Jura.json",Enum.FontWeight.SemiBold)
+local RINK={Common=C3(96,84,70),Uncommon=C3(22,110,118),Rare=C3(176,42,98),Epic=C3(112,58,176),Legendary=C3(176,108,12)} -- rarity colours as ink on parchment
+local F_DISPLAY=Font.new("rbxasset://fonts/families/Fondamento.json",Enum.FontWeight.Regular)
+local F_BODY=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Bold)
+local F_ITALIC=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Regular,Enum.FontStyle.Italic)
+local F_DATA=Font.new("rbxasset://fonts/families/SpecialElite.json",Enum.FontWeight.Regular)
 local PAGES=5
 
 local function tw(o,t,p,s,d) local x=TS:Create(o,TweenInfo.new(t,s or Enum.EasingStyle.Quad,d or Enum.EasingDirection.Out),p) x:Play() return x end
@@ -66,8 +68,7 @@ local function tile(img,index) -- 5x5 atlas of 204px tiles
 	img.ImageRectOffset=Vector2.new((i%5)*204,math.floor(i/5)*204) img.ImageRectSize=Vector2.new(204,204)
 end
 local function glassPanel(parent,props)
-	local f=new("Frame",parent,{BackgroundColor3=P.abyss,BackgroundTransparency=0.38,BorderSizePixel=0})
-	corner(f,22) new("UIStroke",f,{Color=P.lumePale,Transparency=0.72,Thickness=1.2})
+	local f=new("Frame",parent,{BackgroundColor3=P.abyss,BackgroundTransparency=1,BorderSizePixel=0}) -- v3: the parchment is the page
 	new("UIGradient",f,{Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.1),NumberSequenceKeypoint.new(1,0.35)})})
 	for k,v in pairs(props or {}) do f[k]=v end return f
 end
@@ -90,21 +91,24 @@ local scale=new("UIScale",holder)
 local function baseScale() local v=cam.ViewportSize return math.clamp(math.min(v.X/1160,v.Y/720),0.5,1.1) end
 
 -- the water behind the glass
-local back=new("ImageLabel",holder,{Size=UDim2.fromScale(1,1),BackgroundColor3=P.abyss,Image=A.UI,ImageRectOffset=A.Rect.backdrop[1],ImageRectSize=A.Rect.backdrop[2],ScaleType=Enum.ScaleType.Crop,ClipsDescendants=true})
-corner(back,30) new("UIStroke",back,{Color=P.lumePale,Transparency=0.6,Thickness=1.5})
+-- barnacled leather cover with a torn, water-stained parchment spread on top
+local back=new("ImageLabel",holder,{Size=UDim2.fromScale(1,1),BackgroundColor3=P.abyss,Image=A.BookCover,ScaleType=Enum.ScaleType.Stretch,ClipsDescendants=true})
+corner(back,26) new("UIStroke",back,{Color=C3(20,12,6),Transparency=0.2,Thickness=3})
+new("ImageLabel",back,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.page[1],ImageRectSize=A.PaperRect.page[2],Position=UDim2.fromOffset(14,12),Size=UDim2.new(1,-28,1,-24)})
+new("ImageLabel",back,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.compass[1],ImageRectSize=A.PaperRect.compass[2],AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.79,0,0.31,0),Size=UDim2.fromOffset(330,330),ImageTransparency=0.82,Rotation=12})
 local shafts={}
-for i=1,4 do
+for i=1,0 do -- v3: no light shafts on paper
 	local s=sprite(back,"shaft",P.lumePale,{AnchorPoint=Vector2.new(0.5,0),Position=UDim2.fromScale(0.12+i*0.2,-0.05),Size=UDim2.fromOffset(180,520),Rotation=-14,ImageTransparency=0.82})
 	shafts[i]={s=s,ph=i*1.7}
 end
 local specks={}
 for i=1,28 do
-	local s=sprite(back,"glow",P.lumePale,{Size=UDim2.fromOffset(6,6),ImageTransparency=0.3})
+	local s=sprite(back,"glow",C3(255,226,160),{Size=UDim2.fromOffset(6,6),ImageTransparency=0.3})
 	specks[i]={s=s,x=math.random(),sp=0.02+math.random()*0.05,ph=math.random(),sz=3+math.random()*7}
 end
 
 -- header
-label(holder,"CORAL BOOK",30,P.text,F_DISPLAY,{Position=UDim2.fromOffset(40,24),Size=UDim2.fromOffset(400,34)})
+label(holder,"The Coral Book",36,P.text,F_DISPLAY,{Position=UDim2.fromOffset(44,22),Size=UDim2.fromOffset(400,40)})
 local kicker=label(holder,"PAGE 1  ·  THE FIRST REEF",13,P.lumeSoft,F_DISPLAY,{Position=UDim2.fromOffset(42,60),Size=UDim2.fromOffset(400,18)})
 local barBg=new("Frame",holder,{Position=UDim2.fromOffset(330,36),Size=UDim2.fromOffset(170,6),BackgroundColor3=P.lumePale,BackgroundTransparency=0.82,BorderSizePixel=0}) corner(barBg,3)
 local barFill=new("Frame",barBg,{Size=UDim2.fromScale(0,1),BackgroundColor3=P.lume,BorderSizePixel=0}) corner(barFill,3)
@@ -118,7 +122,7 @@ local gridPanel=glassPanel(holder,{Position=UDim2.fromOffset(28,92),Size=UDim2.f
 for ri,rar in ipairs(RORDER) do
 	local y=8+(ri-1)*91
 	sprite(gridPanel,"glow",RAR[rar],{Position=UDim2.fromOffset(26,y+44),Size=UDim2.fromOffset(16,16)})
-	label(gridPanel,string.upper(rar),12,RAR[rar],F_DISPLAY,{Position=UDim2.fromOffset(38,y+36),Size=UDim2.fromOffset(100,16)})
+	label(gridPanel,rar,17,RINK[rar],F_DISPLAY,{Position=UDim2.fromOffset(38,y+36),Size=UDim2.fromOffset(100,16)})
 end
 local cells={}
 for i=1,20 do
@@ -127,17 +131,20 @@ for i=1,20 do
 	local sc=new("UIScale",b)
 	local glow=sprite(b,"glow",Color3.new(1,1,1),{Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromScale(1.9,1.9),ImageTransparency=1})
 	local ring=sprite(b,"ring",Color3.new(1,1,1),{Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromScale(1.32,1.32),ImageTransparency=1})
+	local well=new("ImageLabel",b,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.well[1],ImageRectSize=A.PaperRect.well[2],AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromScale(1.3,1.3)})
 	local grey=new("ImageLabel",b,{Size=UDim2.fromScale(1,1),BackgroundColor3=P.abyss,Image=A.BookGrey})
-	corner(grey,18)
+	corner(grey,999)
 	local colour=new("ImageLabel",b,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Image=A.BookColour,ImageTransparency=1})
-	corner(colour,18)
-	local edge=new("UIStroke",grey,{Color=P.lumePale,Transparency=0.75,Thickness=1.2})
+	corner(colour,999)
+	local edge=new("UIStroke",grey,{Color=P.lumePale,Transparency=1,Thickness=1.2})
+	new("ImageLabel",b,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.porthole[1],ImageRectSize=A.PaperRect.porthole[2],AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromScale(1.24,1.24),Rotation=math.random(0,359)})
+	local seal=new("ImageLabel",b,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.seal[1],ImageRectSize=A.PaperRect.seal[2],AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(1,-6,1,-6),Size=UDim2.fromOffset(34,34),Rotation=math.random(-25,25),Visible=false})
 	local q=label(b,"?",30,P.lumePale,F_DISPLAY,{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center,TextTransparency=0.35})
 	local badge=new("TextButton",b,{AutoButtonColor=false,Text="ADD",TextSize=12,FontFace=F_DISPLAY,TextColor3=P.ink,BackgroundColor3=P.lume,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,1,-2),Size=UDim2.fromOffset(50,20),BorderSizePixel=0,Visible=false})
 	corner(badge,999)
 	local sel=new("Frame",b,{BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.new(1,8,1,8),Visible=false})
 	corner(sel,22) new("UIStroke",sel,{Color=P.lume,Thickness=2,Transparency=0.1})
-	cells[i]={b=b,sc=sc,glow=glow,ring=ring,grey=grey,colour=colour,edge=edge,q=q,badge=badge,sel=sel}
+	cells[i]={b=b,sc=sc,glow=glow,ring=ring,grey=grey,colour=colour,edge=edge,q=q,badge=badge,sel=sel,seal=seal}
 end
 
 -- page nav
@@ -151,9 +158,10 @@ local entry=glassPanel(holder,{Position=UDim2.fromOffset(606,92),Size=UDim2.from
 local bigGlow=sprite(entry,"glow",Color3.new(1,1,1),{Position=UDim2.new(0.5,0,0,160),Size=UDim2.fromOffset(420,420),ImageTransparency=1})
 local bigRing=sprite(entry,"ring",Color3.new(1,1,1),{Position=UDim2.new(0.5,0,0,160),Size=UDim2.fromOffset(300,300),ImageTransparency=1})
 local bigGrey=new("ImageLabel",entry,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,0,160),Size=UDim2.fromOffset(250,250),BackgroundColor3=P.abyss,Image=A.BookGrey})
-corner(bigGrey,999) new("UIStroke",bigGrey,{Color=P.lumePale,Transparency=0.6,Thickness=1.5})
+corner(bigGrey,999)
 local bigColour=new("ImageLabel",entry,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,0,160),Size=UDim2.fromOffset(250,250),BackgroundTransparency=1,Image=A.BookColour,ImageTransparency=1})
 corner(bigColour,999)
+new("ImageLabel",entry,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.porthole[1],ImageRectSize=A.PaperRect.porthole[2],AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,0,160),Size=UDim2.fromOffset(312,312)})
 local bigQ=label(entry,"?",72,P.lumePale,F_DISPLAY,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,0,0,160),Size=UDim2.fromOffset(100,100),TextXAlignment=Enum.TextXAlignment.Center,TextTransparency=0.4})
 local nameL=label(entry,"",26,P.text,F_DISPLAY,{AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,300),Size=UDim2.fromOffset(400,32),TextXAlignment=Enum.TextXAlignment.Center})
 local chip=new("Frame",entry,{AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,336),Size=UDim2.fromOffset(110,22),BackgroundTransparency=1})
@@ -190,10 +198,10 @@ local function setEntry(i)
 		bigGlow.ImageColor3=rc bigGlow.ImageTransparency=found and (0.75-o*0.08) or 1
 		bigRing.ImageColor3=rc bigRing.ImageTransparency=(found and o==5) and 0.35 or 1
 		nameL.Text=found and string.upper(sp.name) or "UNKNOWN"
-		chipL.Text=string.upper(sp.rarity) chipL.TextColor3=rc chipStroke.Color=rc
+		chipL.Text=string.upper(sp.rarity) chipL.TextColor3=RINK[sp.rarity] chipStroke.Color=RINK[sp.rarity]
 		whereV.Text=(ZONENAME[sp.zone] or sp.zone)..(COND[sp.condition or ""] or "")
 		pickV.Text=PICKNAME[sp.minPower] or ("Power "..sp.minPower)
-		valueV.Text=sp.value.." pearls" valueV.TextColor3=C3(255,214,128)
+		valueV.Text=sp.value.." pearls" valueV.TextColor3=C3(150,98,18)
 		loreL.Text=found and ("\""..sp.fact.."\"") or ("Hint: "..sp.hint)
 		local canAdd=not found and inBag(sp.id)
 		addB.Visible=canAdd
@@ -206,7 +214,7 @@ local function setEntry(i)
 		bigColour.ImageTransparency=1 bigQ.Visible=true
 		bigGlow.ImageTransparency=1 bigRing.ImageTransparency=1
 		nameL.Text="UNCHARTED"
-		chipL.Text=string.upper(rar) chipL.TextColor3=RAR[rar] chipStroke.Color=RAR[rar]
+		chipL.Text=string.upper(rar) chipL.TextColor3=RINK[rar] chipStroke.Color=RINK[rar]
 		whereV.Text="Beyond the First Reef" pickV.Text="???" valueV.Text="???" valueV.TextColor3=P.text
 		loreL.Text=player:GetAttribute("Page1Done") and "More of the ocean is coming soon." or "Complete Page 1 to start charting this page."
 		addB.Visible=false statusL.Visible=true statusL.Text="PAGE "..pageNo.." IS LOCKED" statusL.TextColor3=P.muted
@@ -225,11 +233,12 @@ local function drawCell(i)
 		c.glow.ImageColor3=rc c.glow.ImageTransparency=(found and o>=2) and (0.8-o*0.07) or 1
 		c.ring.ImageColor3=rc c.ring.ImageTransparency=(found and o==5) and 0.4 or 1
 		c.badge.Visible=(not found) and inBag(sp.id)
+		c.seal.Visible=found
 		c.found,c.order=found,o
 	else
 		c.grey.Image=A.BookFuture tile(c.grey,(pageNo-2)*20+i)
-		c.colour.ImageTransparency=1 c.q.Visible=false
-		c.edge.Color=P.lumePale c.edge.Transparency=0.85
+		c.colour.ImageTransparency=1 c.q.Visible=false c.seal.Visible=false
+		c.edge.Color=P.lumePale c.edge.Transparency=1
 		c.glow.ImageTransparency=1 c.ring.ImageTransparency=1 c.badge.Visible=false
 		c.found,c.order=false,0
 	end
@@ -239,7 +248,8 @@ local function refresh()
 	local n=0 for _,sp in ipairs(Cat.Book) do if inBook(sp.id) then n+=1 end end
 	count.Text=n.."/"..#Cat.Book
 	tw(barFill,0.4,{Size=UDim2.fromScale(n/#Cat.Book,1)})
-	kicker.Text=pageNo==1 and "PAGE 1  ·  THE FIRST REEF" or ("PAGE "..pageNo.."  ·  UNCHARTED WATERS")
+	local ROMAN={"I","II","III","IV","V"}
+	kicker.Text=pageNo==1 and (player:GetAttribute("Page1Done") and "PAGE I  ·  THE FIRST REEF  ·  CHARTED" or "PAGE I  ·  THE FIRST REEF") or ("PAGE "..ROMAN[pageNo].."  ·  UNCHARTED WATERS")
 	pageL.Text="PAGE "..pageNo.." / "..PAGES
 	prevB.TextTransparency=pageNo==1 and 0.7 or 0 nextB.TextTransparency=pageNo==PAGES and 0.7 or 0
 	for i=1,20 do drawCell(i) end
@@ -318,6 +328,35 @@ local function open(stampId)
 	sonar(gui,UDim2.fromScale(0.5,0.5),P.lume,500)
 	openSound()
 	if stampId then task.delay(0.45,function() stamp(stampId) end) end
+end
+-- ---------- Page 1 complete: the server confirms it (RemoteEvent PageComplete) and we celebrate
+do
+	local PC=R:WaitForChild("PageComplete",10)
+	if PC then PC.OnClientEvent:Connect(function(info)
+		task.wait(0.4)
+		if not isOpen then open() task.wait(0.6) end
+		pageNo=1 refresh()
+		local gold=C3(255,196,90)
+		local big=sprite(holder,"glow",gold,{Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(200,200),ImageTransparency=0.2,ZIndex=30})
+		tw(big,1.6,{Size=UDim2.fromOffset(1300,1300),ImageTransparency=1},Enum.EasingStyle.Quint) game.Debris:AddItem(big,1.7)
+		for k=0,2 do task.delay(k*0.25,function() sonar(holder,UDim2.fromScale(0.5,0.5),gold,420) end) end
+		local seal=new("ImageLabel",holder,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.seal[1],ImageRectSize=A.PaperRect.seal[2],AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.45),Size=UDim2.fromOffset(520,520),Rotation=-18,ImageTransparency=1,ZIndex=31})
+		tw(seal,0.35,{Size=UDim2.fromOffset(190,190),ImageTransparency=0},Enum.EasingStyle.Back,Enum.EasingDirection.In)
+		local t1=label(holder,"Page I Charted",44,C3(250,236,206),F_DISPLAY,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.72),Size=UDim2.fromOffset(700,56),TextXAlignment=Enum.TextXAlignment.Center,TextTransparency=1,ZIndex=32})
+		new("UIStroke",t1,{Color=C3(40,22,10),Thickness=3})
+		local t2=label(holder,"The First Reef is yours.  +"..tostring(info and info.xp or 0).." XP  ·  Coral Cracker",18,C3(255,226,160),F_BODY,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.8),Size=UDim2.fromOffset(700,26),TextXAlignment=Enum.TextXAlignment.Center,TextTransparency=1,ZIndex=32})
+		new("UIStroke",t2,{Color=C3(40,22,10),Thickness=2})
+		task.delay(0.3,function()
+			sound("Hit",0.6,0.7) sound("rbxasset://sounds/electronicpingshort.wav",0.7,0.4,0.1) sound("rbxasset://sounds/electronicpingshort.wav",0.94,0.4,0.45) sound("rbxasset://sounds/electronicpingshort.wav",1.25,0.4,0.8)
+			tw(t1,0.5,{TextTransparency=0}) tw(t2,0.5,{TextTransparency=0})
+		end)
+		task.delay(4.5,function()
+			for _,o in ipairs({seal,t1,t2}) do tw(o,0.8,o:IsA("ImageLabel") and {ImageTransparency=1} or {TextTransparency=1}) end
+			for _,o in ipairs({t1,t2}) do local s=o:FindFirstChildOfClass("UIStroke") if s then tw(s,0.8,{Transparency=1}) end end
+			game.Debris:AddItem(seal,1) game.Debris:AddItem(t1,1) game.Debris:AddItem(t2,1)
+		end)
+	end) end
+	player:GetAttributeChangedSignal("Page1Done"):Connect(function() if isOpen then refresh() end end)
 end
 OpenBook.Event:Connect(function() if isOpen then close() else open() end end)
 BookStamp.Event:Connect(function(id) open(id) end)

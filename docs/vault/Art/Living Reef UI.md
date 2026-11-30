@@ -54,3 +54,15 @@ New assets needed: glow sprite, caustics, bubbles, sonar ring, coral-fringe 9-sl
 - `HUD` still builds the windows (bag, shops, settings). It now hides its own v2 widgets. LevelUI's card is hidden; its XP popups and banners are kept.
 - Icons: `UIAssets.Icons` = 110578335633124 (`assets/hud_icons.png`, built by `tools/build_hud_icons.py`).
 - Still old style: the tool slot (bottom-centre), the windows (bag/shops/settings), toasts and the Golden Coral event UI. They're next.
+
+## 30 Nov: Coral Book v3 = "sea-worn pirate log"
+- Fedor wanted the Book crusty and under-the-sea, with a pirate vibe, not an advanced log. Built:
+  - a barnacled leather cover with verdigris brass corners
+  - a torn, water-stained parchment spread with a faded compass rose
+  - each coral photo in a barnacled brass porthole
+  - a red wax seal on every coral you've found
+  - fonts: Fondamento for titles, Merriweather for text, Special Elite for data
+- The photos still go from grey to colour when you add a coral. The celebration when Page 1 is completed stamps a giant wax seal: "Page I Charted".
+- Textures: `UIAssets.BookPaper` 125327311424521 and `UIAssets.BookCover` 72654642600506. Built by `tools/build_pirate_book.py`.
+- **The glass "Living Reef" Book (v2) is kept** in `ServerStorage.UI_v2_Backup.CoralBook` (disabled) and in `archive/ui_v2/` in the repo. To go back, swap it in.
+- The rest of the HUD stays Living Reef glass for now. Decide later whether the HUD should go pirate too.

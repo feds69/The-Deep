@@ -21,3 +21,5 @@ Fedor's standing preferences for the project:
 - Trading hub postponed — placeholder spot only.
 - **Before every build step, Claude posts a short plan of what it's about to do**, then builds (27 Nov).
 - Most coral is **plain filler**; the Book species are rare finds (27 Nov).
+- **Coral Book style = crusty under-the-sea pirate log** (30 Nov). The glass version is kept in [[Living Reef UI]].
+- Event prizes scale with your income (minutes of income by pick tier), not flat pearls (30 Nov).
