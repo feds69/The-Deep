@@ -1,0 +1,27 @@
+name: Luau syntax check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Luau
+        run: |
+          curl -sL -o luau.zip https://github.com/luau-lang/luau/releases/download/0.650/luau-ubuntu.zip
+          unzip -q luau.zip -d luau
+      - name: Compile every .luau file
+        run: |
+          fail=0
+          while IFS= read -r f; do ./luau/luau-compile --null "$f" > /dev/null || { echo "::error file=$f::syntax error"; fail=1; }; done < <(find src archive -name '*.luau')
+          exit $fail
+      - name: Manifest matches files
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          m = json.load(open('scripts.manifest.json'))
+          missing = [e['file'] for e in m if not os.path.exists(e['file'])]
+          files = {os.path.join(r, f)[2:] if r.startswith('./') else os.path.join(r, f) for r, _, fs in os.walk('.') if '.git' not in r for f in fs if f.endswith('.luau')}
+          extra = sorted(files - {e['file'] for e in m})
+          if missing or extra:
+              print('missing:', missing, 'not in manifest:', extra); sys.exit(1)
+          PY

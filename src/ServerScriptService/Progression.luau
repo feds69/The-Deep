@@ -1,0 +1,53 @@
+-- Server-side XP + levels. Call Progression.Award(player, amount) from anywhere on the server.
+local RS=game.ReplicatedStorage
+local L=require(RS:WaitForChild("LevelConfig"))
+local R=RS:WaitForChild("Remotes")
+local P={}
+local function tag(plr)
+	local char=plr.Character local head=char and char:FindFirstChild("Head") if not head then return end
+	local bb=head:FindFirstChild("LevelTag")
+	if not bb then
+		bb=Instance.new("BillboardGui") bb.Name="LevelTag" bb.Size=UDim2.fromOffset(220,26) bb.StudsOffsetWorldSpace=Vector3.new(0,2.6,0) bb.MaxDistance=80 bb.LightInfluence=0 bb.AlwaysOnTop=false
+		local t=Instance.new("TextLabel",bb) t.Name="T" t.BackgroundTransparency=1 t.Size=UDim2.fromScale(1,1) t.Font=Enum.Font.FredokaOne t.TextSize=16
+		local s=Instance.new("UIStroke",t) s.Thickness=2 s.Color=Color3.fromRGB(8,20,44)
+		bb.Parent=head
+	end
+	local lv=plr:GetAttribute("Level") or 1 local ti=L.titleFor(lv)
+	bb.T.Text="Lv "..lv.."  ·  "..ti.name
+	bb.T.TextColor3=plr:GetAttribute("Pass_VIP") and Color3.fromRGB(255,214,90) or ti.color
+end
+function P.Init(plr,level,xp)
+	level=math.clamp(tonumber(level) or 1,1,L.MaxLevel) xp=math.max(0,tonumber(xp) or 0)
+	plr:SetAttribute("Level",level) plr:SetAttribute("XP",xp) plr:SetAttribute("XPNeed",L.xpFor(level))
+	local ls=plr:FindFirstChild("leaderstats")
+	if ls and not ls:FindFirstChild("Level") then local v=Instance.new("IntValue") v.Name="Level" v.Value=level v.Parent=ls end
+	plr.CharacterAdded:Connect(function(c) c:WaitForChild("Head") task.wait(0.3) tag(plr) end)
+	plr:GetAttributeChangedSignal("Pass_VIP"):Connect(function() tag(plr) end)
+	if plr.Character then tag(plr) end
+end
+function P.Award(plr,amount)
+	if not plr or not plr.Parent or not plr:GetAttribute("Level") then return end
+	amount=math.floor(amount*(plr:GetAttribute("XPMult") or 1))
+	if amount<=0 then return end
+	local lv=plr:GetAttribute("Level") local xp=plr:GetAttribute("XP")+amount
+	local gained={}
+	while lv<L.MaxLevel and xp>=L.xpFor(lv) do
+		xp-=L.xpFor(lv) lv+=1
+		table.insert(gained,lv)
+	end
+	if lv>=L.MaxLevel then xp=0 end
+	plr:SetAttribute("Level",lv) plr:SetAttribute("XP",xp) plr:SetAttribute("XPNeed",L.xpFor(lv))
+	local ls=plr:FindFirstChild("leaderstats") if ls and ls:FindFirstChild("Level") then ls.Level.Value=lv end
+	R.XPGain:FireClient(plr,amount)
+	-- every new title gets its own banner; plain level-ups collapse into the final level
+	for _,newLv in ipairs(gained) do
+		if L.isMilestone(newLv) then
+			local reward=L.milestoneReward(newLv) local pe=ls and ls:FindFirstChild("Pearls") if pe then pe.Value+=reward end
+			R.LevelUp:FireClient(plr,newLv,true,reward)
+		end
+	end
+	local final=gained[#gained]
+	if final and not L.isMilestone(final) then R.LevelUp:FireClient(plr,final,false,0) end
+	if #gained>0 then tag(plr) end
+end
+return P

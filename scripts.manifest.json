@@ -1,0 +1,504 @@
+[
+ {
+  "studioPath": "Workspace.Island.NPCs.Leilani.Animate",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/Workspace/Island/NPCs/Leilani/Animate.client.luau",
+  "attributes": [],
+  "lines": 972
+ },
+ {
+  "studioPath": "Workspace.Island.NPCs.Finn.Animate",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/Workspace/Island/NPCs/Finn/Animate.client.luau",
+  "attributes": [],
+  "lines": 972
+ },
+ {
+  "studioPath": "Workspace.Arena.ArenaMotion",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/Workspace/Arena/ArenaMotion.server.luau",
+  "attributes": [],
+  "lines": 35
+ },
+ {
+  "studioPath": "ReplicatedStorage.CoralConfig",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ReplicatedStorage/CoralConfig.luau",
+  "attributes": [],
+  "lines": 15
+ },
+ {
+  "studioPath": "ReplicatedStorage.UITheme",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ReplicatedStorage/UITheme.luau",
+  "attributes": [],
+  "lines": 216
+ },
+ {
+  "studioPath": "ReplicatedStorage.ShopConfig",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ReplicatedStorage/ShopConfig.luau",
+  "attributes": [],
+  "lines": 43
+ },
+ {
+  "studioPath": "ReplicatedStorage.LevelConfig",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ReplicatedStorage/LevelConfig.luau",
+  "attributes": [],
+  "lines": 31
+ },
+ {
+  "studioPath": "ReplicatedStorage.CoralCatalog",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ReplicatedStorage/CoralCatalog.luau",
+  "attributes": [],
+  "lines": 114
+ },
+ {
+  "studioPath": "ReplicatedStorage.UIAssets",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ReplicatedStorage/UIAssets.luau",
+  "attributes": [],
+  "lines": 15
+ },
+ {
+  "studioPath": "ServerScriptService.IslandAmbience",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/IslandAmbience.server.luau",
+  "attributes": [],
+  "lines": 9
+ },
+ {
+  "studioPath": "ServerScriptService.Seagulls",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/Seagulls.server.luau",
+  "attributes": [],
+  "lines": 22
+ },
+ {
+  "studioPath": "ServerScriptService.IslandPrompts",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/IslandPrompts.server.luau",
+  "attributes": [],
+  "lines": 14
+ },
+ {
+  "studioPath": "ServerScriptService.CoralMining",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/CoralMining.server.luau",
+  "attributes": [],
+  "lines": 223
+ },
+ {
+  "studioPath": "ServerScriptService.Breath",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/Breath.server.luau",
+  "attributes": [],
+  "lines": 30
+ },
+ {
+  "studioPath": "ServerScriptService.NPCLife",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/NPCLife.server.luau",
+  "attributes": [],
+  "lines": 11
+ },
+ {
+  "studioPath": "ServerScriptService.SharkAI",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/SharkAI.server.luau",
+  "attributes": [],
+  "lines": 71
+ },
+ {
+  "studioPath": "ServerScriptService.Monetization",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/Monetization.server.luau",
+  "attributes": [],
+  "lines": 32
+ },
+ {
+  "studioPath": "ServerScriptService.AdminTools",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/AdminTools.server.luau",
+  "attributes": [],
+  "lines": 30
+ },
+ {
+  "studioPath": "ServerScriptService.GoggleVisuals",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/GoggleVisuals.server.luau",
+  "attributes": [],
+  "lines": 31
+ },
+ {
+  "studioPath": "ServerScriptService.Progression",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ServerScriptService/Progression.luau",
+  "attributes": [],
+  "lines": 54
+ },
+ {
+  "studioPath": "ServerScriptService.GoldenCoralEvent",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/GoldenCoralEvent.server.luau",
+  "attributes": [],
+  "lines": 359
+ },
+ {
+  "studioPath": "ServerScriptService.CoralSpawner",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ServerScriptService/CoralSpawner.luau",
+  "attributes": [],
+  "lines": 178
+ },
+ {
+  "studioPath": "ServerStorage.WalkSpeedGain",
+  "class": "Script",
+  "disabled": true,
+  "file": "src/ServerStorage/WalkSpeedGain.server.luau",
+  "attributes": [],
+  "lines": 50
+ },
+ {
+  "studioPath": "ServerStorage.BuildLib",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ServerStorage/BuildLib.luau",
+  "attributes": [],
+  "lines": 74
+ },
+ {
+  "studioPath": "ServerStorage.OceanGen",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ServerStorage/OceanGen.luau",
+  "attributes": [],
+  "lines": 51
+ },
+ {
+  "studioPath": "ServerStorage.CoralKit",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ServerStorage/CoralKit.luau",
+  "attributes": [],
+  "lines": 105
+ },
+ {
+  "studioPath": "ServerStorage.CoralKit3",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "src/ServerStorage/CoralKit3.luau",
+  "attributes": [],
+  "lines": 196
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.UITheme",
+  "class": "ModuleScript",
+  "disabled": false,
+  "file": "archive/ui_v1/UITheme.luau",
+  "attributes": {
+   "From": "ReplicatedStorage"
+  },
+  "lines": 216
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.HUD",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/HUD.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 463
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.CoralBook",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/CoralBook.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 341
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.LevelUI",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/LevelUI.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 80
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.ToolSlot",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/ToolSlot.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 66
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.EventUI",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/EventUI.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 419
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.Toasts",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/Toasts.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 20
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.CustomPrompts",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/CustomPrompts.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 23
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.NPCDialogue",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/NPCDialogue.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 135
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.ZoneTitle",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/ZoneTitle.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 61
+ },
+ {
+  "studioPath": "ServerStorage.UI_v1_Backup.IntroCinematic",
+  "class": "LocalScript",
+  "disabled": true,
+  "file": "archive/ui_v1/IntroCinematic.client.luau",
+  "attributes": {
+   "From": "StarterPlayer.StarterPlayerScripts"
+  },
+  "lines": 80
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.IntroCinematic",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/IntroCinematic.client.luau",
+  "attributes": [],
+  "lines": 80
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.Toasts",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/Toasts.client.luau",
+  "attributes": [],
+  "lines": 20
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.CustomPrompts",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/CustomPrompts.client.luau",
+  "attributes": [],
+  "lines": 23
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.IslandFX",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/IslandFX.client.luau",
+  "attributes": [],
+  "lines": 35
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.Underwater",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/Underwater.client.luau",
+  "attributes": [],
+  "lines": 66
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.ShoreWaves",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/ShoreWaves.client.luau",
+  "attributes": [],
+  "lines": 41
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.NPCDialogue",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/NPCDialogue.client.luau",
+  "attributes": [],
+  "lines": 135
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.DiveCutscene",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/DiveCutscene.client.luau",
+  "attributes": [],
+  "lines": 124
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.Music",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/Music.client.luau",
+  "attributes": [],
+  "lines": 33
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.RayToggle",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/RayToggle.client.luau",
+  "attributes": [],
+  "lines": 9
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.HUD",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/HUD.client.luau",
+  "attributes": [],
+  "lines": 463
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.CoralFX",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/CoralFX.client.luau",
+  "attributes": [],
+  "lines": 191
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.SharkAlert",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/SharkAlert.client.luau",
+  "attributes": [],
+  "lines": 41
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.ToolSlot",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/ToolSlot.client.luau",
+  "attributes": [],
+  "lines": 66
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.LevelUI",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/LevelUI.client.luau",
+  "attributes": [],
+  "lines": 80
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.EventUI",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/EventUI.client.luau",
+  "attributes": [],
+  "lines": 419
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.ZoneTitle",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/ZoneTitle.client.luau",
+  "attributes": [],
+  "lines": 61
+ },
+ {
+  "studioPath": "StarterPlayer.StarterPlayerScripts.CoralBook",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterPlayerScripts/CoralBook.client.luau",
+  "attributes": [],
+  "lines": 363
+ },
+ {
+  "studioPath": "StarterPlayer.StarterCharacterScripts.TidalSwim",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPlayer/StarterCharacterScripts/TidalSwim.client.luau",
+  "attributes": [],
+  "lines": 295
+ },
+ {
+  "studioPath": "StarterPack.Coral Pick.PickClient",
+  "class": "LocalScript",
+  "disabled": false,
+  "file": "src/StarterPack/Coral Pick/PickClient.client.luau",
+  "attributes": [],
+  "lines": 86
+ },
+ {
+  "studioPath": "StarterPack.Coral Pick.PickFX",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/StarterPack/Coral Pick/PickFX.server.luau",
+  "attributes": [],
+  "lines": 20
+ },
+ {
+  "studioPath": "StarterPack.Coral Pick.PickVisuals",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/StarterPack/Coral Pick/PickVisuals.server.luau",
+  "attributes": [],
+  "lines": 37
+ }
+]
