@@ -142,6 +142,14 @@ local function showSpin()
 	else msg.Text="Your free spin is ready!" end
 end
 
+-- ===== sailing fade =====
+function sail(dest)
+	local f=Instance.new("Frame") f.Size=UDim2.fromScale(1,1) f.BackgroundColor3=Color3.fromRGB(8,20,30) f.BackgroundTransparency=1 f.ZIndex=50 f.Parent=gui
+	local l=label(f,dest,34,TITLE,T.Cream,{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center,TextTransparency=1,ZIndex=51})
+	TS:Create(f,TweenInfo.new(0.8),{BackgroundTransparency=0}):Play() TS:Create(l,TweenInfo.new(0.8),{TextTransparency=0}):Play()
+	task.delay(2.2,function() TS:Create(f,TweenInfo.new(0.9),{BackgroundTransparency=1}):Play() TS:Create(l,TweenInfo.new(0.9),{TextTransparency=1}):Play() task.delay(1,function() f:Destroy() end) end)
+end
+
 -- ===== Ferry =====
 local function showFerry()
 	local ok,info=Fn:InvokeServer("ferry")
@@ -149,7 +157,12 @@ local function showFerry()
 	local function req(text,done) local r=row(48) label(r,(done and "✓  " or "○  ")..text,18,TITLE,done and Color3.fromRGB(46,110,60) or INK,{Position=UDim2.fromOffset(16,0),Size=UDim2.new(1,-30,1,0)}) end
 	req("Chart all of Page I in the Coral Book",info.page1)
 	req("Reach Level 25  (you are "..info.level..")",info.level>=25)
-	local r=row(90) label(r,(info.page1 and info.level>=25) and "You're ready. Reef II opens in the next update. You'll be on the first boat out." or "Finish these and the ferry will take you to Reef II when it opens.",15,BODY,INK2,{Position=UDim2.fromOffset(16,10),Size=UDim2.new(1,-30,1,-20)})
+	local ready=info.page1 and info.level>=25
+	local r=row(90) label(r,ready and "The Lagoon is an atoll full of Lagoon Coral and every colour of Reef Coral. A rowboat on the cay brings you home." or "Finish these and the captain will sail you to Reef II, The Lagoon.",15,BODY,INK2,{Position=UDim2.fromOffset(16,10),Size=UDim2.new(1,-180,1,-20)})
+	if ready then button(r,"Set sail",T.Coral,function()
+		local ok2,err=Fn:InvokeServer("ferry_go") if not ok2 then toast(err) return end
+		win.Visible=false sail("Reef II · The Lagoon")
+	end,{Size=UDim2.fromOffset(140,44),Position=UDim2.new(1,-156,0.5,-22)}) end
 end
 
 -- ===== Trading =====
@@ -210,6 +223,7 @@ Ev.OnClientEvent:Connect(function(kind,data)
 	if kind=="open" then
 		if data=="breed" then showBreed() elseif data=="craft" or data=="brew" then showRecipes(data) elseif data=="spin" then showSpin()
 		elseif data=="ferry" then showFerry() elseif data=="trade" then showTradeLobby() end
+	elseif kind=="sail" then sail(data=="home" and "Home · The Island" or "Reef II · The Lagoon")
 	elseif kind=="trade_invite" then invitePopup(data)
 	elseif kind=="trade_open" then trade.open=true trade.offer={pearls=0,items={}}
 	elseif kind=="trade_state" then trade.state=data if trade.open then renderTrade() end

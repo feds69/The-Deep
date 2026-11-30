@@ -30,9 +30,9 @@ local function new(class,parent,props) local o=Instance.new(class) for k,v in pa
 
 local gui=new("ScreenGui",player:WaitForChild("PlayerGui"),{Name="Tutorial",ResetOnSpawn=false,DisplayOrder=1,IgnoreGuiInset=true,Enabled=false})
 local note=new("ImageLabel",gui,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.page[1],ImageRectSize=A.PaperRect.page[2],
-	AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,150),Size=UDim2.fromOffset(470,150)})
+	AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-20,1,-140),Size=UDim2.fromOffset(470,150)})
 local sc=new("UIScale",note)
-local function rescale() local v=cam.ViewportSize sc.Scale=math.clamp(math.min(v.X/1280,v.Y/720),0.7,1.15) end
+local function rescale() local v=cam.ViewportSize sc.Scale=math.clamp(math.min(v.X/1280,v.Y/720)*0.68,0.5,0.75) end
 rescale() cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 local stepL=new("TextLabel",note,{BackgroundTransparency=1,Position=UDim2.fromOffset(28,14),Size=UDim2.fromOffset(200,16),FontFace=F_BOLD,TextSize=11,TextColor3=FADED,TextXAlignment=Enum.TextXAlignment.Left,Text=""})
 local whoL=new("TextLabel",note,{BackgroundTransparency=1,Position=UDim2.fromOffset(28,26),Size=UDim2.fromOffset(300,28),FontFace=F_TITLE,TextSize=24,TextColor3=INK,TextXAlignment=Enum.TextXAlignment.Left,Text=""})
@@ -69,14 +69,14 @@ local function show(step)
 	current=step
 	local d=step and STEPS[step]
 	if not d then
-		if gui.Enabled then tw(note,0.25,{Position=UDim2.new(0.5,0,0,126)}).Completed:Connect(function() if not current then gui.Enabled=false end end) end
+		if gui.Enabled then tw(note,0.25,{Position=UDim2.new(1,-20,1,-116)}).Completed:Connect(function() if not current then gui.Enabled=false end end) end
 		marker.Enabled=false return
 	end
 	stepL.Text=string.upper("Step "..table.find(ORDER,step).." of "..#ORDER)
 	whoL.Text=d.who textL.Text=d.text
 	nextB.Visible=d.button~=nil nextB.Text=d.button or ""
 	gui.Enabled=true
-	note.Position=UDim2.new(0.5,0,0,126) tw(note,0.4,{Position=UDim2.new(0.5,0,0,150)},Enum.EasingStyle.Back)
+	note.Position=UDim2.new(1,-20,1,-116) tw(note,0.4,{Position=UDim2.new(1,-20,1,-140)},Enum.EasingStyle.Back)
 	local s=RS:FindFirstChild("SFX") and RS.SFX:FindFirstChild("Click") if s then local c=s:Clone() c.PlaybackSpeed=0.8 c.Parent=cam c:Play() game.Debris:AddItem(c,2) end
 end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(function() show(player:GetAttribute("TutorialStep")) end)

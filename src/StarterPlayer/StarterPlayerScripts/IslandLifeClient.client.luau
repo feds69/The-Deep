@@ -93,5 +93,5 @@ RunService.RenderStepped:Connect(function(dt)
 			subL.Text=best.s dot.BackgroundColor3=best.c
 		end
 	end
-	tag.Visible=show
+	tag.Visible=false
 end)

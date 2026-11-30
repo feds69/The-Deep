@@ -17,7 +17,7 @@ C.Rarities = {
 C.RarityOrder = {"Plain", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Golden"}
 
 -- chance that a coral in a zone is one of the special Book species instead of plain coral
-C.SpeciesChance = {Shallows = 0.15, Twilight = 0.15, Trench = 0.15, GlowCaves = 0.15, Bottom = 0.5}
+C.SpeciesChance = {Shallows = 0.15, Twilight = 0.15, Trench = 0.15, GlowCaves = 0.15, Bottom = 0.5, Reef2 = 0.3}
 
 -- zone index (1-4) also maps to the old shard tiers until the bag rework (Build Plan step 3)
 C.Zones = {
@@ -63,6 +63,7 @@ C.Species = {
 	{id = "plain_trench",   name = "Trench Coral",   rarity = "Plain", zone = "Trench",    minPower = 3, hp = 24, value = 38,  xpHit = 4, xpBreak = 60,  book = false, shapes = {"tubes", "pillar", "plate", "staghorn"}, mute = {C3(78, 92, 112), C3(112, 128, 148), C3(146, 160, 178)}},
 	{id = "plain_caves",    name = "Cave Coral",     rarity = "Plain", zone = "GlowCaves", minPower = 5, hp = 45, value = 125, xpHit = 8, xpBreak = 120, book = false, shapes = {"crystal", "tubes", "pillar", "anemone"}, mute = {C3(52, 72, 78), C3(78, 102, 108), C3(110, 134, 138)}},
 	{id = "plain_bottom",   name = "Abyss Coral",    rarity = "Plain", zone = "Bottom",    minPower = 8, hp = 80, value = 200, xpHit = 10, xpBreak = 160, book = false, shapes = {"pillar", "crystal", "plate"}, mute = {C3(40, 44, 58), C3(62, 66, 84), C3(92, 96, 116)}},
+	{id = "plain_reef2",    name = "Lagoon Coral",   rarity = "Plain", zone = "Reef2",     minPower = 3, hp = 24, value = 60,  xpHit = 4, xpBreak = 70,  book = false, shapes = {"fan", "staghorn", "bubble", "tubes"}, mute = {C3(120, 170, 190), C3(160, 200, 214), C3(196, 226, 232)}},
 }
 
 C.ById = {}

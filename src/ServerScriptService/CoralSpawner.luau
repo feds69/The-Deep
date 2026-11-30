@@ -13,7 +13,7 @@ local Notify=RS:WaitForChild("Notify")
 local reef=workspace:WaitForChild("Ocean"):WaitForChild("Reef")
 
 local S={}
-S.Caps={Shallows=42,Twilight=36,Trench=40,GlowCaves=36,Bottom=12}
+S.Caps={Shallows=70,Twilight=50,Trench=40,GlowCaves=36,Bottom=12,Reef2=60}
 local WEIGHT={Common=10,Uncommon=5,Rare=3,Epic=2,Legendary=1}
 local NIGHT_EVERY,NIGHT_LENGTH=15*60,4*60
 local rng=Random.new()

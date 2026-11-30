@@ -346,7 +346,7 @@ local adm=makeWindow("Admin","ADMIN",T.Coral,720,480)
 local pgAP=adm:page("Picks","PICKAXES",1,"pick") grid(pgAP)
 local pgAG=adm:page("Goggles","GOGGLES",2,"goggles") grid(pgAG)
 local pgAT=adm:page("Tools","TOOLS",3,"settings")
-local atl=Instance.new("UIListLayout",pgAT) atl.Padding=UDim.new(0,12) atl.SortOrder=Enum.SortOrder.LayoutOrder
+local atl=Instance.new("UIGridLayout",pgAT) atl.CellSize=UDim2.fromOffset(300,42) atl.CellPadding=UDim2.fromOffset(12,10) atl.SortOrder=Enum.SortOrder.LayoutOrder
 local function refreshAdmin()
 	clear(pgAP) clear(pgAG)
 	for _,set2 in ipairs({{S.Picks,pgAP,"pick","Pick",function(it) return "Power "..it.power end},{S.Goggles,pgAG,"goggles","Goggles",function(it) return "+"..it.air.."s air" end}}) do
@@ -364,9 +364,9 @@ local function refreshAdmin()
 	end
 end
 do
-	local acts={{"GIVE 10,000 PEARLS","pearls"},{"REFILL AIR + HEALTH","air"},{"SPAWN GOLDEN CORAL","golden"},{"GOLDEN CORAL (SOLO ARENA TEST)","golden_solo"},{"START NIGHT TIDE","nighttide"},{"COMPLETE PAGE 1 (TEST)","page1"},{"RESTART TUTORIAL","tutorial"}}
+	local acts={{"GIVE 10,000 PEARLS","pearls"},{"REFILL AIR + HEALTH","air"},{"SPAWN GOLDEN CORAL","golden"},{"GOLDEN CORAL (SOLO ARENA TEST)","golden_solo"},{"START NIGHT TIDE","nighttide"},{"COMPLETE PAGE 1 (TEST)","page1"},{"RESTART TUTORIAL","tutorial"},{"START CORAL RUSH (BATTLE)","rush"},{"GIVE ALL MATERIALS","materials"},{"CRAFT EVERY UPGRADE","craftall"},{"BREW EVERY POTION","brewall"},{"RESET CRAFTS + POTIONS","resetcraft"},{"RESET DAILY SPIN","spinreset"},{"FINISH BREEDING NOW","breedready"},{"UNLOCK REEF II FERRY","ferryunlock"},{"TELEPORT: REEF II","reef2"},{"TELEPORT: SUNKEN RUINS","ruins"},{"TELEPORT: ISLAND","island"}}
 	for i,a in ipairs(acts) do
-		local hh,b=T.button(pgAT,a[1],UDim2.fromOffset(300,48),UDim2.new(),T.Blue) hh.LayoutOrder=i
+		local hh,b=T.button(pgAT,a[1],UDim2.fromOffset(300,42),UDim2.new(),T.Blue) hh.LayoutOrder=i
 		b.MouseButton1Click:Connect(function() local ok,msg=RS.Remotes.AdminAction:InvokeServer(a[2]) toastEv:Fire("Admin",tostring(msg),ok and T.Aqua or T.Coral) end)
 	end
 end

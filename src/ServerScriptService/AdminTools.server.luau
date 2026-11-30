@@ -35,5 +35,18 @@ R.AdminAction.OnServerInvoke=function(plr,action)
 		game.ServerStorage.GoldenTrigger:Fire(action=="golden_solo" and "solo" or nil)
 		return true,"Golden Coral spawned"
 	end
+	local DIST={rush=1,materials=1,craftall=1,brewall=1,spinreset=1,breedready=1,resetcraft=1}
+	if DIST[action] then return game.ServerStorage.AdminDistrict:Invoke(plr,action) end
+	local TP={reef2=workspace:FindFirstChild("Reef2Spawn",true),ruins=workspace:FindFirstChild("Relics",true),island=workspace:FindFirstChild("SpawnLocation",true)}
+	if action=="reef2" or action=="ruins" or action=="island" then
+		local t=TP[action] local c=plr.Character if not t or not c then return false,"Not built yet" end
+		local cf=t:IsA("Model") and t:GetPivot() or (t:IsA("Folder") and t:GetChildren()[1]:GetPivot()) or t.CFrame
+		c:PivotTo(cf*CFrame.new(0,6,0)) return true,"Teleported"
+	end
+	if action=="ferryunlock" then
+		local L=require(RS:WaitForChild("LevelConfig")) local Progression=require(game.ServerScriptService:WaitForChild("Progression"))
+		plr:SetAttribute("Page1Done",true) local need=0 for l=(plr:GetAttribute("Level") or 1),24 do need+=L.xpFor(l) end if need>0 then Progression.Award(plr,need) end
+		return true,"Reef II requirements met"
+	end
 	return false,"Unknown action"
 end

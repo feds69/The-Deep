@@ -62,6 +62,16 @@ prompt(brew,"Brew potions","Cauldron","brew")
 prompt(primary(wheel),"Spin","Daily Wheel","spin")
 prompt(primary(ferry),"Board","Ferry to Reef II","ferry")
 
+-- Reef II: a rowboat by the cay takes you home
+task.spawn(function()
+	local sp=workspace:WaitForChild("World",10) and workspace.World:WaitForChild("Reef2",10) and workspace.World.Reef2:WaitForChild("Reef2Spawn",10)
+	if not sp then return end
+	local post=sp.Parent:FindFirstChild("ReturnPost") or Instance.new("Part") post.Name="ReturnPost" post.Anchored=true post.Size=Vector3.new(1,5,1) post.Material=Enum.Material.Wood post.Color=Color3.fromRGB(96,64,38)
+	post.CFrame=sp.CFrame*CFrame.new(6,1.5,0) post.Parent=sp.Parent
+	local pp=Instance.new("ProximityPrompt") pp.ActionText="Sail home" pp.ObjectText="Ferry to the island" pp.MaxActivationDistance=14 pp.RequiresLineOfSight=false pp.Parent=post
+	pp.Triggered:Connect(function(plr) Ev:FireClient(plr,"sail","home") task.delay(1.2,function() local c=plr.Character if c then c:PivotTo(ferry:GetPivot()*CFrame.new(0,8,-14)) end end) end)
+end)
+
 -- Trading Plaza has no stall yet: build a small ledger desk with a sign in the middle of the plaza
 local TRADE_POS=Vector3.new(0,0,-188)
 local stall=D.TradingPlaza:FindFirstChild("TradeLedger")
@@ -188,7 +198,8 @@ local function runRush()
 	rush.state="countdown" rushBroadcast()
 	for i=10,1,-1 do for p in pairs(rush.queue) do Ev:FireClient(p,"rush_count",i) end task.wait(1) end
 	local n=0 for p in pairs(rush.queue) do if p.Parent then n+=1 end end
-	if n<RUSH_MIN then rush.state="idle" rushBroadcast() return end
+	if n<(rush.force and 1 or RUSH_MIN) then rush.state="idle" rush.force=nil rushBroadcast() return end
+	rush.force=nil
 	rush.state="live" rush.score={} for p in pairs(rush.queue) do rush.score[p]=0 end
 	for i=1,24 do spawnOrb() end
 	for p in pairs(rush.queue) do Ev:FireClient(p,"rush_start",RUSH_LEN) end
@@ -286,6 +297,13 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 	-- ---- ferry
 	elseif action=="ferry" then
 		return true,{level=plr:GetAttribute("Level") or 1,page1=plr:GetAttribute("Page1Done")==true}
+	elseif action=="ferry_go" then
+		if not near(plr,ferry:GetPivot().Position,40) then return false,"Board at the Boat Dock" end
+		if not (plr:GetAttribute("Page1Done") and (plr:GetAttribute("Level") or 1)>=25) then return false,"The captain won't sail yet" end
+		local sp=workspace:FindFirstChild("Reef2Spawn",true) if not sp then return false,"Reef II isn't charted yet" end
+		task.delay(1.2,function() local c=plr.Character if c then c:PivotTo(sp.CFrame*CFrame.new(0,4,0)) end end)
+		plr:SetAttribute("S_Reef2Visits",(plr:GetAttribute("S_Reef2Visits") or 0)+1)
+		return true
 	-- ---- trading
 	elseif action=="trade_list" then
 		local out={} for _,p in ipairs(Players:GetPlayers()) do if p~=plr and near(p,TRADE_POS,70) then table.insert(out,{uid=p.UserId,name=p.DisplayName,busy=sessions[p]~=nil}) end end
@@ -383,3 +401,27 @@ local function refreshBoards()
 	end
 end
 task.spawn(function() task.wait(5) while true do pcall(refreshBoards) task.wait(60) end end)
+
+-- ================= Admin hooks (AdminTools calls these; it checks the admin list) =================
+local AB=game.ServerStorage:FindFirstChild("AdminDistrict") or Instance.new("BindableFunction") AB.Name="AdminDistrict" AB.Parent=game.ServerStorage
+AB.OnInvoke=function(plr,action)
+	if action=="rush" then
+		if rush.state~="idle" then return false,"A Coral Rush is already running" end
+		rush.queue[plr]=true rush.force=true
+		local c=plr.Character if c then c:PivotTo(pad.CFrame*CFrame.new(0,4,0)) end
+		task.spawn(runRush) return true,"Coral Rush starting at Shipwreck Cove"
+	elseif action=="materials" then
+		for _,sp in ipairs(Cat.Species) do give(plr,sp.id,sp.book==false and 60 or 4) end
+		return true,"Gave 60 of every plain coral + 4 of every Book coral"
+	elseif action=="craftall" then
+		for _,r in ipairs(CRAFT) do plr:SetAttribute(r.attr,r.max*r.step) end applyEffects(plr)
+		return true,"Every workbench upgrade crafted"
+	elseif action=="brewall" then
+		for _,r in ipairs(POTIONS) do plr:SetAttribute(r.attr,math.max(now(),plr:GetAttribute(r.attr) or 0)+r.mins*60) end applyEffects(plr)
+		return true,"Every potion active for 10 min"
+	elseif action=="spinreset" then plr:SetAttribute("S_SpinAt",0) return true,"Daily spin is ready again"
+	elseif action=="breedready" then if (plr:GetAttribute("S_BreedUntil") or 0)>0 then plr:SetAttribute("S_BreedUntil",now()-1) return true,"Breeding tank ready" end return false,"Nothing in the tank"
+	elseif action=="resetcraft" then for _,r in ipairs(CRAFT) do plr:SetAttribute(r.attr,0) end for _,r in ipairs(POTIONS) do plr:SetAttribute(r.attr,0) end applyEffects(plr) return true,"Crafts and potions reset"
+	end
+	return false,"Unknown"
+end
