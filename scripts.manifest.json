@@ -580,5 +580,13 @@
   "file": "src/ServerScriptService/RuinRelics.server.luau",
   "attributes": [],
   "lines": 48
+ },
+ {
+  "studioPath": "ServerScriptService.ComingSoon",
+  "class": "Script",
+  "disabled": false,
+  "file": "src/ServerScriptService/ComingSoon.server.luau",
+  "attributes": [],
+  "lines": 6
  }
 ]

@@ -73,11 +73,12 @@ task.spawn(function()
 end)
 
 -- Trading Plaza has no stall yet: build a small ledger desk with a sign in the middle of the plaza
-local TRADE_POS=Vector3.new(0,0,-188)
+local TRADE_POS=Vector3.new(0,0,-260) -- inside the Trading Hall (villa 5), ground floor
 local stall=D.TradingPlaza:FindFirstChild("TradeLedger")
 if not stall then
 	stall=Instance.new("Model") stall.Name="TradeLedger"
-	local gy=groundY(TRADE_POS.X,TRADE_POS.Z)
+	local fr=workspace:Raycast(Vector3.new(TRADE_POS.X,40,TRADE_POS.Z),Vector3.new(0,-80,0)) -- lands on the hall's floor
+	local gy=fr and fr.Position.Y or groundY(TRADE_POS.X,TRADE_POS.Z)
 	local function p(name,size,cf,col,mat) local q=Instance.new("Part") q.Name=name q.Anchored=true q.Size=size q.CFrame=cf q.Color=col q.Material=mat or Enum.Material.WoodPlanks q.TopSurface=0 q.BottomSurface=0 q.Parent=stall return q end
 	local base=CFrame.new(TRADE_POS.X,gy,TRADE_POS.Z)
 	local top=p("Desk",Vector3.new(8,0.6,4),base*CFrame.new(0,3.4,0),Color3.fromRGB(122,84,50))

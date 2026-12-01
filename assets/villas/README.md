@@ -13,3 +13,10 @@ Loaded into ServerStorage.VillaKit and coloured by material name (Blender linear
 | 7 | 126909965332295 | Harbour Town (-150,-6) |
 
 Replaced buildings are kept in ServerStorage.OldBuildings_Backup (7 huts, 2 stalls, LabHouse, Workshop, 8 trade tents).
+
+## v2 (doors + stairs) — 1 Dec
+Asset IDs: 1=113129947975779 2=111104039199293 3=90650842534995 4=140626135531616 5=85014773055801 6=134830980456020 7=122832206709837.
+Open doorway + step, inner staircase to floor 1 through a stairwell, walkable ground floor. Visual meshes don't collide; exact invisible
+collision boxes are built from villa_collision.json (Blender coords; Roblox local = (-x, z, y) from the plinth bottom).
+Ground floors: Lab = desk + 4 tanks, Workshop = workbench + cauldron/brew + anvil, Trading Hall = Trading Ledger,
+Harbour Town = Fishmonger / Rope & Rigging / Harbour Office / Captain's House counters ("coming soon" prompts).
