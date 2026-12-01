@@ -31,11 +31,11 @@ local ss=Instance.new("UIStroke",sub) ss.Thickness=1 ss.Color=Color3.fromRGB(10,
 local skip=Instance.new("TextButton",gui) skip.AnchorPoint=Vector2.new(1,0.5) skip.Position=UDim2.new(1,-40,0.95,0) skip.Size=UDim2.fromOffset(120,32) skip.BackgroundTransparency=1 skip.FontFace=Font.new(MONT,Enum.FontWeight.SemiBold) skip.TextSize=16 skip.Text="SKIP  ›" skip.TextColor3=Color3.fromRGB(200,210,220)
 task.defer(function() end)
 local shots={
-	{CFrame.lookAt(Vector3.new(-300,130,420),Vector3.new(0,10,0)),0},
-	{CFrame.lookAt(Vector3.new(-120,70,250),Vector3.new(30,10,60)),4},
-	{CFrame.lookAt(Vector3.new(150,55,170),Vector3.new(90,40,90)),4},
-	{CFrame.lookAt(Vector3.new(60,22,240),Vector3.new(0,8,60)),3.5},
-	{CFrame.lookAt(Vector3.new(0,22,-2),Vector3.new(0,16,22)),3.5},
+	{CFrame.lookAt(Vector3.new(-391,130,510),Vector3.new(5,10,-45)),0},
+	{CFrame.lookAt(Vector3.new(-153,70,285),Vector3.new(45,10,34)),4},
+	{CFrame.lookAt(Vector3.new(203,55,180),Vector3.new(124,40,74)),4},
+	{CFrame.lookAt(Vector3.new(85,22,272),Vector3.new(5,8,34)),3.5},
+	{CFrame.lookAt(Vector3.new(5,22,-47),Vector3.new(5,16,-16)),3.5},
 }
 local skipped=false
 local hudGui=player.PlayerGui:WaitForChild("HUD",5)

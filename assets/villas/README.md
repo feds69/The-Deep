@@ -20,3 +20,7 @@ Open doorway + step, inner staircase to floor 1 through a stairwell, walkable gr
 collision boxes are built from villa_collision.json (Blender coords; Roblox local = (-x, z, y) from the plinth bottom).
 Ground floors: Lab = desk + 4 tanks, Workshop = workbench + cauldron/brew + anvil, Trading Hall = Trading Ledger,
 Harbour Town = Fishmonger / Rope & Rigging / Harbour Office / Captain's House counters ("coming soon" prompts).
+
+## v3 (1 Dec) — taller ground floor (13), full-length open stairwell, rails
+Asset IDs: 1=127082651685682 2=116778861600610 3=136164954565875 4=123611971232310 5=127103051352885 6=108843624112264 7=130510279282608
+Collision: villa_collision_v3.json. Placed models carry attribute V3. v2 kit + placed v2 villas kept in ServerStorage.OldBuildings_Backup.
