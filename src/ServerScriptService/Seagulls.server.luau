@@ -1,7 +1,7 @@
 local RunService=game:GetService("RunService")
 local gulls=workspace.Island.Seagulls:GetChildren()
 table.sort(gulls,function(a,b) return a.Name<b.Name end)
-local centers={Vector3.new(19,0,8),Vector3.new(124,0,74),Vector3.new(-74,0,34),Vector3.new(58,0,180),Vector3.new(-21,0,-98)}
+local centers={Vector3.new(10,0,40),Vector3.new(90,0,90),Vector3.new(-60,0,60),Vector3.new(40,0,170),Vector3.new(-20,0,-40)}
 local params={}
 for i,g in ipairs(gulls) do
 	local c=centers[(i-1)%#centers+1]
