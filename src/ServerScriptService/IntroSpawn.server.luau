@@ -23,7 +23,20 @@ ev.OnServerEvent:Connect(function(plr)
 	done[plr] = true
 	plr.RespawnLocation = islandSpawn
 	local char = plr.Character
-	if char and char:FindFirstChild("HumanoidRootPart") then
-		char:PivotTo(islandSpawn.CFrame + Vector3.new(0, 4, 0))
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hrp and hum then
+		-- stand them straight up on the ground at the island spawn, facing the plaza (+Z)
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { char }
+		local p = islandSpawn.Position
+		local hit = workspace:Raycast(Vector3.new(p.X, p.Y + 40, p.Z), Vector3.new(0, -100, 0), params)
+		local ground = hit and hit.Position or p
+		local height = hum.HipHeight + hrp.Size.Y / 2
+		local pos = ground + Vector3.new(0, height + 0.1, 0)
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+		char:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)))
+		hum:ChangeState(Enum.HumanoidStateType.Running)
 	end
 end)

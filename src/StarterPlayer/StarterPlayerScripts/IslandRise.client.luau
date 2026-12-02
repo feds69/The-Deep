@@ -285,26 +285,15 @@ end
 
 for i, line in lines do
 	pop(line)
-	task.wait(1.4)
+	task.wait(i < #lines and 1.4 or 0.32)
 end
-task.wait(2.8)
-
--- fade out, give the HUD back
-local fade = TweenInfo.new(0.8)
-for _, d in holder:GetDescendants() do
-	if d:IsA("TextLabel") then TweenService:Create(d, fade, { TextTransparency = 1 }):Play() end
-	if d:IsA("UIStroke") then TweenService:Create(d, fade, { Transparency = 1 }):Play() end
-end
-task.wait(0.9)
+task.wait(0.5) -- 0.5 s after the last line lands, straight to the island
 spin:Disconnect()
-
--- straight to the main island: quick white flash, server moves you and makes the island your respawn
-flash.BackgroundTransparency = 0
 RS:WaitForChild("IntroFinished"):FireServer()
-task.wait(0.35)
+flash.BackgroundTransparency = 0.2
+holder.Visible = false
 island:Destroy()
 for _, h in { hud, hudReef } do if h then h.Enabled = true end end
-TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
-task.wait(0.65)
-gui:Destroy()
+TweenService:Create(flash, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+task.delay(0.35, function() gui:Destroy() end)
 player:SetAttribute("IntroDone", true)
