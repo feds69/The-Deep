@@ -1,9 +1,11 @@
--- LiftRide: the exit lift ride. Glide into the glass tube, rise to the top facing the dock,
--- then get launched out in an arc and land standing on the main path.
+-- LiftRide: the exit lift. Press E in the water: you shoot straight up the glass tube,
+-- fly out of the top in a real parabola (peak = 2 character heights above the tube top)
+-- and land on your feet on the main path.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
+local TUBE_TOP = 6 -- tube top above the deck (studs)
 
 RS:WaitForChild("Remotes"):WaitForChild("LiftRide").OnClientEvent:Connect(function(d)
 	local char = player.Character
@@ -13,30 +15,45 @@ RS:WaitForChild("Remotes"):WaitForChild("LiftRide").OnClientEvent:Connect(functi
 	char:SetAttribute("AirLift", true) -- pauses the swim controller
 	local face = Vector3.new(d.land.X, 0, d.land.Z) - Vector3.new(d.centre.X, 0, d.centre.Z)
 	face = face.Magnitude > 0.1 and face.Unit or Vector3.new(0, 0, -1)
-	local function at(y) local p = Vector3.new(d.centre.X, y, d.centre.Z) return CFrame.lookAt(p, p + face) end
+	local function cf(p) return CFrame.lookAt(p, p + face) end
 	hrp.Anchored = true
-	-- into the tube, then up
-	local t1 = TweenService:Create(hrp, TweenInfo.new(0.45, Enum.EasingStyle.Sine), { CFrame = at(-2.2) })
-	t1:Play() t1.Completed:Wait()
-	local topY = d.deckY + 10.5
-	local t2 = TweenService:Create(hrp, TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { CFrame = at(topY) })
-	t2:Play() t2.Completed:Wait()
-	-- launch out of the top in an arc and land standing on the dock
+	local head = char:FindFirstChild("Head")
+	local feetY = hrp.Position.Y - hrp.Size.Y / 2 - hum.HipHeight
+	local charH = head and (head.Position.Y + head.Size.Y / 2 - feetY) or 5.5 -- feet to top of head (ignores held tools)
 	local standY = d.deckY + hum.HipHeight + hrp.Size.Y / 2 + 0.05
-	local p0 = Vector3.new(d.centre.X, topY, d.centre.Z)
-	local p1 = Vector3.new(d.land.X, standY, d.land.Z)
-	local apex = math.max(topY, standY) + 5
-	local T = 0.75
+	local topY = d.deckY + TUBE_TOP + hrp.Size.Y / 2
+	-- 1) shoot up the tube, fast and accelerating
+	local start = hrp.Position
+	local bottom = Vector3.new(d.centre.X, math.min(start.Y, -2), d.centre.Z)
+	local T1 = 0.4
 	local t0 = os.clock()
-	local RunService = game:GetService("RunService")
 	while true do
-		local k = math.min(1, (os.clock() - t0) / T)
-		local pos = p0:Lerp(p1, k)
-		local y = (1 - k) * (1 - k) * p0.Y + 2 * (1 - k) * k * (apex + 2) + k * k * p1.Y
-		hrp.CFrame = CFrame.lookAt(Vector3.new(pos.X, y, pos.Z), Vector3.new(pos.X, y, pos.Z) + face)
+		local k = math.min(1, (os.clock() - t0) / T1)
+		local e = k * k -- accelerate
+		local hz = Vector3.new(start.X, 0, start.Z):Lerp(Vector3.new(d.centre.X, 0, d.centre.Z), math.min(1, k * 3))
+		hrp.CFrame = cf(Vector3.new(hz.X, bottom.Y + (topY - bottom.Y) * e, hz.Z))
 		if k >= 1 then break end
 		RunService.Heartbeat:Wait()
 	end
+	-- 2) ballistic arc: peak 2 character heights above where you leave the tube
+	local g = workspace.Gravity
+	local apex = topY + 2 * charH
+	local vy = math.sqrt(2 * g * (apex - topY))
+	local tUp = vy / g
+	local tDown = math.sqrt(2 * (apex - standY) / g)
+	local T = tUp + tDown
+	local p0 = Vector3.new(d.centre.X, 0, d.centre.Z)
+	local p1 = Vector3.new(d.land.X, 0, d.land.Z)
+	t0 = os.clock()
+	while true do
+		local t = math.min(T, os.clock() - t0)
+		local h = p0:Lerp(p1, t / T)
+		local y = topY + vy * t - 0.5 * g * t * t
+		hrp.CFrame = cf(Vector3.new(h.X, y, h.Z))
+		if t >= T then break end
+		RunService.Heartbeat:Wait()
+	end
+	hrp.CFrame = cf(Vector3.new(d.land.X, standY, d.land.Z))
 	hrp.AssemblyLinearVelocity = Vector3.zero
 	hrp.Anchored = false
 	char:SetAttribute("AirLift", nil)
