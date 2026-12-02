@@ -161,7 +161,7 @@ local function lift()
 end
 
 btn.Activated:Connect(lift)
-player:GetAttributeChangedSignal("TestAirLift"):Connect(lift) -- test hook (Studio playtests)
+player:GetAttributeChangedSignal("TestAirLift"):Connect(function() readyAt = 0 lift() end) -- admin panel / test hook: use now, no cooldown
 UIS.InputBegan:Connect(function(input, gp)
 	if gp then return end
 	if input.KeyCode == Enum.KeyCode.F then lift() end

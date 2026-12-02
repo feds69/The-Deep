@@ -86,3 +86,6 @@ ev.OnServerEvent:Connect(function(plr, action)
 	end
 end)
 Players.PlayerRemoving:Connect(function(plr) active[plr] = nil lastEnd[plr] = nil end)
+-- admin panel "USE AIR LIFT NOW": AdminTools sets TestAirLift; skip the cooldown for that use
+local function watch(plr) plr:GetAttributeChangedSignal("TestAirLift"):Connect(function() lastEnd[plr] = nil end) end
+Players.PlayerAdded:Connect(watch) for _, p in ipairs(Players:GetPlayers()) do watch(p) end

@@ -29,6 +29,7 @@ R.AdminAction.OnServerInvoke=function(plr,action)
 		game.ServerStorage.CheckPage1:Fire(plr)
 		return true,"Page 1 completed"
 	end
+	if action=="airlift" then plr:SetAttribute("TestAirLift",(plr:GetAttribute("TestAirLift") or 0)+1) local h=plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") return true,(h and h.Position.Y<-2) and "Air Lift used" or "Air Lift: go underwater first" end
 	if action=="tutorial" then game.ServerStorage.RestartTutorial:Fire(plr) return true,"Tutorial restarted" end
 	if action=="nighttide" then workspace:SetAttribute("ForceNightTide",true) return true,"Night Tide started" end
 	if action=="golden" or action=="golden_solo" then

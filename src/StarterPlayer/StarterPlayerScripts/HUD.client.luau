@@ -364,7 +364,7 @@ local function refreshAdmin()
 	end
 end
 do
-	local acts={{"GIVE 10,000 PEARLS","pearls"},{"REFILL AIR + HEALTH","air"},{"SPAWN GOLDEN CORAL","golden"},{"GOLDEN CORAL (SOLO ARENA TEST)","golden_solo"},{"START NIGHT TIDE","nighttide"},{"COMPLETE PAGE 1 (TEST)","page1"},{"RESTART TUTORIAL","tutorial"},{"START CORAL RUSH (BATTLE)","rush"},{"GIVE ALL MATERIALS","materials"},{"CRAFT EVERY UPGRADE","craftall"},{"BREW EVERY POTION","brewall"},{"RESET CRAFTS + POTIONS","resetcraft"},{"RESET DAILY SPIN","spinreset"},{"FINISH BREEDING NOW","breedready"},{"UNLOCK REEF II FERRY","ferryunlock"},{"TELEPORT: REEF II","reef2"},{"TELEPORT: SUNKEN RUINS","ruins"},{"TELEPORT: ISLAND","island"}}
+	local acts={{"GIVE 10,000 PEARLS","pearls"},{"REFILL AIR + HEALTH","air"},{"USE AIR LIFT NOW (NO COOLDOWN)","airlift"},{"SPAWN GOLDEN CORAL","golden"},{"GOLDEN CORAL (SOLO ARENA TEST)","golden_solo"},{"START NIGHT TIDE","nighttide"},{"COMPLETE PAGE 1 (TEST)","page1"},{"RESTART TUTORIAL","tutorial"},{"START CORAL RUSH (BATTLE)","rush"},{"GIVE ALL MATERIALS","materials"},{"CRAFT EVERY UPGRADE","craftall"},{"BREW EVERY POTION","brewall"},{"RESET CRAFTS + POTIONS","resetcraft"},{"RESET DAILY SPIN","spinreset"},{"FINISH BREEDING NOW","breedready"},{"UNLOCK REEF II FERRY","ferryunlock"},{"TELEPORT: REEF II","reef2"},{"TELEPORT: SUNKEN RUINS","ruins"},{"TELEPORT: ISLAND","island"}}
 	for i,a in ipairs(acts) do
 		local hh,b=T.button(pgAT,a[1],UDim2.fromOffset(300,42),UDim2.new(),T.Blue) hh.LayoutOrder=i
 		b.MouseButton1Click:Connect(function() local ok,msg=RS.Remotes.AdminAction:InvokeServer(a[2]) toastEv:Fire("Admin",tostring(msg),ok and T.Aqua or T.Coral) end)
