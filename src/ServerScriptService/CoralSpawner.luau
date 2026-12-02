@@ -13,7 +13,7 @@ local Notify=RS:WaitForChild("Notify")
 local reef=workspace:WaitForChild("Ocean"):WaitForChild("Reef")
 
 local S={}
-S.Caps={Shallows=70,Twilight=50,Trench=40,GlowCaves=36,Bottom=12,Reef2=60}
+S.Caps={Shallows=70,Twilight=50,Trench=40,GlowCaves=36,Bottom=12,Reef2=60,PitCaves=14} -- PitCaves: 1-2 corals in each of the new pit caves (always stocked)
 local WEIGHT={Common=10,Uncommon=5,Rare=3,Epic=2,Legendary=1}
 local NIGHT_EVERY,NIGHT_LENGTH=15*60,4*60
 local rng=Random.new()
@@ -41,8 +41,9 @@ end
 
 local function pickSpecies(zid,spot,forceId)
 	if forceId then return Cat.ById[forceId] end
-	local plain,special=Cat.forZone(zid)
-	local chance=Cat.SpeciesChance[zid] or 0.15
+	local czid=(zid=="PitCaves") and "GlowCaves" or zid -- pit caves use the Glow Caves species
+	local plain,special=Cat.forZone(czid)
+	local chance=Cat.SpeciesChance[czid] or 0.15
 	if spot.cave then chance=math.max(chance,0.35) end -- caves are worth exploring
 	if rng:NextNumber()<chance then
 		local list,tot={},0
