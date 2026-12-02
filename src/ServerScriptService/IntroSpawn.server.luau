@@ -1,7 +1,7 @@
 -- IntroSpawn: new joins spawn on the Welcome Reef (island rise intro). When the intro finishes the
 -- client fires IntroFinished; the player is dropped into the water right next to the Starter Coral
 -- (a Pebble Brain on the sand below the dive pier) with the Coral Pick in hand, so they can mine at once.
--- The main island spawn becomes their respawn point after that.
+-- After that, if they die (e.g. run out of air) they respawn back beside the Starter Coral, pick in hand.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 
@@ -49,10 +49,42 @@ do
 	end
 end
 
+-- respawn point on the sand beside the Starter Coral (used after the intro)
+local coralPos = Vector3.new(CORAL_POS.X, BED_Y, CORAL_POS.Z)
+local coralSpawn = Instance.new("SpawnLocation")
+coralSpawn.Name = "CoralSpawn"
+coralSpawn.Anchored = true
+coralSpawn.CanCollide = false
+coralSpawn.CanQuery = false
+coralSpawn.Transparency = 1
+coralSpawn.Size = Vector3.new(4, 1, 4)
+coralSpawn.Neutral = true
+coralSpawn.Duration = 0
+coralSpawn.CFrame = CFrame.new(coralPos + Vector3.new(0, 0.5, -7))
+local dec = coralSpawn:FindFirstChildOfClass("Decal") if dec then dec:Destroy() end
+coralSpawn.Parent = workspace.Ocean
+
+local function faceCoral(plr, char)
+	local hrp = char:WaitForChild("HumanoidRootPart", 5)
+	local hum = char:WaitForChild("Humanoid", 5)
+	if not hrp or not hum then return end
+	local pos = coralPos + Vector3.new(0, 4, -7)
+	hrp.AssemblyLinearVelocity = Vector3.zero
+	char:PivotTo(CFrame.lookAt(pos, coralPos + Vector3.new(0, 2, 0)))
+	local pick = plr:WaitForChild("Backpack"):WaitForChild("Coral Pick", 5)
+	if pick and hum.Health > 0 then hum:EquipTool(pick) end
+end
+
+Players.PlayerAdded:Connect(function(plr)
+	plr.CharacterAdded:Connect(function(char)
+		if done[plr] then task.defer(faceCoral, plr, char) end
+	end)
+end)
+
 ev.OnServerEvent:Connect(function(plr)
 	if done[plr] then return end
 	done[plr] = true
-	plr.RespawnLocation = islandSpawn
+	plr.RespawnLocation = coralSpawn
 	local char = plr.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")

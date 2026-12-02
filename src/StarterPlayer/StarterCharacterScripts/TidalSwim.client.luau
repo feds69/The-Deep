@@ -137,7 +137,7 @@ end
 local pitch=0              -- body pitch from travel (-60..60 deg)
 RunService.Stepped:Connect(function(_,dt)
 	dt=math.min(dt,1/20)
-	if hrp.Anchored or char:GetAttribute("DivePose") or hum.Health<=0 then if swimming then exitSwim(false) end return end
+	if hrp.Anchored or char:GetAttribute("DivePose") or char:GetAttribute("AirLift") or hum.Health<=0 then if swimming then exitSwim(false) end return end
 	local p=hrp.Position
 	local inWater=waterAt(p+V3(0,0.4,0)) or waterAt(p-V3(0,1.2,0))
 	if not swimming then
