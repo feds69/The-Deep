@@ -57,23 +57,6 @@ while not player:GetAttribute("LoadingDone") do task.wait(0.1) end
 task.wait(0.4)
 
 ----------------------------------------------------------------- voice
--- Narrator lines. Robot TTS removed (Fedor: must sound real). Put the uploaded audio IDs of the
--- real recordings here; each line plays through a punchy "trailer" chain (EQ boost + compression + short echo).
-local VOICE_IDS = { "", "", "" } -- Be the best! / Mine the best! / Create the best!
-local function speak(i)
-	local id = VOICE_IDS[i]
-	if not id or id == "" then return end
-	local s = Instance.new("Sound")
-	s.SoundId = "rbxassetid://" .. id
-	s.Volume = 2.2
-	s.Parent = SoundService
-	local eq = Instance.new("EqualizerSoundEffect") eq.LowGain = 6 eq.MidGain = 2 eq.HighGain = -1 eq.Parent = s
-	local comp = Instance.new("CompressorSoundEffect") comp.Threshold = -18 comp.Ratio = 6 comp.GainMakeup = 4 comp.Parent = s
-	local echo = Instance.new("EchoSoundEffect") echo.Delay = 0.12 echo.Feedback = 0.15 echo.WetLevel = -14 echo.Parent = s
-	s:Play()
-	s.Ended:Once(function() s:Destroy() end)
-end
-
 ----------------------------------------------------------------- splash + rumble
 local function splashRing(radius, n, burst, power)
 	power = power or 1
@@ -171,11 +154,11 @@ local RAINBOW = ColorSequence.new({
 })
 local TEAL = C3(28, 92, 104)
 local SIZE = 100 -- Roblox caps TextSize at 100; BIG scales the whole block up
-local BIG = 1.65
+local BIG = 1.4
 
 local holder = Instance.new("Frame")
 holder.AnchorPoint = Vector2.new(0.5, 0.5)
-holder.Position = UDim2.fromScale(0.5, 0.33)
+holder.Position = UDim2.fromScale(0.5, 0.4)
 holder.Size = UDim2.new(1, 0, 0, SIZE * 3.3)
 holder.BackgroundTransparency = 1
 holder.Parent = gui
@@ -300,10 +283,8 @@ local function pop(line)
 	end
 end
 
-local words = { "Be the best!", "Mine the best!", "Create the best!" }
 for i, line in lines do
 	pop(line)
-	speak(i)
 	task.wait(1.4)
 end
 task.wait(2.8)
@@ -316,6 +297,14 @@ for _, d in holder:GetDescendants() do
 end
 task.wait(0.9)
 spin:Disconnect()
+
+-- straight to the main island: quick white flash, server moves you and makes the island your respawn
+flash.BackgroundTransparency = 0
+RS:WaitForChild("IntroFinished"):FireServer()
+task.wait(0.35)
+island:Destroy()
 for _, h in { hud, hudReef } do if h then h.Enabled = true end end
+TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+task.wait(0.65)
 gui:Destroy()
 player:SetAttribute("IntroDone", true)
