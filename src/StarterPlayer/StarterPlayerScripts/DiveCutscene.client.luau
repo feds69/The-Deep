@@ -108,16 +108,9 @@ local function dive(prompt)
 	task.wait(1.3) busy=false prompt.Enabled=true
 end
 local hook=Instance.new("BindableEvent") hook.Name="DiveTest" hook.Parent=script
-local divePrompt=workspace:WaitForChild("Island"):WaitForChild("DivePier"):WaitForChild("DiveEntrance"):WaitForChild("DivePrompt"):WaitForChild("ProximityPrompt")
+local function findDivePrompt() for _,d in ipairs(workspace:WaitForChild("Island"):GetDescendants()) do if d:IsA("ProximityPrompt") and d:GetAttribute("Dive") then return d end end end
+local divePrompt=findDivePrompt() while not divePrompt do task.wait(0.5) divePrompt=findDivePrompt() end -- on the main dock (right side of the end)
 divePrompt.ActionText="Dive In" divePrompt.HoldDuration=0
 hook.Event:Connect(function() task.spawn(dive,divePrompt) end)
 PPS.PromptTriggered:Connect(function(prompt) if prompt:GetAttribute("Dive") then task.spawn(dive,prompt) end end)
-local spotPart=workspace.Island.DivePier.DiveEntrance:WaitForChild("DiveSpot")
-local lastAuto=0
-RunService.Heartbeat:Connect(function()
-	if busy then return end
-	local char=player.Character local hrp=char and char:FindFirstChild("HumanoidRootPart") local hum=char and char:FindFirstChildOfClass("Humanoid")
-	if not hrp or not hum or hum.Health<=0 then return end
-	local rel=hrp.Position-spotPart.Position
-	if Vector2.new(rel.X,rel.Z).Magnitude<2.3 and rel.Y>0 and rel.Y<6 and os.clock()-lastAuto>4 then lastAuto=os.clock() task.spawn(dive,divePrompt) end
-end)
+-- (no auto-dive by standing on the spot: diving only happens when you press E on the prompt)

@@ -8,7 +8,7 @@ local Spawner=require(script.Parent:WaitForChild("CoralSpawner"))
 
 local STEPS={"welcome","dive","mine","book","sell","goal"}
 local TR=R:FindFirstChild("Tutorial") or Instance.new("RemoteFunction") TR.Name="Tutorial" TR.Parent=R
-local DIVE=workspace:WaitForChild("Island"):WaitForChild("DivePier"):WaitForChild("DiveEntrance")
+local DIVE=workspace:WaitForChild("Island"):WaitForChild("MainDock"):WaitForChild("DiveEntrance")
 local divePos=(DIVE:IsA("Model") and DIVE:GetPivot() or DIVE.CFrame).Position
 
 local function setStep(plr,name)

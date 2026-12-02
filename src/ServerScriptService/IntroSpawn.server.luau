@@ -19,10 +19,10 @@ end)
 for _, plr in Players:GetPlayers() do plr.RespawnLocation = plr.RespawnLocation or welcome end
 Players.PlayerRemoving:Connect(function(plr) done[plr] = nil end)
 
--- the Starter Coral: always one Pebble Brain on the sand just off the dive pier
+-- the Starter Coral: always one Pebble Brain on the sand beside the main dock
 local Cat = require(RS:WaitForChild("CoralCatalog"))
 local reef = workspace:WaitForChild("Ocean"):WaitForChild("Reef")
-local CORAL_POS = Vector3.new(0, 0, 168) -- x/z; y comes from the seabed
+local CORAL_POS = Vector3.new(-17, 0, 166) -- x/z, just off the right side of the main dock; y comes from the seabed
 local terrainOnly = RaycastParams.new()
 terrainOnly.FilterType = Enum.RaycastFilterType.Include
 terrainOnly.FilterDescendantsInstances = { workspace.Terrain }

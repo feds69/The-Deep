@@ -53,7 +53,7 @@ new("UIStroke",distL,{Color=INK,Thickness=1.5})
 local function targetFor(step)
 	local isl=workspace:FindFirstChild("Island")
 	if step=="welcome" or step=="goal" then return isl and isl.NPCs:FindFirstChild("Leilani")
-	elseif step=="dive" then return isl and isl:FindFirstChild("DivePier") and isl.DivePier:FindFirstChild("DiveEntrance")
+	elseif step=="dive" then return isl and isl:FindFirstChild("MainDock") and isl.MainDock:FindFirstChild("DiveEntrance")
 	elseif step=="sell" then
 		-- only point at Finn once you're carrying coral back up
 		local hrp=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
