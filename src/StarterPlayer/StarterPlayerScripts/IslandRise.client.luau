@@ -62,10 +62,10 @@ local function speak(text)
 		local ok = pcall(function()
 			local tts = Instance.new("AudioTextToSpeech")
 			tts.Text = text
-			tts.VoiceId = "2"
-			tts.Pitch = -2
-			tts.Speed = 0.95
-			tts.Volume = 2
+			tts.VoiceId = "3" -- US male #1
+			tts.Pitch = -1
+			tts.Speed = 1.08
+			tts.Volume = 3
 			tts.Parent = SoundService
 			local out = SoundService:FindFirstChild("IntroVoiceOut") or Instance.new("AudioDeviceOutput")
 			out.Name = "IntroVoiceOut"
@@ -83,7 +83,8 @@ local function speak(text)
 end
 
 ----------------------------------------------------------------- splash + rumble
-local function splashRing(radius, n, burst)
+local function splashRing(radius, n, burst, power)
+	power = power or 1
 	local holder = Instance.new("Part")
 	holder.Anchored = true
 	holder.CanCollide = false
@@ -101,10 +102,10 @@ local function splashRing(radius, n, burst)
 		pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		pe.Color = ColorSequence.new(C3(255, 255, 255), C3(200, 240, 245))
 		pe.LightEmission = 0.4
-		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 8), NumberSequenceKeypoint.new(1, 26) })
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 10 * power), NumberSequenceKeypoint.new(1, 36 * power) })
 		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.7, 0.4), NumberSequenceKeypoint.new(1, 1) })
-		pe.Lifetime = NumberRange.new(1.4, 2.4)
-		pe.Speed = NumberRange.new(40, 80)
+		pe.Lifetime = NumberRange.new(1.6, 3.0)
+		pe.Speed = NumberRange.new(50 * power, 110 * power)
 		pe.SpreadAngle = Vector2.new(22, 22)
 		pe.EmissionDirection = Enum.NormalId.Top
 		pe.Acceleration = Vector3.new(0, -45, 0)
@@ -135,16 +136,19 @@ local shakeConn = RunService.RenderStepped:Connect(function()
 end)
 
 rumble(1.2)
-for i = 1, 8 do shake = i * 0.06 task.wait(0.06) end
+for i = 1, 10 do shake = i * 0.12 task.wait(0.06) end
 local riseTime = 3.2
 local val = Instance.new("NumberValue")
 val.Value = RISE_FROM
 val.Changed:Connect(function(v) island:PivotTo(target + Vector3.new(0, v, 0)) end)
 TweenService:Create(val, TweenInfo.new(riseTime, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Value = 0 }):Play()
-splashRing(70, 22, 6)
-task.delay(0.6, function() splashRing(78, 26, 5) end)
-task.delay(1.3, function() splashRing(84, 30, 4) shake = 0.9 end)
-task.delay(2.2, function() shake = 0.35 end)
+splashRing(66, 28, 10, 1.2)
+splashRing(40, 14, 6, 1.9) -- tall water columns
+task.delay(0.35, function() splashRing(76, 32, 9, 1.3) shake = 1.6 end)
+task.delay(0.8, function() splashRing(86, 36, 8, 1.1) splashRing(30, 10, 6, 2.2) end)
+task.delay(1.3, function() splashRing(96, 40, 7, 1.4) shake = 2.3 end)
+task.delay(1.9, function() splashRing(110, 44, 6, 1) shake = 1.4 end)
+task.delay(2.6, function() shake = 0.7 end)
 task.wait(riseTime)
 shake = 0
 shakeConn:Disconnect()
@@ -174,30 +178,38 @@ local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, C3(255, 70, 110)),
 })
 local TEAL = C3(28, 92, 104)
-local SIZE = 78
+local SIZE = 117
 
 local holder = Instance.new("Frame")
 holder.AnchorPoint = Vector2.new(0.5, 0.5)
-holder.Position = UDim2.fromScale(0.5, 0.27)
-holder.Size = UDim2.fromScale(1, 0.4)
+holder.Position = UDim2.fromScale(0.5, 0.3)
+holder.Size = UDim2.new(1, 0, 0, SIZE * 3.6)
 holder.BackgroundTransparency = 1
 holder.Parent = gui
 local list = Instance.new("UIListLayout")
 list.FillDirection = Enum.FillDirection.Vertical
 list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 list.VerticalAlignment = Enum.VerticalAlignment.Center
-list.Padding = UDim.new(0, 6)
+list.Padding = UDim.new(0, 4)
+list.SortOrder = Enum.SortOrder.LayoutOrder
 list.Parent = holder
+local fit = Instance.new("UIScale")
+local vw = cam.ViewportSize.X
+fit.Scale = vw > 200 and math.clamp(vw / 1500, 0.45, 1) or 1
+fit.Parent = holder
 
 local rainbowGrads = {}
-local function label(parent, text, z)
+local TextService = game:GetService("TextService")
+local function measure(text)
+	return TextService:GetTextSize(text, SIZE, Enum.Font.FredokaOne, Vector2.new(4000, 4000))
+end
+local function label(parent, text, z, w, h)
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.Font = Enum.Font.FredokaOne
 	t.TextSize = SIZE
 	t.Text = text
-	t.AutomaticSize = Enum.AutomaticSize.XY
-	t.Size = UDim2.fromOffset(0, 0)
+	t.Size = UDim2.fromOffset(w, h)
 	t.ZIndex = z
 	t.TextColor3 = Color3.new(1, 1, 1)
 	t.Parent = parent
@@ -213,55 +225,45 @@ local function stroke(parent, thick, color, transp)
 	return s
 end
 
+local GAP = 24
 local lines = {}
 local function makeLine(prefix, order)
+	local pw = measure(prefix)
+	local bw = measure("BEST.")
+	local h = math.max(pw.Y, bw.Y)
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
-	row.AutomaticSize = Enum.AutomaticSize.XY
-	row.Size = UDim2.fromOffset(0, 0)
+	row.Size = UDim2.fromOffset(pw.X + GAP + bw.X, h)
 	row.LayoutOrder = order
 	row.Parent = holder
-	local rl = Instance.new("UIListLayout")
-	rl.FillDirection = Enum.FillDirection.Horizontal
-	rl.VerticalAlignment = Enum.VerticalAlignment.Center
-	rl.Padding = UDim.new(0, 20)
-	rl.SortOrder = Enum.SortOrder.LayoutOrder
-	rl.Parent = row
 	local sc = Instance.new("UIScale")
-	sc.Scale = 0.3
+	sc.Scale = 2.3
 	sc.Parent = row
 
-	local pre = label(row, prefix, 3)
-	pre.LayoutOrder = 1
+	local pre = label(row, prefix, 3, pw.X, h)
 	local pg = Instance.new("UIGradient") pg.Rotation = 90 pg.Color = CORAL_GRAD pg.Parent = pre
-	stroke(pre, 7, TEAL)
+	stroke(pre, 10, TEAL)
 
-	-- BEST: gold text with a moving rainbow glow behind it
-	local box = Instance.new("Frame")
-	box.BackgroundTransparency = 1
-	box.AutomaticSize = Enum.AutomaticSize.XY
-	box.Size = UDim2.fromOffset(0, 0)
-	box.LayoutOrder = 2
-	box.Parent = row
-	local best = label(box, "BEST.", 5)
-	local bg = Instance.new("UIGradient") bg.Rotation = 90 bg.Color = GOLD_GRAD bg.Parent = best
-	stroke(best, 6, C3(110, 60, 14))
-	for i, cfg in ipairs({ { 26, 0.65 }, { 15, 0.25 } }) do
-		local glow = label(box, "BEST.", 5 - i)
-		glow.Position = UDim2.fromOffset(0, 0)
+	-- BEST: gold text with a moving rainbow glow behind it (all three labels share the exact same box)
+	local x = pw.X + GAP
+	for i, cfg in ipairs({ { 24, 0.55 }, { 13, 0.15 } }) do
+		local glow = label(row, "BEST.", 5 - i, bw.X, h)
+		glow.Position = UDim2.fromOffset(x, 0)
 		glow.TextTransparency = 1
 		local gs = stroke(glow, cfg[1], Color3.new(1, 1, 1), cfg[2])
 		local rg = Instance.new("UIGradient") rg.Color = RAINBOW rg.Parent = gs
 		table.insert(rainbowGrads, rg)
-		glow.Parent = box
-		glow.AutomaticSize = Enum.AutomaticSize.None
-		glow.Size = UDim2.fromScale(1, 1)
 	end
+	local best = label(row, "BEST.", 5, bw.X, h)
+	best.Position = UDim2.fromOffset(x, 0)
+	local bg = Instance.new("UIGradient") bg.Rotation = 90 bg.Color = GOLD_GRAD bg.Parent = best
+	stroke(best, 9, C3(110, 60, 14))
+
 	for _, d in row:GetDescendants() do
 		if d:IsA("TextLabel") and d.TextTransparency == 0 then d:SetAttribute("Show", true) d.TextTransparency = 1 end
 		if d:IsA("UIStroke") then d:SetAttribute("T", d.Transparency) d.Transparency = 1 end
 	end
-	table.insert(lines, { row = row, scale = sc })
+	table.insert(lines, { row = row, scale = sc, h = h })
 end
 makeLine("BE THE", 1)
 makeLine("MINE THE", 2)
@@ -275,21 +277,43 @@ local spin = RunService.RenderStepped:Connect(function()
 	end
 end)
 
+-- slam: white flash + camera jolt when a line lands
+local flash = Instance.new("Frame")
+flash.Size = UDim2.fromScale(1, 1)
+flash.BackgroundColor3 = Color3.new(1, 1, 1)
+flash.BackgroundTransparency = 1
+flash.BorderSizePixel = 0
+flash.ZIndex = 1
+flash.Parent = gui
+function slam()
+	flash.BackgroundTransparency = 0.55
+	TweenService:Create(flash, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+	local t0 = os.clock()
+	local c
+	c = RunService.RenderStepped:Connect(function()
+		local k = 1 - (os.clock() - t0) / 0.3
+		if k <= 0 then c:Disconnect() return end
+		local cf = cam.CFrame
+		cam.CFrame = cf * CFrame.new(math.noise(os.clock() * 40, 7) * k * 1.2, math.noise(os.clock() * 40, 8) * k * 1.2, 0)
+	end)
+end
+
 local function pop(line)
-	TweenService:Create(line.scale, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(line.scale, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Scale = 1 }):Play()
+	task.delay(0.3, function() slam() end)
 	for _, d in line.row:GetDescendants() do
 		if d:IsA("TextLabel") and d:GetAttribute("Show") then TweenService:Create(d, TweenInfo.new(0.25), { TextTransparency = 0 }):Play() end
 		if d:IsA("UIStroke") then TweenService:Create(d, TweenInfo.new(0.25), { Transparency = d:GetAttribute("T") }):Play() end
 	end
 end
 
-local words = { "Be the best.", "Mine the best.", "Create the best." }
+local words = { "Be the best!", "Mine the best!", "Create the best!" }
 for i, line in lines do
 	pop(line)
 	speak(words[i])
-	task.wait(1.25)
+	task.wait(1.4)
 end
-task.wait(2.6)
+task.wait(2.8)
 
 -- fade out, give the HUD back
 local fade = TweenInfo.new(0.8)
