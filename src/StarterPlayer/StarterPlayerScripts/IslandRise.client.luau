@@ -57,29 +57,21 @@ while not player:GetAttribute("LoadingDone") do task.wait(0.1) end
 task.wait(0.4)
 
 ----------------------------------------------------------------- voice
-local function speak(text)
-	task.spawn(function()
-		local ok = pcall(function()
-			local tts = Instance.new("AudioTextToSpeech")
-			tts.Text = text
-			tts.VoiceId = "3" -- US male #1
-			tts.Pitch = -1
-			tts.Speed = 1.08
-			tts.Volume = 3
-			tts.Parent = SoundService
-			local out = SoundService:FindFirstChild("IntroVoiceOut") or Instance.new("AudioDeviceOutput")
-			out.Name = "IntroVoiceOut"
-			out.Parent = SoundService
-			local w = Instance.new("Wire")
-			w.SourceInstance = tts
-			w.TargetInstance = out
-			w.Parent = tts
-			tts:LoadAsync()
-			tts:Play()
-			task.delay(6, function() tts:Destroy() end)
-		end)
-		if not ok then warn("IslandRise: voice unavailable") end
-	end)
+-- Narrator lines. Robot TTS removed (Fedor: must sound real). Put the uploaded audio IDs of the
+-- real recordings here; each line plays through a punchy "trailer" chain (EQ boost + compression + short echo).
+local VOICE_IDS = { "", "", "" } -- Be the best! / Mine the best! / Create the best!
+local function speak(i)
+	local id = VOICE_IDS[i]
+	if not id or id == "" then return end
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. id
+	s.Volume = 2.2
+	s.Parent = SoundService
+	local eq = Instance.new("EqualizerSoundEffect") eq.LowGain = 6 eq.MidGain = 2 eq.HighGain = -1 eq.Parent = s
+	local comp = Instance.new("CompressorSoundEffect") comp.Threshold = -18 comp.Ratio = 6 comp.GainMakeup = 4 comp.Parent = s
+	local echo = Instance.new("EchoSoundEffect") echo.Delay = 0.12 echo.Feedback = 0.15 echo.WetLevel = -14 echo.Parent = s
+	s:Play()
+	s.Ended:Once(function() s:Destroy() end)
 end
 
 ----------------------------------------------------------------- splash + rumble
@@ -178,24 +170,25 @@ local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, C3(255, 70, 110)),
 })
 local TEAL = C3(28, 92, 104)
-local SIZE = 117
+local SIZE = 100 -- Roblox caps TextSize at 100; BIG scales the whole block up
+local BIG = 1.65
 
 local holder = Instance.new("Frame")
 holder.AnchorPoint = Vector2.new(0.5, 0.5)
-holder.Position = UDim2.fromScale(0.5, 0.3)
-holder.Size = UDim2.new(1, 0, 0, SIZE * 3.6)
+holder.Position = UDim2.fromScale(0.5, 0.33)
+holder.Size = UDim2.new(1, 0, 0, SIZE * 3.3)
 holder.BackgroundTransparency = 1
 holder.Parent = gui
 local list = Instance.new("UIListLayout")
 list.FillDirection = Enum.FillDirection.Vertical
 list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 list.VerticalAlignment = Enum.VerticalAlignment.Center
-list.Padding = UDim.new(0, 4)
+list.Padding = UDim.new(0, -6)
 list.SortOrder = Enum.SortOrder.LayoutOrder
 list.Parent = holder
 local fit = Instance.new("UIScale")
 local vw = cam.ViewportSize.X
-fit.Scale = vw > 200 and math.clamp(vw / 1500, 0.45, 1) or 1
+fit.Scale = BIG * (vw > 200 and math.clamp(vw / 1700, 0.4, 1) or 1)
 fit.Parent = holder
 
 local rainbowGrads = {}
@@ -225,7 +218,7 @@ local function stroke(parent, thick, color, transp)
 	return s
 end
 
-local GAP = 24
+local GAP = 16
 local lines = {}
 local function makeLine(prefix, order)
 	local pw = measure(prefix)
@@ -310,7 +303,7 @@ end
 local words = { "Be the best!", "Mine the best!", "Create the best!" }
 for i, line in lines do
 	pop(line)
-	speak(words[i])
+	speak(i)
 	task.wait(1.4)
 end
 task.wait(2.8)
