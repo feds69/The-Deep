@@ -1,6 +1,7 @@
 -- IntroSpawn: new joins spawn on the Welcome Reef (island rise intro). When the intro finishes the
--- client fires IntroFinished; the player is moved to the main island spawn, which becomes their
--- respawn point for the rest of the session.
+-- client fires IntroFinished; the player is dropped into the water right next to the Starter Coral
+-- (a Pebble Brain on the sand below the dive pier) with the Coral Pick in hand, so they can mine at once.
+-- The main island spawn becomes their respawn point after that.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 
@@ -18,6 +19,36 @@ end)
 for _, plr in Players:GetPlayers() do plr.RespawnLocation = plr.RespawnLocation or welcome end
 Players.PlayerRemoving:Connect(function(plr) done[plr] = nil end)
 
+-- the Starter Coral: always one Pebble Brain on the sand just off the dive pier
+local Cat = require(RS:WaitForChild("CoralCatalog"))
+local reef = workspace:WaitForChild("Ocean"):WaitForChild("Reef")
+local CORAL_POS = Vector3.new(0, 0, 168) -- x/z; y comes from the seabed
+local terrainOnly = RaycastParams.new()
+terrainOnly.FilterType = Enum.RaycastFilterType.Include
+terrainOnly.FilterDescendantsInstances = { workspace.Terrain }
+terrainOnly.IgnoreWater = true
+local bed = workspace:Raycast(CORAL_POS + Vector3.new(0, 60, 0), Vector3.new(0, -200, 0), terrainOnly)
+local BED_Y = bed and bed.Position.Y or -10
+local starter
+do
+	local sp = Cat.ById.pebble_brain
+	local templates = RS:WaitForChild("CoralTemplates")
+	local tpl
+	for _, t in templates:GetChildren() do if t:GetAttribute("Species") == "pebble_brain" then tpl = t break end end
+	if tpl and sp then
+		starter = tpl:Clone()
+		starter.Name = "StarterCoral"
+		starter:PivotTo(CFrame.new(CORAL_POS.X, BED_Y, CORAL_POS.Z))
+		starter:SetAttribute("Species", sp.id) starter:SetAttribute("Rarity", sp.rarity)
+		starter:SetAttribute("Mineable", true) starter:SetAttribute("MinPower", sp.minPower)
+		starter:SetAttribute("HP", sp.hp) starter:SetAttribute("MaxHP", sp.hp)
+		starter:SetAttribute("Tier", 1) starter:SetAttribute("Starter", true)
+		starter.Parent = reef -- no Zone attribute, so the mining script regrows it in place
+	else
+		warn("IntroSpawn: no pebble_brain template for the Starter Coral")
+	end
+end
+
 ev.OnServerEvent:Connect(function(plr)
 	if done[plr] then return end
 	done[plr] = true
@@ -26,17 +57,14 @@ ev.OnServerEvent:Connect(function(plr)
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hrp and hum then
-		-- stand them straight up on the ground at the island spawn, facing the plaza (+Z)
-		local params = RaycastParams.new()
-		params.FilterDescendantsInstances = { char }
-		local p = islandSpawn.Position
-		local hit = workspace:Raycast(Vector3.new(p.X, p.Y + 40, p.Z), Vector3.new(0, -100, 0), params)
-		local ground = hit and hit.Position or p
-		local height = hum.HipHeight + hrp.Size.Y / 2
-		local pos = ground + Vector3.new(0, height + 0.1, 0)
+		-- in the water, a few studs in front of the coral, facing it
+		local coralPos = Vector3.new(CORAL_POS.X, BED_Y, CORAL_POS.Z)
+		local pos = coralPos + Vector3.new(0, 4, -7)
 		hrp.AssemblyLinearVelocity = Vector3.zero
 		hrp.AssemblyAngularVelocity = Vector3.zero
-		char:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)))
-		hum:ChangeState(Enum.HumanoidStateType.Running)
+		char:PivotTo(CFrame.lookAt(pos, coralPos + Vector3.new(0, 2, 0)))
+		-- pick in hand so the first click mines
+		local pick = plr.Backpack:FindFirstChild("Coral Pick")
+		if pick then hum:EquipTool(pick) end
 	end
 end)

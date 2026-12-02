@@ -85,7 +85,7 @@ local t=0
 RunService.RenderStepped:Connect(function(dt)
 	if not current then return end
 	local myRoot=player.Character and player.Character:FindFirstChild("HumanoidRootPart") local wr=workspace:FindFirstChild("WelcomeReef") local onReef=wr and myRoot and (myRoot.Position-wr:GetPivot().Position).Magnitude<120
-	if onReef or player.PlayerGui:FindFirstChild("IntroGui") or player.PlayerGui:FindFirstChild("DiveCinematic") and player.PlayerGui.DiveCinematic:GetAttribute("Playing") then note.Visible=false else note.Visible=true end
+	if onReef or player:GetAttribute("IntroDone") or player.PlayerGui:FindFirstChild("IntroGui") or player.PlayerGui:FindFirstChild("DiveCinematic") and player.PlayerGui.DiveCinematic:GetAttribute("Playing") then note.Visible=false else note.Visible=true end
 	t+=dt
 	local tgt=targetFor(current)
 	if tgt then
