@@ -8,6 +8,10 @@ local player=Players.LocalPlayer
 task.spawn(function() for i=1,20 do if pcall(function() SG:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack,false) end) then break end task.wait(0.5) end end)
 
 local gui=Instance.new("ScreenGui") gui.Name="ToolSlot" gui.ResetOnSpawn=false gui.DisplayOrder=-1 gui.Parent=player:WaitForChild("PlayerGui")
+
+-- hidden during the island-rise intro; appears once the player is in the water with the pick
+gui.Enabled = player:GetAttribute("IntroDone") == true
+player:GetAttributeChangedSignal("IntroDone"):Connect(function() gui.Enabled = player:GetAttribute("IntroDone") == true end)
 local holder=Instance.new("TextButton",gui) holder.Text="" holder.AutoButtonColor=false holder.BackgroundTransparency=1 holder.AnchorPoint=Vector2.new(0.5,1) holder.Position=UDim2.new(0.5,0,1,-18) holder.Size=UDim2.fromOffset(84,84)
 local sc=Instance.new("UIScale",holder)
 local port=T.porthole(holder,T.Aqua,84)

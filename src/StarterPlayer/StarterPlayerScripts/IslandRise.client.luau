@@ -25,7 +25,7 @@ local hrp = char:WaitForChild("HumanoidRootPart")
 local hum = char:WaitForChild("Humanoid")
 
 -- only on the reef (a returning player who spawned elsewhere skips it)
-if (hrp.Position - PLAT).Magnitude > 80 then return end
+if (hrp.Position - PLAT).Magnitude > 80 then player:SetAttribute("IntroDone", true) return end
 
 -- island copy, hidden under the sea
 local island = proxySrc:Clone()

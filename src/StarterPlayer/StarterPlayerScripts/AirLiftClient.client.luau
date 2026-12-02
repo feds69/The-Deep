@@ -18,6 +18,10 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "AirLiftUI"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
+
+-- hidden during the island-rise intro; appears once the player is in the water with the pick
+gui.Enabled = player:GetAttribute("IntroDone") == true
+player:GetAttributeChangedSignal("IntroDone"):Connect(function() gui.Enabled = player:GetAttribute("IntroDone") == true end)
 local btn = Instance.new("ImageButton")
 btn.Name = "AirLiftButton"
 btn.AnchorPoint = Vector2.new(0, 1)
