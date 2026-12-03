@@ -21,6 +21,7 @@ wp=newWaypoint()
 local function validTarget(plr)
 	local c=plr.Character local h=c and c:FindFirstChildOfClass("Humanoid") local r=c and c:FindFirstChild("HumanoidRootPart")
 	if not h or not r or h.Health<=0 or plr:GetAttribute("SharkRepel") then return end
+	local ts=plr:GetAttribute("TutorialStep") if ts and ts~="done" then return end -- leave new players alone during the tutorial
 	local p=r.Position
 	-- must be inside the open shaft (not hiding in a cave) and underwater
 	if p.Y>-24 or p.X<BOX.xmin-3 or p.X>BOX.xmax+3 or p.Z<BOX.zmin-3 or p.Z>BOX.zmax+3 then return end

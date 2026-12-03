@@ -337,6 +337,8 @@ do
 end
 playDone.Event:Wait()
 spin:Disconnect()
+cam.CameraType = Enum.CameraType.Custom
+local hum0 = player.Character and player.Character:FindFirstChildOfClass("Humanoid") if hum0 then cam.CameraSubject = hum0 end
 RS:WaitForChild("IntroFinished"):FireServer()
 flash.BackgroundTransparency = 0.2
 holder.Visible = false

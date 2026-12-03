@@ -36,7 +36,8 @@ local function run(plr)
 	running[plr] = true
 	-- 1. mine: wait until the bag has coral in it
 	local start = bagCount(plr)
-	while plr.Parent and step(plr) == "mine" and bagCount(plr) <= start do task.wait(0.25) end
+	local function topUp() local max = plr:GetAttribute("MaxBreath") or 40 if (plr:GetAttribute("Breath") or max) < max * 0.35 then plr:SetAttribute("Breath", max * 0.5) end end
+	while plr.Parent and step(plr) == "mine" and bagCount(plr) <= start do topUp() task.wait(0.25) end
 	if step(plr) == "mine" then set(plr, "oxygen") end
 	-- 2. oxygen: show the air bar for a few seconds
 	if step(plr) == "oxygen" then task.wait(5) if step(plr) == "oxygen" then set(plr, "airlift") end end
