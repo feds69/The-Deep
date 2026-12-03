@@ -1,100 +1,154 @@
--- TutorialClient: shows the tutorial as a small parchment note (matches the pirate Coral Book) plus a world marker on the target.
--- The server (ServerScriptService.Tutorial) decides the step via the player attribute "TutorialStep".
-local Players=game:GetService("Players")
-local TS=game:GetService("TweenService")
-local RunService=game:GetService("RunService")
-local RS=game.ReplicatedStorage
-local A=require(RS:WaitForChild("UIAssets"))
-local TR=RS:WaitForChild("Remotes"):WaitForChild("Tutorial")
-local player=Players.LocalPlayer
-local cam=workspace.CurrentCamera
+-- TutorialClient: shows the first-time tutorial. The server (ServerScriptService.Tutorial) sets the
+-- player attribute TutorialStep; for each step we show a coral-style card at the top of the screen and
+-- point at the target: a pulsing ring on screen (air bar, Air Lift button) or a bouncing 3D marker in
+-- the world (the lift tube, Finn, the Gear Shop).
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+local C3 = Color3.fromRGB
+local TR = RS:WaitForChild("Remotes"):WaitForChild("Tutorial")
 
-local C3=Color3.fromRGB
-local INK,FADED,WAX,CREAM=C3(52,32,16),C3(110,84,56),C3(150,32,34),C3(250,236,206)
-local F_TITLE=Font.new("rbxasset://fonts/families/Fondamento.json")
-local F_BODY=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Regular)
-local F_BOLD=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Bold)
+local TEAL, PINK, INK = C3(28, 92, 104), C3(213, 96, 120), C3(28, 70, 82)
+local BODY_FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
 
-local STEPS={
-	welcome={who="Leilani",text="Welcome to The Deep, diver! Take my old Coral Pick and this mesh pouch. They're yours now. The reef is right under the pier.",button="Next"},
-	dive={who="First dive",text="Walk to the end of the pier and dive in. Keep an eye on your air gauge and come up before it runs out."},
-	mine={who="Your first coral",text="A Reef Coral is glowing near the pier. Swim up to it and click it with your pick until it breaks."},
-	book={who="A Book coral!",text="Press B to open your bag, then press ADD TO BOOK. Every coral you add fills a page of your Coral Book."},
-	sell={who="Pearls",text="Plain coral sells for pearls. Mine a few, swim back up and sell them to Finn on the island."},
-	goal={who="Leilani",text="Nice haul! Save 180 pearls for the Shell Pick at my stall. It cracks the Twilight Walls. Fill your Coral Book to chart the First Reef.",button="Let's go"},
+local STEPS = {
+	mine = { n = 1, title = "MINE THE CORAL!", text = "Click the coral in front of you with your pick until it breaks." },
+	oxygen = { n = 2, title = "WATCH YOUR OXYGEN!", text = "This bar drains underwater. If it runs out, you pass out!", ui = "air" },
+	airlift = { n = 3, title = "USE YOUR AIR LIFT!", text = "Tap AIR LIFT or press F. It inflates, then pulls you up to the surface.", ui = "lift" },
+	tube = { n = 4, title = "GET OUT OF THE WATER", text = "Swim to the glass tube and press E. It shoots you up onto the dock.", world = "tube" },
+	sell = { n = 5, title = "SELL YOUR CORAL", text = "Walk to Finn, the Pearl Trader, and sell your coral for pearls.", world = "finn" },
+	gear = { n = 6, title = "SPEND YOUR PEARLS", text = "Visit Leilani's Gear Shop to see better picks and goggles.", world = "gear" },
+	done = { n = 6, title = "YOU'RE READY, DIVER!", text = "Mine deeper, sell more, upgrade your gear. Good luck!" },
 }
-local ORDER={"welcome","dive","mine","book","sell","goal"}
 
-local function tw(o,t,p,s) local x=TS:Create(o,TweenInfo.new(t,s or Enum.EasingStyle.Quad,Enum.EasingDirection.Out),p) x:Play() return x end
-local function new(class,parent,props) local o=Instance.new(class) for k,v in pairs(props or {}) do o[k]=v end o.Parent=parent return o end
+local gui = Instance.new("ScreenGui")
+gui.Name = "TutorialUI"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 35
+gui.Enabled = false
+gui.Parent = player:WaitForChild("PlayerGui")
 
-local gui=new("ScreenGui",player:WaitForChild("PlayerGui"),{Name="Tutorial",ResetOnSpawn=false,DisplayOrder=1,IgnoreGuiInset=true,Enabled=false})
-local note=new("ImageLabel",gui,{BackgroundTransparency=1,Image=A.BookPaper,ImageRectOffset=A.PaperRect.page[1],ImageRectSize=A.PaperRect.page[2],
-	AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-20,1,-140),Size=UDim2.fromOffset(470,150)})
-local sc=new("UIScale",note)
-local function rescale() local v=cam.ViewportSize sc.Scale=math.clamp(math.min(v.X/1280,v.Y/720)*0.68,0.5,0.75) end
-rescale() cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
-local stepL=new("TextLabel",note,{BackgroundTransparency=1,Position=UDim2.fromOffset(28,14),Size=UDim2.fromOffset(200,16),FontFace=F_BOLD,TextSize=11,TextColor3=FADED,TextXAlignment=Enum.TextXAlignment.Left,Text=""})
-local whoL=new("TextLabel",note,{BackgroundTransparency=1,Position=UDim2.fromOffset(28,26),Size=UDim2.fromOffset(300,28),FontFace=F_TITLE,TextSize=24,TextColor3=INK,TextXAlignment=Enum.TextXAlignment.Left,Text=""})
-local textL=new("TextLabel",note,{BackgroundTransparency=1,Position=UDim2.fromOffset(28,56),Size=UDim2.new(1,-56,0,60),FontFace=F_BODY,TextSize=14,TextColor3=INK,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,Text=""})
-local nextB=new("TextButton",note,{AutoButtonColor=false,AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-26,1,-14),Size=UDim2.fromOffset(96,28),BackgroundColor3=WAX,Text="Next",FontFace=F_BOLD,TextSize=14,TextColor3=CREAM,BorderSizePixel=0})
-new("UICorner",nextB,{CornerRadius=UDim.new(1,0)})
-local skipB=new("TextButton",note,{AutoButtonColor=false,AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,28,1,-16),Size=UDim2.fromOffset(110,22),BackgroundTransparency=1,Text="Skip tutorial",FontFace=F_BODY,TextSize=12,TextColor3=FADED})
-nextB.MouseButton1Click:Connect(function() TR:InvokeServer("next") end)
-skipB.MouseButton1Click:Connect(function() TR:InvokeServer("skip") end)
+-- card (top centre)
+local card = Instance.new("Frame")
+card.AnchorPoint = Vector2.new(0.5, 0)
+card.Position = UDim2.new(0.5, 0, 0, 70)
+card.Size = UDim2.fromOffset(460, 104)
+card.BackgroundColor3 = Color3.new(1, 1, 1)
+card.Parent = gui
+Instance.new("UICorner", card).CornerRadius = UDim.new(0, 20)
+local cst = Instance.new("UIStroke") cst.Thickness = 4 cst.Color = TEAL cst.Parent = card
+local cg = Instance.new("UIGradient") cg.Rotation = 90 cg.Color = ColorSequence.new(C3(255, 240, 230), C3(250, 206, 214)) cg.Parent = card
+local cardScale = Instance.new("UIScale") cardScale.Parent = card
+local stepL = Instance.new("TextLabel")
+stepL.BackgroundTransparency = 1 stepL.Position = UDim2.fromOffset(20, 8) stepL.Size = UDim2.new(1, -40, 0, 16)
+stepL.FontFace = BODY_FONT stepL.TextSize = 13 stepL.TextColor3 = TEAL stepL.TextXAlignment = Enum.TextXAlignment.Left stepL.Parent = card
+local title = Instance.new("TextLabel")
+title.BackgroundTransparency = 1 title.Position = UDim2.fromOffset(20, 24) title.Size = UDim2.new(1, -40, 0, 34)
+title.Font = Enum.Font.FredokaOne title.TextSize = 30 title.TextColor3 = PINK title.TextXAlignment = Enum.TextXAlignment.Left title.Parent = card
+local ts = Instance.new("UIStroke") ts.Thickness = 2 ts.Color = Color3.new(1, 1, 1) ts.Parent = title
+local body = Instance.new("TextLabel")
+body.BackgroundTransparency = 1 body.Position = UDim2.fromOffset(20, 60) body.Size = UDim2.new(1, -40, 0, 38)
+body.FontFace = BODY_FONT body.TextSize = 16 body.TextWrapped = true body.TextColor3 = INK
+body.TextXAlignment = Enum.TextXAlignment.Left body.TextYAlignment = Enum.TextYAlignment.Top body.Parent = card
 
--- world marker: a glowing ring + label that floats over the target
-local marker=new("BillboardGui",player.PlayerGui,{Name="TutorialMarker",ResetOnSpawn=false,AlwaysOnTop=true,Size=UDim2.fromOffset(90,90),LightInfluence=0,Enabled=false,StudsOffsetWorldSpace=Vector3.new(0,3,0)})
-local ringI=new("ImageLabel",marker,{BackgroundTransparency=1,Image=A.UI,ImageRectOffset=A.Rect.ring[1],ImageRectSize=A.Rect.ring[2],ImageColor3=C3(255,214,120),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.42),Size=UDim2.fromOffset(46,46)})
-local glowI=new("ImageLabel",marker,{BackgroundTransparency=1,Image=A.UI,ImageRectOffset=A.Rect.glow[1],ImageRectSize=A.Rect.glow[2],ImageColor3=C3(255,214,120),ImageTransparency=0.5,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.42),Size=UDim2.fromOffset(70,70)})
-local distL=new("TextLabel",marker,{BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0),Position=UDim2.fromScale(0.5,0.72),Size=UDim2.fromOffset(120,18),FontFace=F_BOLD,TextSize=13,TextColor3=CREAM,Text=""})
-new("UIStroke",distL,{Color=INK,Thickness=1.5})
+-- screen pointer: pulsing ring + bouncing arrow over a HUD element
+local ring = Instance.new("Frame")
+ring.AnchorPoint = Vector2.new(0.5, 0.5) ring.BackgroundTransparency = 1 ring.Visible = false ring.Parent = gui
+Instance.new("UICorner", ring).CornerRadius = UDim.new(1, 0)
+local rst = Instance.new("UIStroke") rst.Thickness = 5 rst.Color = C3(96, 212, 218) rst.Parent = ring
+local arrow = Instance.new("TextLabel")
+arrow.AnchorPoint = Vector2.new(0.5, 1) arrow.BackgroundTransparency = 1 arrow.Size = UDim2.fromOffset(60, 60)
+arrow.Font = Enum.Font.FredokaOne arrow.TextSize = 56 arrow.Text = "▼" arrow.TextColor3 = PINK arrow.Visible = false arrow.Parent = gui
+local ast = Instance.new("UIStroke") ast.Thickness = 4 ast.Color = Color3.new(1, 1, 1) ast.Parent = arrow
+local UI_TARGETS = {
+	air = { pos = UDim2.new(0, 80, 1, -48), size = 150 }, -- HUDReef air gauge (bottom-left)
+	lift = { pos = UDim2.new(0.5, 103, 1, -57), size = 110 }, -- Air Lift button (right of the tool slot)
+}
 
-local function targetFor(step)
-	local isl=workspace:FindFirstChild("Island")
-	if step=="welcome" or step=="goal" then return isl and isl.NPCs:FindFirstChild("Leilani")
-	elseif step=="dive" then return isl and isl:FindFirstChild("MainDock") and isl.MainDock:FindFirstChild("DiveEntrance")
-	elseif step=="sell" then
-		-- only point at Finn once you're carrying coral back up
-		local hrp=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if (player:GetAttribute("BagCount") or 0)>0 and hrp and hrp.Position.Y>-4 then return isl and isl.NPCs:FindFirstChild("Finn") end
-	elseif step=="mine" then
-		local reef=workspace:FindFirstChild("Ocean") and workspace.Ocean:FindFirstChild("Reef")
-		if reef then for _,m in ipairs(reef:GetChildren()) do if m:GetAttribute("TutorialFor")==player.UserId and not m:GetAttribute("Broken") then return m end end end
+-- world marker: bouncing arrow + label above the target
+local marker = Instance.new("BillboardGui")
+marker.Name = "TutorialMarker" marker.AlwaysOnTop = true marker.Size = UDim2.fromOffset(160, 120)
+marker.StudsOffsetWorldSpace = Vector3.new(0, 7, 0) marker.LightInfluence = 0 marker.Enabled = false marker.ResetOnSpawn = false
+marker.Parent = player.PlayerGui
+local mArrow = arrow:Clone() mArrow.Visible = true mArrow.AnchorPoint = Vector2.new(0.5, 1) mArrow.Position = UDim2.fromScale(0.5, 1) mArrow.Parent = marker
+local mLabel = Instance.new("TextLabel")
+mLabel.BackgroundTransparency = 1 mLabel.Size = UDim2.new(1, 0, 0, 30) mLabel.Font = Enum.Font.FredokaOne mLabel.TextSize = 24
+mLabel.TextColor3 = Color3.new(1, 1, 1) mLabel.Parent = marker
+local mls = Instance.new("UIStroke") mls.Thickness = 3 mls.Color = TEAL mls.Parent = mLabel
+local mDist = mLabel:Clone() mDist.Position = UDim2.fromOffset(0, 26) mDist.TextSize = 18 mDist.Parent = marker
+
+local function worldTarget(kind)
+	local isl = workspace:FindFirstChild("Island")
+	if kind == "tube" then
+		local dock = isl and isl:FindFirstChild("MainDock")
+		local p = dock and dock:FindFirstChild("LiftPrompt", true)
+		return p, "LIFT TUBE"
+	elseif kind == "finn" then
+		local npc = isl and isl:FindFirstChild("NPCs") and isl.NPCs:FindFirstChild("Finn")
+		return npc and npc:FindFirstChild("HumanoidRootPart"), "FINN"
+	elseif kind == "gear" then
+		local npc = isl and isl:FindFirstChild("NPCs") and isl.NPCs:FindFirstChild("Leilani")
+		return npc and npc:FindFirstChild("HumanoidRootPart"), "GEAR SHOP"
 	end
 end
 
 local current
-local function show(step)
-	current=step
-	local d=step and STEPS[step]
-	if not d then
-		if gui.Enabled then tw(note,0.25,{Position=UDim2.new(1,-20,1,-116)}).Completed:Connect(function() if not current then gui.Enabled=false end end) end
-		marker.Enabled=false return
-	end
-	stepL.Text=string.upper("Step "..table.find(ORDER,step).." of "..#ORDER)
-	whoL.Text=d.who textL.Text=d.text
-	nextB.Visible=d.button~=nil nextB.Text=d.button or ""
-	gui.Enabled=true
-	note.Position=UDim2.new(1,-20,1,-116) tw(note,0.4,{Position=UDim2.new(1,-20,1,-140)},Enum.EasingStyle.Back)
-	local s=RS:FindFirstChild("SFX") and RS.SFX:FindFirstChild("Click") if s then local c=s:Clone() c.PlaybackSpeed=0.8 c.Parent=cam c:Play() game.Debris:AddItem(c,2) end
+local function show(stepName)
+	current = stepName
+	local d = stepName and STEPS[stepName]
+	if not d then gui.Enabled = false marker.Enabled = false return end
+	gui.Enabled = true
+	stepL.Text = d.n and ("STEP " .. d.n .. " OF 6") or ""
+	title.Text = d.title
+	body.Text = d.text
+	cardScale.Scale = 0.6
+	TweenService:Create(cardScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local ui = d.ui and UI_TARGETS[d.ui]
+	ring.Visible = ui ~= nil arrow.Visible = ui ~= nil
+	if ui then ring.Position = ui.pos ring.Size = UDim2.fromOffset(ui.size, ui.size) end
+	local s = RS:FindFirstChild("SFX") and RS.SFX:FindFirstChild("Click")
+	if s then local c = s:Clone() c.Parent = workspace.CurrentCamera c:Play() game.Debris:AddItem(c, 2) end
 end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(function() show(player:GetAttribute("TutorialStep")) end)
-
-local t=0
-RunService.RenderStepped:Connect(function(dt)
-	if not current then return end
-	local myRoot=player.Character and player.Character:FindFirstChild("HumanoidRootPart") local wr=workspace:FindFirstChild("WelcomeReef") local onReef=wr and myRoot and (myRoot.Position-wr:GetPivot().Position).Magnitude<120
-	if onReef or player:GetAttribute("IntroDone") or player.PlayerGui:FindFirstChild("IntroGui") or player.PlayerGui:FindFirstChild("DiveCinematic") and player.PlayerGui.DiveCinematic:GetAttribute("Playing") then note.Visible=false else note.Visible=true end
-	t+=dt
-	local tgt=targetFor(current)
-	if tgt then
-		marker.Adornee=tgt:IsA("Model") and (tgt.PrimaryPart or tgt:FindFirstChildWhichIsA("BasePart",true)) or tgt
-		marker.Enabled=marker.Adornee~=nil
-		ringI.Size=UDim2.fromOffset(46+math.sin(t*3)*6,46+math.sin(t*3)*6) glowI.ImageTransparency=0.45+math.sin(t*3)*0.15
-		local hrp=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local pos=tgt:IsA("Model") and tgt:GetPivot().Position or tgt.Position
-		distL.Text=hrp and (math.floor((hrp.Position-pos).Magnitude).." m") or ""
-	else marker.Enabled=false end
-end)
 show(player:GetAttribute("TutorialStep"))
+
+-- has the Gear Shop window been opened?
+local function gearOpen()
+	for _, d in player.PlayerGui:GetDescendants() do
+		if d.Name == "Gear" and d:IsA("Frame") and d.Visible and d:FindFirstChild("UIScale") then return true end
+	end
+	return false
+end
+
+local reported = false
+RunService.RenderStepped:Connect(function()
+	if not current then return end
+	local t = os.clock()
+	local d = STEPS[current]
+	-- screen pointer
+	if ring.Visible then
+		local ui = UI_TARGETS[d.ui]
+		local s = ui.size + math.sin(t * 5) * 10
+		ring.Size = UDim2.fromOffset(s, s)
+		arrow.Position = ui.pos + UDim2.fromOffset(0, -ui.size / 2 - 4 - math.abs(math.sin(t * 4)) * 14)
+	end
+	-- world marker
+	local target, label
+	if d and d.world then target, label = worldTarget(d.world) end
+	if target then
+		marker.Adornee = target marker.Enabled = true mLabel.Text = label
+		mArrow.Position = UDim2.new(0.5, 0, 1, -math.abs(math.sin(t * 4)) * 16)
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		mDist.Text = hrp and (math.floor((hrp.Position - target.Position).Magnitude) .. " m") or ""
+	else
+		marker.Enabled = false
+	end
+	-- last step: report when the Gear Shop is opened
+	if current == "gear" and not reported and gearOpen() then
+		reported = true
+		task.spawn(function() TR:InvokeServer("gearOpened") reported = false end)
+	end
+end)

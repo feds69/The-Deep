@@ -1,115 +1,121 @@
--- Tutorial (first 5 minutes): Leilani's welcome -> dive -> mine your first coral -> add it to the Book -> sell to Finn -> the Shell Pick goal.
--- Server owns the steps (player attribute "TutorialStep"); the client (TutorialClient) only shows notes and markers.
--- Runs once per player: CoralMining saves/loads TutorialDone. Veterans (any pearls, Book corals or level > 1 on load) skip it.
-local Players=game:GetService("Players")
-local RS=game.ReplicatedStorage
-local R=RS:WaitForChild("Remotes")
-local Spawner=require(script.Parent:WaitForChild("CoralSpawner"))
+-- Tutorial (first-time players only). IntroSpawn starts it by setting TutorialStep="mine" when the
+-- player presses PLAY. The server moves through the steps; TutorialClient shows the card + arrows.
+--   mine    -> break the Tutorial Coral in front of you
+--   oxygen  -> look at your air bar (a few seconds)
+--   airlift -> use the Air Lift to get to the surface
+--   tube    -> swim to the glass lift tube and press E to get out
+--   sell    -> sell your coral to Finn
+--   gear    -> open the Gear Shop -> tutorial done (saved as TutorialDone)
+local Players = game:GetService("Players")
+local RS = game.ReplicatedStorage
+local R = RS:WaitForChild("Remotes")
 
-local STEPS={"welcome","dive","mine","book","sell","goal"}
-local TR=R:FindFirstChild("Tutorial") or Instance.new("RemoteFunction") TR.Name="Tutorial" TR.Parent=R
-local DIVE=workspace:WaitForChild("Island"):WaitForChild("MainDock"):WaitForChild("DiveEntrance")
-local divePos=(DIVE:IsA("Model") and DIVE:GetPivot() or DIVE.CFrame).Position
+local TR = R:FindFirstChild("Tutorial") or Instance.new("RemoteFunction")
+TR.Name = "Tutorial"
+TR.Parent = R
 
-local function setStep(plr,name)
-	if not plr.Parent then return end
-	plr:SetAttribute("TutorialStep",name)
+local function step(plr) return plr:GetAttribute("TutorialStep") end
+local function set(plr, s) if plr.Parent then plr:SetAttribute("TutorialStep", s) end end
+local function bagCount(plr)
+	local n = 0
+	local inv = plr:FindFirstChild("Inventory")
+	if inv then for _, v in inv:GetChildren() do if v:IsA("IntValue") or v:IsA("NumberValue") then n += v.Value end end end
+	return n
 end
+local function root(plr) local c = plr.Character return c and c:FindFirstChild("HumanoidRootPart"), c end
+
 local function finish(plr)
-	plr:SetAttribute("TutorialStep",nil) plr:SetAttribute("TutorialDone",true)
-	plr:SetAttribute("TutorialCoral",nil)
+	plr:SetAttribute("TutorialStep", "done")
+	plr:SetAttribute("TutorialDone", true)
+	task.delay(4, function() if plr.Parent and plr:GetAttribute("TutorialStep") == "done" then plr:SetAttribute("TutorialStep", nil) end end)
 end
 
--- a guaranteed Book coral (Reef Coral, Common) on the spot nearest the dive pier, tagged for this player
-local function spawnFirstCoral(plr)
-	local best,bd
-	for _,v in ipairs(game.ServerStorage:WaitForChild("CoralSpots"):GetChildren()) do
-		if v:GetAttribute("Zone")=="Shallows" and not v:GetAttribute("Cave") then
-			local d=(v.Value.Position-divePos).Magnitude
-			if not bd or d<bd then best,bd=v.Value.Position,d end
-		end
-	end
-	local m=Spawner.Spawn("Shallows","reef_common",function(sp) return best and (sp.cf.Position-best).Magnitude<40 end)
-		or Spawner.Spawn("Shallows","reef_common")
-	if m then
-		m.Name="Reef Coral ("..plr.UserId..")"
-		m:SetAttribute("TutorialFor",plr.UserId)
-		plr:SetAttribute("TutorialCoral",m.Name)
-	end
-end
-
+local running = {}
 local function run(plr)
-	-- wait for CoralMining to load the save
-	local t0=os.clock()
-	while plr.Parent and not plr:GetAttribute("Loaded") and os.clock()-t0<30 do task.wait(0.5) end
-	if not plr.Parent or plr:GetAttribute("TutorialDone") then return end
-	local pearls=plr.leaderstats.Pearls
-	if pearls.Value>0 or #plr.Book:GetChildren()>0 or (plr:GetAttribute("Level") or 1)>1 then plr:SetAttribute("TutorialDone",true) return end
-
-	-- 1. welcome (client shows Leilani's lines, then asks the server to move on)
-	setStep(plr,"welcome")
-	while plr.Parent and plr:GetAttribute("TutorialStep")=="welcome" do task.wait(0.3) end
-	-- 2. dive: below 6 m
-	setStep(plr,"dive")
-	while plr.Parent and plr:GetAttribute("TutorialStep")=="dive" do
-		local h=plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-		if h and h.Position.Y<-6 then break end task.wait(0.4)
+	if running[plr] then return end
+	running[plr] = true
+	-- 1. mine: wait until the bag has coral in it
+	local start = bagCount(plr)
+	while plr.Parent and step(plr) == "mine" and bagCount(plr) <= start do task.wait(0.25) end
+	if step(plr) == "mine" then set(plr, "oxygen") end
+	-- 2. oxygen: show the air bar for a few seconds
+	if step(plr) == "oxygen" then task.wait(5) if step(plr) == "oxygen" then set(plr, "airlift") end end
+	-- 3. air lift: wait until they've used it and reached the surface
+	if step(plr) == "airlift" then
+		local used = false
+		while plr.Parent and step(plr) == "airlift" do
+			local hrp, char = root(plr)
+			if char and char:GetAttribute("AirLift") then used = true end
+			if hrp and hrp.Position.Y > -4 and (used or hrp.Position.Y > -3) then break end
+			-- keep them safe while they learn: top the air up if it gets low
+			local max = plr:GetAttribute("MaxBreath") or 40
+			if (plr:GetAttribute("Breath") or max) < max * 0.35 then plr:SetAttribute("Breath", max * 0.5) end
+			task.wait(0.2)
+		end
+		if step(plr) == "airlift" then set(plr, "tube") end
 	end
-	if not plr.Parent or plr:GetAttribute("TutorialDone") then return end
-	-- 3. mine the guaranteed coral (or any Book coral)
-	spawnFirstCoral(plr)
-	setStep(plr,"mine")
-	local function hasBookCoral() for _,v in ipairs(plr.Inventory:GetChildren()) do if v.Value>0 and not v.Name:find("^plain") then return true end end end
-	while plr.Parent and plr:GetAttribute("TutorialStep")=="mine" and not hasBookCoral() and #plr.Book:GetChildren()==0 do task.wait(0.4) end
-	if not plr.Parent or plr:GetAttribute("TutorialDone") then return end
-	-- 4. add it to the Book
-	setStep(plr,"book")
-	while plr.Parent and plr:GetAttribute("TutorialStep")=="book" and #plr.Book:GetChildren()==0 do task.wait(0.4) end
-	if not plr.Parent or plr:GetAttribute("TutorialDone") then return end
-	-- 5. sell to Finn (pearls go up). If the bag has no plain coral yet, mining more is the hint.
-	setStep(plr,"sell")
-	local start=pearls.Value
-	while plr.Parent and plr:GetAttribute("TutorialStep")=="sell" and pearls.Value<=start do task.wait(0.4) end
-	if not plr.Parent or plr:GetAttribute("TutorialDone") then return end
-	-- 6. the goal: Shell Pick (180 pearls). Client closes it.
-	setStep(plr,"goal")
-	while plr.Parent and plr:GetAttribute("TutorialStep")=="goal" do task.wait(0.4) end
-	if plr.Parent then finish(plr) end
+	-- 4. tube: wait until they're up on the dock
+	if step(plr) == "tube" then
+		while plr.Parent and step(plr) == "tube" do
+			local hrp = root(plr)
+			if hrp and hrp.Position.Y > 7 then break end
+			task.wait(0.25)
+		end
+		if step(plr) == "tube" then set(plr, "sell") end
+	end
+	-- 5. sell: pearls go up
+	if step(plr) == "sell" then
+		local ls = plr:FindFirstChild("leaderstats")
+		local p0 = ls and ls:FindFirstChild("Pearls") and ls.Pearls.Value or 0
+		while plr.Parent and step(plr) == "sell" do
+			local cur = ls and ls:FindFirstChild("Pearls") and ls.Pearls.Value or 0
+			if cur > p0 then break end
+			task.wait(0.25)
+		end
+		if step(plr) == "sell" then set(plr, "gear") end
+	end
+	-- 6. gear: the client tells us when the Gear Shop has been opened
+	while plr.Parent and step(plr) == "gear" do task.wait(0.3) end
+	running[plr] = nil
 end
 
-TR.OnServerInvoke=function(plr,action)
-	local step=plr:GetAttribute("TutorialStep")
-	if action=="next" and (step=="welcome" or step=="goal") then setStep(plr,step=="welcome" and "dive" or "done") return true end
-	if action=="skip" and step then finish(plr) return true end
+Players.PlayerAdded:Connect(function(plr)
+	plr:GetAttributeChangedSignal("TutorialStep"):Connect(function()
+		if step(plr) == "mine" then task.spawn(run, plr) end
+	end)
+end)
+for _, plr in Players:GetPlayers() do
+	plr:GetAttributeChangedSignal("TutorialStep"):Connect(function()
+		if step(plr) == "mine" then task.spawn(run, plr) end
+	end)
+end
+Players.PlayerRemoving:Connect(function(plr) running[plr] = nil end)
+
+TR.OnServerInvoke = function(plr, action)
+	local s = step(plr)
+	if action == "gearOpened" and s == "gear" then finish(plr) return true end
+	if action == "skip" and s and s ~= "done" then finish(plr) return true end
 	return false
 end
--- admin test: restart the tutorial for yourself
-do local be=game.ServerStorage:FindFirstChild("RestartTutorial") or Instance.new("BindableEvent") be.Name="RestartTutorial" be.Parent=game.ServerStorage
-	be.Event:Connect(function(plr) plr:SetAttribute("TutorialDone",nil) plr:SetAttribute("TutorialStep",nil) task.spawn(function()
-		-- run() normally skips veterans; for the admin test go straight through the steps
-		local b=plr.Book:FindFirstChild("reef_common") if b then b:Destroy() plr:SetAttribute("BookCount",#plr.Book:GetChildren()) end
-		local pearls=plr.leaderstats.Pearls
-		setStep(plr,"welcome")
-		while plr.Parent and plr:GetAttribute("TutorialStep")=="welcome" do task.wait(0.3) end
-		if plr:GetAttribute("TutorialDone") then return end
-		setStep(plr,"dive")
-		while plr.Parent and plr:GetAttribute("TutorialStep")=="dive" do local h=plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") if h and h.Position.Y<-6 then break end task.wait(0.4) end
-		if plr:GetAttribute("TutorialDone") then return end
-		spawnFirstCoral(plr) setStep(plr,"mine")
-		local inv0=plr.Inventory:FindFirstChild("reef_common") and plr.Inventory.reef_common.Value or 0
-		while plr.Parent and plr:GetAttribute("TutorialStep")=="mine" and (plr.Inventory:FindFirstChild("reef_common") and plr.Inventory.reef_common.Value or 0)<=inv0 do task.wait(0.4) end
-		if plr:GetAttribute("TutorialDone") then return end
-		setStep(plr,"book") local b0=#plr.Book:GetChildren()
-		while plr.Parent and plr:GetAttribute("TutorialStep")=="book" and #plr.Book:GetChildren()<=b0 do task.wait(0.4) end
-		if plr:GetAttribute("TutorialDone") then return end
-		setStep(plr,"sell") local p0=pearls.Value
-		while plr.Parent and plr:GetAttribute("TutorialStep")=="sell" and pearls.Value<=p0 do task.wait(0.4) end
-		if plr:GetAttribute("TutorialDone") then return end
-		setStep(plr,"goal")
-		while plr.Parent and plr:GetAttribute("TutorialStep")=="goal" do task.wait(0.4) end
-		if plr.Parent then finish(plr) end
-	end) end)
-end
 
-Players.PlayerAdded:Connect(function(plr) task.spawn(run,plr) end)
-for _,p in ipairs(Players:GetPlayers()) do task.spawn(run,p) end
+-- admin test: restart the tutorial for yourself (forgets TutorialDone, drops you at the Tutorial Coral)
+do
+	local be = game.ServerStorage:FindFirstChild("RestartTutorial") or Instance.new("BindableEvent")
+	be.Name = "RestartTutorial"
+	be.Parent = game.ServerStorage
+	be.Event:Connect(function(plr)
+		plr:SetAttribute("TutorialDone", nil)
+		plr:SetAttribute("TutorialStep", nil)
+		local sp = workspace.Ocean:FindFirstChild("TutorialSpawn")
+		if sp then plr.RespawnLocation = sp end
+		local coral = workspace.Ocean.Reef:FindFirstChild("TutorialCoral")
+		local char = plr.Character
+		if char and sp and coral then
+			char:PivotTo(CFrame.lookAt(sp.Position, coral:GetPivot().Position + Vector3.new(0, 2, 0)))
+			local pick = plr.Backpack:FindFirstChild("Coral Pick")
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if pick and hum then hum:EquipTool(pick) end
+		end
+		plr:SetAttribute("TutorialStep", "mine")
+	end)
+end

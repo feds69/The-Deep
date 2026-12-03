@@ -241,9 +241,9 @@ local function makeLine(prefix, order)
 	end
 	table.insert(lines, { row = row, scale = sc, h = h })
 end
-makeLine("BE THE", 1)
-makeLine("MINE THE", 2)
-makeLine("CREATE THE", 3)
+makeLine("MINE THE", 1)
+makeLine("CREATE THE", 2)
+makeLine("BE THE", 3)
 
 local spin = RunService.RenderStepped:Connect(function()
 	local t = os.clock()
@@ -287,7 +287,55 @@ for i, line in lines do
 	pop(line)
 	task.wait(i < #lines and 1.4 or 0.32)
 end
-task.wait(0.5) -- 0.5 s after the last line lands, straight to the island
+-- hold the words for 2 s, then the PLAY button pops up; the game starts when it's pressed
+task.wait(2)
+local playDone = Instance.new("BindableEvent")
+do
+	local holderBtn = Instance.new("Frame")
+	holderBtn.BackgroundTransparency = 1
+	holderBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+	holderBtn.Position = UDim2.fromScale(0.5, 0.83)
+	holderBtn.Size = UDim2.fromOffset(300, 96)
+	holderBtn.ZIndex = 20
+	holderBtn.Parent = gui
+	local psc = Instance.new("UIScale") psc.Scale = 0 psc.Parent = holderBtn
+	local shadow = Instance.new("Frame")
+	shadow.Size = UDim2.fromScale(1, 1) shadow.Position = UDim2.fromOffset(0, 8)
+	shadow.BackgroundColor3 = C3(10, 90, 110) shadow.ZIndex = 20 shadow.Parent = holderBtn
+	Instance.new("UICorner", shadow).CornerRadius = UDim.new(1, 0)
+	local btn = Instance.new("TextButton")
+	btn.Name = "PlayButton"
+	btn.Size = UDim2.fromScale(1, 1)
+	btn.BackgroundColor3 = Color3.new(1, 1, 1)
+	btn.AutoButtonColor = false
+	btn.Text = ""
+	btn.ZIndex = 21
+	btn.Parent = holderBtn
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(1, 0)
+	local bgg = Instance.new("UIGradient") bgg.Rotation = 90 bgg.Color = CORAL_GRAD bgg.Parent = btn
+	stroke(btn, 6, TEAL)
+	local txt = Instance.new("TextLabel")
+	txt.BackgroundTransparency = 1 txt.Size = UDim2.fromScale(1, 1) txt.ZIndex = 22
+	txt.Font = Enum.Font.FredokaOne txt.TextScaled = true txt.Text = "PLAY" txt.TextColor3 = Color3.new(1, 1, 1)
+	txt.Parent = btn
+	local tp = Instance.new("UIPadding") tp.PaddingTop = UDim.new(0.16, 0) tp.PaddingBottom = UDim.new(0.16, 0) tp.Parent = txt
+	stroke(txt, 5, TEAL)
+	TweenService:Create(psc, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local pulse = RunService.RenderStepped:Connect(function()
+		if psc.Scale > 0.98 then psc.Scale = 1 + math.sin(os.clock() * 4) * 0.04 end
+	end)
+	local pressed = false
+	local function go()
+		if pressed then return end
+		pressed = true
+		pulse:Disconnect()
+		TweenService:Create(psc, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0 }):Play()
+		playDone:Fire()
+	end
+	btn.Activated:Connect(go)
+	player:GetAttributeChangedSignal("TestPlay"):Connect(go) -- Studio test hook
+end
+playDone.Event:Wait()
 spin:Disconnect()
 RS:WaitForChild("IntroFinished"):FireServer()
 flash.BackgroundTransparency = 0.2
