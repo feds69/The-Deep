@@ -80,6 +80,13 @@ local function msg(text)
 	task.delay(1.4, function() cap.Text = "AIR LIFT" end)
 end
 
+-- motors we pose by hand while lifting (R15 and R6 names)
+local function motor(char, ...)
+	for _, n in { ... } do local m = char:FindFirstChild(n, true) if m and m:IsA("Motor6D") then return m end end
+end
+local function smooth(rate, dt) return 1 - math.exp(-rate * dt) end
+local function easeOutCubic(x) x = math.clamp(x, 0, 1) return 1 - (1 - x) ^ 3 end
+
 local function lift()
 	if busy or os.clock() < readyAt then return end
 	local char = player.Character
@@ -91,72 +98,134 @@ local function lift()
 	ev:FireServer("start")
 	char:SetAttribute("AirLift", true)
 
-	-- raise the right arm (and keep it up while we're dragged)
-	local shoulder = char:FindFirstChild("RightShoulder", true) or char:FindFirstChild("Right Shoulder", true)
 	local isR15 = char:FindFirstChild("RightUpperArm") ~= nil
-	local armUp = isR15 and CFrame.Angles(math.rad(175), 0, math.rad(-8)) or CFrame.Angles(0, 0, math.rad(172))
-	local poseConn = RunService.Stepped:Connect(function()
-		if shoulder and shoulder.Parent then shoulder.Transform = armUp end
-	end)
+	local rSh = motor(char, "RightShoulder", "Right Shoulder")
+	local lSh = motor(char, "LeftShoulder", "Left Shoulder")
+	local rHip = motor(char, "RightHip", "Right Hip")
+	local lHip = motor(char, "LeftHip", "Left Hip")
+	local neck = motor(char, "Neck")
+	-- target poses
+	local ARM_UP = isR15 and CFrame.Angles(math.rad(172), 0, math.rad(-6)) or CFrame.Angles(0, 0, math.rad(170))
+	local ARM_L = isR15 and CFrame.Angles(math.rad(-12), 0, math.rad(-18)) or CFrame.Angles(0, 0, math.rad(-18))
+	local function hipKick(a) return isR15 and CFrame.Angles(a, 0, 0) or CFrame.Angles(0, 0, a) end
+	local LOOK_UP = isR15 and CFrame.Angles(math.rad(18), 0, 0) or CFrame.Angles(math.rad(-18), 0, 0)
 
+	-- stop the swim/idle animations so they don't fight our pose
+	local animator = hum:FindFirstChildOfClass("Animator")
+	if animator then for _, tr in animator:GetPlayingAnimationTracks() do tr:Stop(0.25) end end
+
+	-- physics: start from exactly where/how the player is moving (no snap)
 	local att = Instance.new("Attachment") att.Name = "AirLiftAtt" att.Parent = hrp
 	local lv = Instance.new("LinearVelocity")
 	lv.Attachment0 = att
 	lv.RelativeTo = Enum.ActuatorRelativeTo.World
 	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
-	lv.MaxForce = math.huge
-	lv.VectorVelocity = Vector3.zero
+	lv.MaxForce = 6e4
+	local vel = hrp.AssemblyLinearVelocity
+	lv.VectorVelocity = vel
 	lv.Parent = hrp
+	local look = hrp.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.1 then look = Vector3.new(0, 0, -1) end
+	look = look.Unit
 	local ao = Instance.new("AlignOrientation")
 	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
 	ao.Attachment0 = att
-	ao.MaxTorque = math.huge
-	ao.Responsiveness = 12
-	local look = hrp.CFrame.LookVector * Vector3.new(1, 0, 1)
-	if look.Magnitude < 0.1 then look = Vector3.new(0, 0, -1) end
-	ao.CFrame = CFrame.lookAt(Vector3.zero, look.Unit)
+	ao.MaxTorque = 4e4
+	ao.Responsiveness = 7
+	ao.CFrame = hrp.CFrame.Rotation -- start from the current tilt, ease upright
 	ao.Parent = hrp
+	hum.AutoRotate = false
 	hum:ChangeState(Enum.HumanoidStateType.Physics)
 
+	local cam = workspace.CurrentCamera
+	local fov0 = cam.FieldOfView
+
+	-- pendulum: the body hangs from the raised hand and swings under it
+	local swing, swingV = 0, 0 -- pitch (forward/back)
+	local roll, rollV = 0, 0
 	local t0 = os.clock()
-	local done = false
+	local done, breaching, breachT = false, false, 0
+	local arm, kick = 0, 0
+	local poseConn, conn
+
 	local function cleanup()
 		if done then return end
 		done = true
-		poseConn:Disconnect()
-		if shoulder and shoulder.Parent then shoulder.Transform = CFrame.new() end
+		if conn then conn:Disconnect() end
+		-- blend the pose back out over a moment instead of snapping
+		local relT0 = os.clock()
+		local from = arm
+		task.spawn(function()
+			while os.clock() - relT0 < 0.35 do
+				arm = from * (1 - easeOutCubic((os.clock() - relT0) / 0.35))
+				RunService.Heartbeat:Wait()
+			end
+			arm = 0
+			if poseConn then poseConn:Disconnect() end
+			for _, m in { rSh, lSh, rHip, lHip, neck } do if m and m.Parent then m.Transform = CFrame.new() end end
+		end)
 		lv:Destroy() ao:Destroy() att:Destroy()
+		hum.AutoRotate = true
+		TweenService:Create(cam, TweenInfo.new(0.6, Enum.EasingStyle.Sine), { FieldOfView = fov0 }):Play()
 		char:SetAttribute("AirLift", nil)
 		busy = false
 		readyAt = os.clock() + COOLDOWN
 		ev:FireServer("stop")
 	end
 	hum.Died:Once(cleanup)
-	local conn
-	conn = RunService.Heartbeat:Connect(function()
-		if done then conn:Disconnect() return end
+
+	-- hand-posed limbs (runs after the animator each frame)
+	poseConn = RunService.Stepped:Connect(function()
 		local t = os.clock() - t0
-		if t < INFLATE then
-			-- inflating: hover with a little bob
-			lv.VectorVelocity = Vector3.new(0, math.sin(t * 6) * 0.6, 0)
-			if hum:GetState() ~= Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.Physics) end
-			return
+		if rSh and rSh.Parent then rSh.Transform = CFrame.new():Lerp(ARM_UP, arm) end
+		if lSh and lSh.Parent then lSh.Transform = CFrame.new():Lerp(ARM_L * CFrame.Angles(math.sin(t * 2.2) * 0.15, 0, 0), arm) end
+		local k = math.sin(t * (6 + kick * 4)) * (0.12 + kick * 0.35)
+		if rHip and rHip.Parent then rHip.Transform = CFrame.new():Lerp(hipKick(k), arm) end
+		if lHip and lHip.Parent then lHip.Transform = CFrame.new():Lerp(hipKick(-k), arm) end
+		if neck and neck.Parent then neck.Transform = CFrame.new():Lerp(LOOK_UP, arm) end
+	end)
+
+	conn = RunService.Heartbeat:Connect(function(dt)
+		if done then return end
+		dt = math.min(dt, 1 / 20)
+		local t = os.clock() - t0
+		local y = hrp.Position.Y
+		arm = math.min(1, arm + dt / 0.4) -- 0.4 s arm sweep
+		local armE = easeOutCubic(arm)
+		local target
+		if breaching then
+			breachT += dt
+			-- pop out of the water: short hop, then let go
+			target = Vector3.new(0, 26 * (1 - breachT / 0.35), 0)
+			vel = vel:Lerp(target, smooth(10, dt))
+			if breachT >= 0.3 then cleanup() hum:ChangeState(Enum.HumanoidStateType.Freefall) return end
+		elseif t < INFLATE then
+			-- inflating: momentum dies away, then you start to drift upward and bob
+			local k = t / INFLATE
+			kick = k * 0.4
+			target = Vector3.new(0, k * k * 3 + math.sin(t * 5) * 0.5, 0)
+			vel = vel:Lerp(target, smooth(2.5, dt))
+		else
+			local tl = t - INFLATE
+			kick = 0.4 + math.min(0.6, tl * 0.4)
+			local vy = math.min(VMAX, V0 + ACCEL * tl)
+			-- ease off just under the surface so the breach reads clearly
+			local toTop = SURFACE_Y - y
+			if toTop < 8 then vy = math.min(vy, 14 + toTop * 3) end
+			target = Vector3.new(0, vy, 0)
+			vel = vel:Lerp(target, smooth(3.5, dt))
+			cam.FieldOfView = fov0 + math.clamp(vel.Y / VMAX, 0, 1) * 8
+			if y >= SURFACE_Y then breaching = true ev:FireServer("pop") end
 		end
-		local v = math.min(VMAX, V0 + ACCEL * (t - INFLATE))
-		-- swing a little under the cylinder, like being dragged by one arm
-		local sway = math.sin(t * 3) * 0.18
-		ao.CFrame = CFrame.lookAt(Vector3.zero, look.Unit) * CFrame.Angles(0, 0, sway)
-		lv.VectorVelocity = Vector3.new(0, v, 0)
-		if hum:GetState() ~= Enum.HumanoidStateType.Physics then hum:ChangeState(Enum.HumanoidStateType.Physics) end
-		if hrp.Position.Y >= SURFACE_Y then
-			conn:Disconnect()
-			-- breach: a short pop up out of the water, then hand control back
-			lv.VectorVelocity = Vector3.new(0, 28, 0)
-			task.delay(0.18, function()
-				cleanup()
-				hum:ChangeState(Enum.HumanoidStateType.Freefall)
-			end)
-		end
+		lv.VectorVelocity = vel
+		-- pendulum swing driven by the change in upward speed (body lags behind the hand)
+		local accel = (target and target.Y or 0) - vel.Y
+		swingV += (-swing * 18 - swingV * 3.2 + accel * 0.05 + math.noise(t * 0.7, 3) * 0.6) * dt
+		swing += swingV * dt
+		rollV += (-roll * 14 - rollV * 2.6 + math.noise(t * 0.6, 9) * 0.8) * dt
+		roll += rollV * dt
+		local hang = math.rad(8) * armE -- hanging off one arm leans the body a little
+		ao.CFrame = CFrame.lookAt(Vector3.zero, look) * CFrame.Angles(swing * armE - hang * 0.3, 0, roll * armE - hang)
 	end)
 end
 

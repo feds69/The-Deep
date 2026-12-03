@@ -69,10 +69,16 @@ ev.OnServerEvent:Connect(function(plr, action)
 		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") and p.Name:match("^G_Cap") then
 				local base = p.Size p:SetAttribute("BaseSize", base)
-				p.Size = base * 0.55
+				p.Size = base * 0.3
 				table.insert(caps, p)
-				TweenService:Create(p, TweenInfo.new(INFLATE, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = base * 1.12 }):Play()
+				-- springy inflate: a quick puff, then it wobbles up to full size
+				TweenService:Create(p, TweenInfo.new(INFLATE, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out, 0, false, 0.15), { Size = base * 1.12 }):Play()
 				bubbles(p, 30)
+			elseif p:IsA("BasePart") then
+				-- the cylinder itself pops into the hand instead of appearing at full size
+				local base = p.Size
+				p.Size = base * 0.25
+				TweenService:Create(p, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = base }):Play()
 			end
 		end
 		m.Name = "AirLift"
@@ -81,7 +87,7 @@ ev.OnServerEvent:Connect(function(plr, action)
 		active[plr] = { model = m, caps = caps }
 		hum.Died:Once(function() finish(plr, false) end)
 		task.delay(MAX_TIME, function() finish(plr, false) end)
-	elseif action == "stop" then
+	elseif action == "pop" or action == "stop" then
 		finish(plr, true)
 	end
 end)

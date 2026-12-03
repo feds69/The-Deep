@@ -35,12 +35,15 @@ local function run(plr)
 	if running[plr] then return end
 	running[plr] = true
 	-- 1. mine: wait until the bag has coral in it
+	-- start with half a tank so the Air Lift feels needed
+	local max0 = plr:GetAttribute("MaxBreath") or 40
+	plr:SetAttribute("Breath", max0 * 0.5)
 	local start = bagCount(plr)
-	local function topUp() local max = plr:GetAttribute("MaxBreath") or 40 if (plr:GetAttribute("Breath") or max) < max * 0.35 then plr:SetAttribute("Breath", max * 0.5) end end
+	local function topUp() local max = plr:GetAttribute("MaxBreath") or 40 if (plr:GetAttribute("Breath") or max) < max * 0.2 then plr:SetAttribute("Breath", max * 0.3) end end
 	while plr.Parent and step(plr) == "mine" and bagCount(plr) <= start do topUp() task.wait(0.25) end
 	if step(plr) == "mine" then set(plr, "oxygen") end
 	-- 2. oxygen: show the air bar for a few seconds
-	if step(plr) == "oxygen" then task.wait(5) if step(plr) == "oxygen" then set(plr, "airlift") end end
+	if step(plr) == "oxygen" then task.wait(2.5) if step(plr) == "oxygen" then set(plr, "airlift") end end
 	-- 3. air lift: wait until they've used it and reached the surface
 	if step(plr) == "airlift" then
 		local used = false
@@ -50,7 +53,7 @@ local function run(plr)
 			if hrp and hrp.Position.Y > -4 and (used or hrp.Position.Y > -3) then break end
 			-- keep them safe while they learn: top the air up if it gets low
 			local max = plr:GetAttribute("MaxBreath") or 40
-			if (plr:GetAttribute("Breath") or max) < max * 0.35 then plr:SetAttribute("Breath", max * 0.5) end
+			if (plr:GetAttribute("Breath") or max) < max * 0.2 then plr:SetAttribute("Breath", max * 0.3) end
 			task.wait(0.2)
 		end
 		if step(plr) == "airlift" then set(plr, "tube") end
