@@ -49,9 +49,12 @@ local function addCoral(plr,id,n)
 	v.Value+=n v.Parent=inv
 	refreshBag(plr)
 end
-local function nearFinn(plr)
-	local char=plr.Character local npc=workspace.Island:FindFirstChild("NPCs") and workspace.Island.NPCs:FindFirstChild("Finn")
-	return char and npc and (char:GetPivot().Position-npc:GetPivot().Position).Magnitude<=30
+local function nearFinn(plr) -- (Dec 4) now: near the SELL shop pad
+	local char=plr.Character if not char then return false end
+	for _,p in ipairs(game:GetService("CollectionService"):GetTagged("ShopPad")) do
+		if p:GetAttribute("Kind")=="sell" and (char:GetPivot().Position-p.Position).Magnitude<=30 then return true end
+	end
+	return false
 end
 
 -- ===== player data =====

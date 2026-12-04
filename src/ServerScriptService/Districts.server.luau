@@ -50,13 +50,13 @@ local function prompt(part,action,object,kind,hold)
 end
 local function primary(m) return m:IsA("BasePart") and m or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart",true) end
 
-local desk=D.BreedingLab.BreedingDesk
+local desk=D.BreedingLab:FindFirstChild("BreedingDesk")
 local bench=D.CraftingWorkshop.Workbench
 local brew=D.CraftingWorkshop.Brew
 local pad=D.ShipwreckCove.BattlePad
 local wheel=D.SpinWheel
 local ferry=D.BoatDock.Ferry
-prompt(desk,"Breed corals","Breeding Lab","breed")
+if desk then prompt(desk,"Breed corals","Breeding Lab","breed") end
 prompt(bench,"Craft","Workbench","craft")
 prompt(brew,"Brew potions","Cauldron","brew")
 prompt(primary(wheel),"Spin","Daily Wheel","spin")
@@ -73,32 +73,8 @@ task.spawn(function()
 end)
 
 -- Trading Plaza has no stall yet: build a small ledger desk with a sign in the middle of the plaza
-local hall=workspace.Island.Districts.TradingPlaza:WaitForChild("Villa5")
-local TRADE_POS=hall:GetPivot()*Vector3.new(0,0,6) -- inside the Trading Hall (villa 5), ground floor; follows the villa
-local stall=D.TradingPlaza:FindFirstChild("TradeLedger")
-if not stall then
-	stall=Instance.new("Model") stall.Name="TradeLedger"
-	local fr=workspace:Raycast(Vector3.new(TRADE_POS.X,TRADE_POS.Y+6,TRADE_POS.Z),Vector3.new(0,-12,0)) -- lands on the hall's floor
-	local gy=fr and fr.Position.Y or groundY(TRADE_POS.X,TRADE_POS.Z)
-	local function p(name,size,cf,col,mat) local q=Instance.new("Part") q.Name=name q.Anchored=true q.Size=size q.CFrame=cf q.Color=col q.Material=mat or Enum.Material.WoodPlanks q.TopSurface=0 q.BottomSurface=0 q.Parent=stall return q end
-	local base=CFrame.new(TRADE_POS.X,gy,TRADE_POS.Z)
-	local top=p("Desk",Vector3.new(8,0.6,4),base*CFrame.new(0,3.4,0),Color3.fromRGB(122,84,50))
-	p("Front",Vector3.new(8,3.1,0.4),base*CFrame.new(0,1.6,1.8),Color3.fromRGB(96,64,38))
-	p("SideL",Vector3.new(0.4,3.1,4),base*CFrame.new(-3.8,1.6,0),Color3.fromRGB(96,64,38))
-	p("SideR",Vector3.new(0.4,3.1,4),base*CFrame.new(3.8,1.6,0),Color3.fromRGB(96,64,38))
-	p("Book",Vector3.new(2.4,0.3,1.7),base*CFrame.new(-1,3.85,0)*CFrame.Angles(0,0.2,0),Color3.fromRGB(150,40,36),Enum.Material.Fabric)
-	p("Scales",Vector3.new(0.3,1.6,0.3),base*CFrame.new(2,4.5,0),Color3.fromRGB(196,150,70),Enum.Material.Metal)
-	local sign=p("Sign",Vector3.new(7,1.8,0.3),base*CFrame.new(0,6.4,-1.6),Color3.fromRGB(110,74,44))
-	p("PostL",Vector3.new(0.4,6.6,0.4),base*CFrame.new(-3.2,3.3,-1.6),Color3.fromRGB(80,54,32))
-	p("PostR",Vector3.new(0.4,6.6,0.4),base*CFrame.new(3.2,3.3,-1.6),Color3.fromRGB(80,54,32))
-	for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
-		local sg=Instance.new("SurfaceGui",sign) sg.Face=face sg.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud sg.PixelsPerStud=40 sg.LightInfluence=0.6
-		local t=Instance.new("TextLabel",sg) t.Size=UDim2.fromScale(1,1) t.BackgroundTransparency=1 t.Text="TRADING LEDGER" t.TextScaled=true
-		t.FontFace=Font.new("rbxasset://fonts/families/Fondamento.json",Enum.FontWeight.Bold) t.TextColor3=Color3.fromRGB(250,232,190)
-	end
-	stall.PrimaryPart=top stall.Parent=D.TradingPlaza
-end
-prompt(stall.PrimaryPart,"Trade","Trading Ledger","trade")
+-- (Dec 4) Trading Ledger removed: trading now opens from the TRADE shop pad (ShopPads script)
+
 
 -- ================= Trading =================
 -- sessions[plr]=session; session={a=,b=,offer={[plr]={pearls=,items={}}},ready={}}

@@ -18,8 +18,8 @@ local STEPS = {
 	oxygen = { n = 2, title = "WATCH YOUR OXYGEN!", text = "This bar drains underwater. If it runs out, you pass out!", ui = "air" },
 	airlift = { n = 3, title = "USE YOUR AIR LIFT!", text = "Tap AIR LIFT or press F. It inflates, then pulls you up to the surface.", ui = "lift" },
 	tube = { n = 4, title = "GET OUT OF THE WATER", text = "Swim to the glass tube and press E. It shoots you up onto the dock.", world = "tube" },
-	sell = { n = 5, title = "SELL YOUR CORAL", text = "Walk to Finn, the Pearl Trader, and sell your coral for pearls.", world = "finn" },
-	gear = { n = 6, title = "SPEND YOUR PEARLS", text = "Visit Leilani's Gear Shop to see better picks and goggles.", world = "gear" },
+	sell = { n = 5, title = "SELL YOUR CORAL", text = "Walk into the glowing box at the SELL shop to sell your coral for pearls.", world = "finn" },
+	gear = { n = 6, title = "SPEND YOUR PEARLS", text = "Step into the purple box at the GEAR shop to see better picks and goggles.", world = "gear" },
 	done = { n = 6, title = "YOU'RE READY, DIVER!", text = "Mine deeper, sell more, upgrade your gear. Good luck!" },
 }
 
@@ -31,7 +31,6 @@ gui.DisplayOrder = 35
 gui.Enabled = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
--- card (top centre)
 local card = Instance.new("Frame")
 card.AnchorPoint = Vector2.new(0.5, 0)
 card.Position = UDim2.new(0.5, 0, 0, 70)
@@ -54,7 +53,6 @@ body.BackgroundTransparency = 1 body.Position = UDim2.fromOffset(20, 60) body.Si
 body.FontFace = BODY_FONT body.TextSize = 16 body.TextWrapped = true body.TextColor3 = INK
 body.TextXAlignment = Enum.TextXAlignment.Left body.TextYAlignment = Enum.TextYAlignment.Top body.Parent = card
 
--- screen pointer: pulsing ring + bouncing arrow over a HUD element
 local ring = Instance.new("Frame")
 ring.AnchorPoint = Vector2.new(0.5, 0.5) ring.BackgroundTransparency = 1 ring.Visible = false ring.Parent = gui
 Instance.new("UICorner", ring).CornerRadius = UDim.new(1, 0)
@@ -64,11 +62,10 @@ arrow.AnchorPoint = Vector2.new(0.5, 1) arrow.BackgroundTransparency = 1 arrow.S
 arrow.Font = Enum.Font.FredokaOne arrow.TextSize = 56 arrow.Text = "▼" arrow.TextColor3 = PINK arrow.Visible = false arrow.Parent = gui
 local ast = Instance.new("UIStroke") ast.Thickness = 4 ast.Color = Color3.new(1, 1, 1) ast.Parent = arrow
 local UI_TARGETS = {
-	air = { pos = UDim2.new(0, 80, 1, -48), size = 150 }, -- HUDReef air gauge (bottom-left)
-	lift = { pos = UDim2.new(0.5, 103, 1, -57), size = 110 }, -- Air Lift button (right of the tool slot)
+	air = { pos = UDim2.new(0, 80, 1, -48), size = 150 },
+	lift = { pos = UDim2.new(0.5, 103, 1, -57), size = 110 },
 }
 
--- world marker: bouncing arrow + label above the target
 local marker = Instance.new("BillboardGui")
 marker.Name = "TutorialMarker" marker.AlwaysOnTop = true marker.Size = UDim2.fromOffset(160, 120)
 marker.StudsOffsetWorldSpace = Vector3.new(0, 7, 0) marker.LightInfluence = 0 marker.Enabled = false marker.ResetOnSpawn = false
@@ -87,11 +84,11 @@ local function worldTarget(kind)
 		local p = dock and dock:FindFirstChild("LiftPrompt", true)
 		return p, "LIFT TUBE"
 	elseif kind == "finn" then
-		local npc = isl and isl:FindFirstChild("NPCs") and isl.NPCs:FindFirstChild("Finn")
-		return npc and npc:FindFirstChild("HumanoidRootPart"), "FINN"
+		local sh = isl and isl:FindFirstChild("Shops") and isl.Shops:FindFirstChild("Shop_Sell")
+		return sh and sh:FindFirstChild("Pad"), "SELL SHOP"
 	elseif kind == "gear" then
-		local npc = isl and isl:FindFirstChild("NPCs") and isl.NPCs:FindFirstChild("Leilani")
-		return npc and npc:FindFirstChild("HumanoidRootPart"), "GEAR SHOP"
+		local sh = isl and isl:FindFirstChild("Shops") and isl.Shops:FindFirstChild("Shop_Gear")
+		return sh and sh:FindFirstChild("Pad"), "GEAR SHOP"
 	end
 end
 
@@ -101,7 +98,7 @@ local function show(stepName)
 	local d = stepName and STEPS[stepName]
 	if not d then gui.Enabled = false marker.Enabled = false return end
 	gui.Enabled = true
-	stepL.Text = d.n and ("STEP " .. d.n .. " OF 6") or ""
+	stepL.Text = "STEP " .. d.n .. " OF 6"
 	title.Text = d.title
 	body.Text = d.text
 	cardScale.Scale = 0.6
@@ -115,7 +112,6 @@ end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(function() show(player:GetAttribute("TutorialStep")) end)
 show(player:GetAttribute("TutorialStep"))
 
--- has the Gear Shop window been opened?
 local function gearOpen()
 	for _, d in player.PlayerGui:GetDescendants() do
 		if d.Name == "Gear" and d:IsA("Frame") and d.Visible and d:FindFirstChild("UIScale") then return true end
@@ -128,16 +124,15 @@ RunService.RenderStepped:Connect(function()
 	if not current then return end
 	local t = os.clock()
 	local d = STEPS[current]
-	-- screen pointer
+	if not d then return end
 	if ring.Visible then
 		local ui = UI_TARGETS[d.ui]
 		local s = ui.size + math.sin(t * 5) * 10
 		ring.Size = UDim2.fromOffset(s, s)
 		arrow.Position = ui.pos + UDim2.fromOffset(0, -ui.size / 2 - 4 - math.abs(math.sin(t * 4)) * 14)
 	end
-	-- world marker
 	local target, label
-	if d and d.world then target, label = worldTarget(d.world) end
+	if d.world then target, label = worldTarget(d.world) end
 	if target then
 		marker.Adornee = target marker.Enabled = true mLabel.Text = label
 		mArrow.Position = UDim2.new(0.5, 0, 1, -math.abs(math.sin(t * 4)) * 16)
@@ -146,7 +141,6 @@ RunService.RenderStepped:Connect(function()
 	else
 		marker.Enabled = false
 	end
-	-- last step: report when the Gear Shop is opened
 	if current == "gear" and not reported and gearOpen() then
 		reported = true
 		task.spawn(function() TR:InvokeServer("gearOpened") reported = false end)
