@@ -22,7 +22,7 @@ S.Bags={
 	{id="hauler",  name="Deep Hauler",      cap=130, price=4000, color=Color3.fromRGB(110,90,230),  desc="Holds 130 corals. For divers who don't come up often."},
 }
 -- Robux-only OP gear (granted by OP Item products)
-table.insert(S.Picks,{id="trident",name="Abyss Trident",power=15,price=0,robux=true,color=Color3.fromRGB(255,214,92),desc="Shatters most coral in one or two hits."})
+table.insert(S.Picks,{id="trident",name="Abyss Trident",power=16,price=0,robux=true,color=Color3.fromRGB(255,214,92),desc="Double the Song Pick. Breaks every coral, fast."})
 table.insert(S.Goggles,{id="abyssal",name="Abyssal Helmet",air=120,price=0,robux=true,color=Color3.fromRGB(150,110,255),desc="OP: +120s of air."})
 -- ===== ROBUX STORE (placeholder IDs: create these in the Creator Dashboard and paste the IDs) =====
 S.Passes={
@@ -32,7 +32,7 @@ S.Passes={
 	{key="SharkRepel",name="Shark Repellent",id=0,robux=249,icon="pass_shark",color=Color3.fromRGB(255,110,110),desc="The shark leaves you alone."},
 }
 S.Products={
-	{key="Trident",name="Abyss Trident",id=0,robux=399,icon="pick_trident",color=Color3.fromRGB(255,214,92),desc="OP pick: Power 15.",grant={gear="trident"}},
+	{key="Trident",name="Abyss Trident",id=0,robux=399,icon="pick_trident",color=Color3.fromRGB(255,214,92),desc="OP pick: double the power of the Song Pick.",grant={gear="trident"}},
 	{key="Abyssal",name="Abyssal Helmet",id=0,robux=349,icon="op_helmet",color=Color3.fromRGB(150,110,255),desc="+120s of air. Built for the abyss.",grant={gear="abyssal"}},
 	{key="Pouch",name="Pearl Pouch",id=0,robux=49,icon="op_pouch",color=Color3.fromRGB(240,236,255),desc="1,000 pearls.",grant={pearls=1000}},
 	{key="Chest",name="Pearl Chest",id=0,robux=299,icon="op_chest",color=Color3.fromRGB(255,214,150),desc="10,000 pearls.",grant={pearls=10000}},
