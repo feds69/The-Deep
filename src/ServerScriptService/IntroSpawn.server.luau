@@ -22,9 +22,9 @@ local ledge = workspace:WaitForChild("Ocean"):WaitForChild("TutorialLedge")
 local CORAL_POS = ledge.Position + Vector3.new(0, ledge.Size.Y / 2, 0)
 local SPAWN_POS = CORAL_POS + Vector3.new(0, 3, 9) -- in open water in front of the coral, facing it
 do
-	local sp = Cat.ById.plain_shallows
+	local sp = Cat.ById.reef_common
 	local tpl
-	for _, t in RS:WaitForChild("CoralTemplates"):GetChildren() do if t:GetAttribute("Species") == "plain_shallows" then tpl = t break end end
+	for _, t in RS:WaitForChild("CoralTemplates"):GetChildren() do if t:GetAttribute("Species") == "reef_common" then tpl = t break end end
 	if tpl and sp then
 		local m = tpl:Clone()
 		m.Name = "TutorialCoral"
@@ -35,7 +35,7 @@ do
 		m:SetAttribute("Tier", 1) m:SetAttribute("Starter", true) m:SetAttribute("TutorialCoral", true)
 		m.Parent = reef
 	else
-		warn("IntroSpawn: no plain_shallows template for the Tutorial Coral")
+		warn("IntroSpawn: no reef_common template for the Tutorial Coral")
 	end
 end
 

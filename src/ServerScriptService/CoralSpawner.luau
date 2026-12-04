@@ -1,5 +1,5 @@
 -- CoralSpawner: keeps every zone of Reef 1 stocked with coral at random spots.
--- 85% plain coral, 15% Book species (50% at The Bottom). A mined coral grows back
+-- (Dec 4) every coral is a Book species (no Plain coral). A mined coral grows back
 -- later at a DIFFERENT random spot. Some species need a special spot or time:
 --   cave  -> only on cave spots      shark -> only where the shark patrols
 --   night -> only during the Night Tide (4 min every 15 min)
@@ -43,7 +43,7 @@ local function pickSpecies(zid,spot,forceId)
 	if forceId then return Cat.ById[forceId] end
 	local czid=(zid=="PitCaves") and "GlowCaves" or zid -- pit caves use the Glow Caves species
 	local plain,special=Cat.forZone(czid)
-	local chance=Cat.SpeciesChance[czid] or 0.15
+	local chance=1 -- (Dec 4) no Plain coral: every coral that spawns is a Book species
 	if spot.cave then chance=math.max(chance,0.35) end -- caves are worth exploring
 	if rng:NextNumber()<chance then
 		local list,tot={},0
@@ -111,7 +111,7 @@ function S.Broken(m)
 	end)
 end
 
--- Night Tide: Ember Fans bloom in Twilight for a few minutes
+-- Night Tide: Ember Fans bloom in the Trench for a few minutes
 local function fadeAway(m)
 	for _,p in ipairs(m:GetDescendants()) do
 		if p:IsA("BasePart") then TS:Create(p,TweenInfo.new(1.5),{Transparency=1}):Play()
@@ -123,15 +123,15 @@ end
 local function doTide()
 		if workspace:GetAttribute("NightTide") then return end
 		workspace:SetAttribute("NightTide",true)
-		Notify:FireAllClients("Night Tide","The Twilight walls are glowing. Ember Fans are out!")
-		-- swap a few Twilight plain corals for Ember Fans
+		Notify:FireAllClients("Night Tide","The Trench is glowing. Ember Fans are out!")
+		-- swap a few Trench Tidepipe Organs for Ember Fans
 		local swapped=0
 		for m,a in pairs(active) do
 			if swapped>=3 then break end
-			if a.zone=="Twilight" and m:GetAttribute("Species")=="plain_twilight" and not m:GetAttribute("Broken") then
+			if a.zone=="Trench" and m:GetAttribute("Species")=="tidepipe_organ" and not m:GetAttribute("Broken") then
 				local spot=a.spot
 				active[m]=nil spot.used=false fadeAway(m)
-				local nm=S.Spawn("Twilight","ember_fan",function(s) return s==spot end) or S.Spawn("Twilight","ember_fan")
+				local nm=S.Spawn("Trench","ember_fan",function(s) return s==spot end) or S.Spawn("Trench","ember_fan")
 				if nm then R.MineFX:FireAllClients(nm,"regrow") swapped+=1 end
 			end
 		end
@@ -141,7 +141,7 @@ local function doTide()
 		for m in pairs(active) do
 			if m:GetAttribute("Species")=="ember_fan" and not m:GetAttribute("Broken") then
 				active[m]=nil fadeAway(m)
-				task.delay(2,function() S.Spawn("Twilight") end)
+				task.delay(2,function() S.Spawn("Trench") end)
 			end
 		end
 end

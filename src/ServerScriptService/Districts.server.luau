@@ -112,14 +112,14 @@ local function bookOfRarity(r) local t={} for _,sp in ipairs(Cat.Book) do if sp.
 
 -- ================= Crafting & potions =================
 local CRAFT={
-	{id="net",name="Reinforced Net",desc="+10 bag space (forever). Up to 3.",max=3,attr="S_CraftBag",step=10,cost={plain_shallows=25,plain_twilight=10},pearls=500},
-	{id="valve",name="Brass Air Valve",desc="+10 air (forever). Up to 3.",max=3,attr="S_CraftAir",step=10,cost={plain_twilight=15,plain_trench=8},pearls=1500},
-	{id="lens",name="Book Lens",desc="+15% pearls from selling (forever).",max=1,attr="S_CraftLens",step=1,cost={plain_trench=20,plain_caves=6},pearls=6000},
+	{id="net",name="Reinforced Net",desc="+10 bag space (forever). Up to 3.",max=3,attr="S_CraftBag",step=10,cost={reef_common=25,reef_uncommon=10},pearls=500},
+	{id="valve",name="Brass Air Valve",desc="+10 air (forever). Up to 3.",max=3,attr="S_CraftAir",step=10,cost={reef_uncommon=15,tidepipe_organ=8},pearls=1500},
+	{id="lens",name="Book Lens",desc="+15% pearls from selling (forever).",max=1,attr="S_CraftLens",step=1,cost={tidepipe_organ=20,reef_epic=6},pearls=6000},
 }
 local POTIONS={
-	{id="pearl",name="Pearl Tonic",desc="2x pearls from selling for 10 min",attr="S_PotPearl",mins=10,cost={plain_shallows=20},pearls=150},
-	{id="xp",name="Sage Draught",desc="2x XP for 10 min",attr="S_PotXP",mins=10,cost={plain_twilight=12},pearls=300},
-	{id="air",name="Deep Lung",desc="+30 air for 10 min",attr="S_PotAir",mins=10,cost={plain_trench=8},pearls=600},
+	{id="pearl",name="Pearl Tonic",desc="2x pearls from selling for 10 min",attr="S_PotPearl",mins=10,cost={reef_common=20},pearls=150},
+	{id="xp",name="Sage Draught",desc="2x XP for 10 min",attr="S_PotXP",mins=10,cost={reef_uncommon=12},pearls=300},
+	{id="air",name="Deep Lung",desc="+30 air for 10 min",attr="S_PotAir",mins=10,cost={tidepipe_organ=8},pearls=600},
 }
 local function canPay(plr,r) if pearls(plr).Value<(r.pearls or 0) then return false,"Not enough pearls" end
 	for id,n in pairs(r.cost) do if count(plr,id)<n then return false,"Need "..n.." "..Cat.ById[id].name end end return true end
