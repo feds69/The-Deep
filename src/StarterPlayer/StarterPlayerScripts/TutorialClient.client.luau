@@ -85,10 +85,10 @@ local function worldTarget(kind)
 		return p, "LIFT TUBE"
 	elseif kind == "finn" then
 		local sh = isl and isl:FindFirstChild("Shops") and isl.Shops:FindFirstChild("Shop_Sell")
-		return sh and sh:FindFirstChild("Pad"), "SELL SHOP"
+		return sh and sh:FindFirstChild("Pad", true), "SELL SHOP"
 	elseif kind == "gear" then
 		local sh = isl and isl:FindFirstChild("Shops") and isl.Shops:FindFirstChild("Shop_Gear")
-		return sh and sh:FindFirstChild("Pad"), "GEAR SHOP"
+		return sh and sh:FindFirstChild("Pad", true), "GEAR SHOP"
 	end
 end
 

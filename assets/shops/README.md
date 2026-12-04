@@ -13,3 +13,6 @@ Four Harbour/coral villas re-blended in Blender with an open ground-floor stall 
 - Ocean.MineHere: 90x110 blue glow zone over the reef pit with a "Mine Here" name.
 - NPCDialogue disabled (no NPCs). Selling range now = within 30 studs of the Sell pad.
 - Source: TheDeep_VillaShops.blend (~/Pictures/TheDeepIcons/storefronts).
+
+## v3 (Dec 4, 14:15): waist-high counter, taller opening, flat full-width glow pad (edge-only while standing in it), sat on the ground.
+Asset IDs: Trade 108001943709294, Breed 102414566831067, Gear 120332635959138, Sell 112419491719849. v1/v2 in ShopSwap_Dec4.

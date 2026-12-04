@@ -29,9 +29,13 @@ task.spawn(function()
 		task.wait(0.15)
 	end
 end)
--- glow boxes breathe
+-- glow boxes: fully lit floor that breathes; while you stand in one, only its edge stays lit
 local t0=os.clock()
 RunService.RenderStepped:Connect(function()
 	local a=(math.sin((os.clock()-t0)*2.4)+1)/2
-	for _,f in ipairs(CS:GetTagged("GlowFloor")) do local base=f:GetAttribute("BaseT") or 0.55 f.Transparency=base+0.15*a end
+	for _,f in ipairs(CS:GetTagged("GlowFloor")) do
+		local mine=inside and f.Parent==inside.Parent
+		local target=mine and 1 or ((f:GetAttribute("BaseT") or 0.25)+0.15*a)
+		f.Transparency=f.Transparency+(target-f.Transparency)*0.2
+	end
 end)
