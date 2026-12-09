@@ -11,7 +11,7 @@ local function use(kind)
 		if ok and total and total>0 then toast:Fire("Sold!","+"..total.." pearls",Color3.fromRGB(255,120,100))
 		else toast:Fire("Nothing to sell","Go mine some coral first.",Color3.fromRGB(255,120,100)) end
 	elseif kind=="gear" then
-		local ow=RS:FindFirstChild("OpenWindow") if ow then ow:Fire("Gear") end
+		local og=RS:WaitForChild("OpenGearShop",3) if og then og:Fire() end
 	else
 		R:WaitForChild("ShopPad"):FireServer(kind)
 	end
