@@ -27,6 +27,28 @@ local function corner(o,r) new("UICorner",o,{CornerRadius=r or UDim.new(0,14)}) 
 local function stroke(o,c,t) return new("UIStroke",o,{Color=c,Thickness=t or 2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border}) end
 local function text(p,str,size,col,props) local t=new("TextLabel",p,{BackgroundTransparency=1,Text=str,TextColor3=col or Color3.new(1,1,1),FontFace=FONT,TextScaled=true,Size=size}) for k,v in pairs(props or {}) do t[k]=v end return t end
 
+-- premium currency: iridescent coral pearl + heavy gold price font
+local PRICE=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Heavy)
+local pearls_={}
+local function pearl(parent,px,props)
+	local p=new("Frame",parent,{Size=UDim2.fromOffset(px,px),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.08,ZIndex=7})
+	for k,v in pairs(props or {}) do p[k]=v end
+	corner(p,UDim.new(1,0))
+	local g=new("UIGradient",p,{Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(255,95,140)),ColorSequenceKeypoint.new(0.25,Color3.fromRGB(255,170,110)),ColorSequenceKeypoint.new(0.5,Color3.fromRGB(175,120,255)),ColorSequenceKeypoint.new(0.75,Color3.fromRGB(80,225,235)),ColorSequenceKeypoint.new(1,Color3.fromRGB(255,225,140))}),
+		Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(0.5,0.12),NumberSequenceKeypoint.new(1,0)})})
+	local rim=new("UIStroke",p,{Color=Color3.fromRGB(255,240,250),Thickness=math.max(1,px/18),Transparency=0.15})
+	local rg=new("UIGradient",rim,{Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(255,170,200))})
+	local core=new("Frame",p,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.55,0.58),Size=UDim2.fromScale(0.62,0.62),BackgroundColor3=Color3.fromRGB(255,120,170),BackgroundTransparency=0.6,ZIndex=8}) corner(core,UDim.new(1,0))
+	local shine=new("Frame",p,{Position=UDim2.fromScale(0.2,0.16),Size=UDim2.fromScale(0.3,0.22),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.05,Rotation=-30,ZIndex=9}) corner(shine,UDim.new(1,0))
+	local dot=new("Frame",p,{Position=UDim2.fromScale(0.62,0.66),Size=UDim2.fromScale(0.12,0.12),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.35,ZIndex=9}) corner(dot,UDim.new(1,0))
+	pearls_[g]=rg
+	return p
+end
+local function goldText(lbl)
+	lbl.FontFace=PRICE lbl.TextColor3=Color3.new(1,1,1)
+	new("UIGradient",lbl,{Rotation=90,Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(255,250,225)),ColorSequenceKeypoint.new(0.5,Color3.fromRGB(255,214,110)),ColorSequenceKeypoint.new(1,Color3.fromRGB(240,150,60))})})
+	local st=new("UIStroke",lbl,{Color=Color3.fromRGB(70,30,10),Thickness=1.5}) st.ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual
+end
 local gui=new("ScreenGui",plr:WaitForChild("PlayerGui"),{Name="GearShopUI",ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=30,Enabled=false})
 local dim=new("Frame",gui,{BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=0.45,Size=UDim2.fromScale(1,1)})
 local panel=new("Frame",gui,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.52),Size=UDim2.fromOffset(980,600),BackgroundColor3=NAVY,ClipsDescendants=true})
@@ -46,7 +68,7 @@ stroke(title,Color3.fromRGB(70,20,140),3).ApplyStrokeMode=Enum.ApplyStrokeMode.C
 text(panel,"Walk the reef deeper with better gear",UDim2.fromOffset(420,22),Color3.fromRGB(170,160,210),{Position=UDim2.fromOffset(34,78),TextXAlignment=Enum.TextXAlignment.Left,ZIndex=3})
 local purse=new("Frame",panel,{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-90,0,26),Size=UDim2.fromOffset(220,48),BackgroundColor3=INK,ZIndex=3}) corner(purse,UDim.new(1,0)) stroke(purse,RAR[5],2)
 local purseT=text(purse,"0",UDim2.new(1,-24,0.7,0),RAR[5],{Position=UDim2.new(0,12,0.15,0),TextXAlignment=Enum.TextXAlignment.Right,ZIndex=4})
-text(purse,"◉",UDim2.fromOffset(34,34),Color3.fromRGB(245,240,255),{Position=UDim2.fromOffset(10,7),ZIndex=4})
+pearl(purse,36,{Position=UDim2.fromOffset(8,6)}) goldText(purseT)
 local close=new("TextButton",panel,{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-24,0,26),Size=UDim2.fromOffset(48,48),BackgroundColor3=Color3.fromRGB(60,20,50),Text="X",TextColor3=Color3.new(1,1,1),FontFace=FONT,TextScaled=true,ZIndex=4,AutoButtonColor=true})
 corner(close,UDim.new(1,0)) stroke(close,RAR[6],2)
 -- tabs
@@ -59,8 +81,9 @@ new("UIPadding",row,{PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8)})
 
 local spinning={}
 RunService.RenderStepped:Connect(function()
-	if not gui.Enabled then return end
 	local t=os.clock()
+	for g,rg in pairs(pearls_) do if g.Parent then g.Rotation=(t*40)%360 g.Offset=Vector2.new(math.sin(t*1.3)*0.15,0) rg.Rotation=(-t*60)%360 else pearls_[g]=nil end end
+	if not gui.Enabled then return end
 	for vp,d in pairs(spinning) do if vp.Parent then d.cam.CFrame=CFrame.Angles(0,t*0.8+d.ph,0)*CFrame.new(0,math.sin(t*1.6+d.ph)*0.06*d.r,d.r*2.3) else spinning[vp]=nil end end
 end)
 local function viewport(parent,modelName)
@@ -88,7 +111,15 @@ local function card(spec)
 	text(tg,RN[t],UDim2.fromScale(0.72,0.36),col,{Position=UDim2.fromScale(0.27,0.56),TextXAlignment=Enum.TextXAlignment.Left,ZIndex=6})
 	text(c,spec.stat or "",UDim2.new(1,-16,0,24),Color3.fromRGB(200,195,230),{Position=UDim2.fromOffset(8,206),ZIndex=5})
 	text(c,spec.desc or "",UDim2.new(1,-16,0,42),Color3.fromRGB(150,140,190),{Position=UDim2.fromOffset(8,232),TextWrapped=true,ZIndex=5,FontFace=Font.new("rbxasset://fonts/families/GothamSSm.json")})
-	text(c,spec.priceText or "",UDim2.new(1,-16,0,28),spec.affordable==false and Color3.fromRGB(255,90,100) or RAR[5],{Position=UDim2.fromOffset(8,280),ZIndex=5})
+	if spec.pearlPrice then
+		local h=new("Frame",c,{BackgroundTransparency=1,Position=UDim2.fromOffset(8,278),Size=UDim2.new(1,-16,0,32),ZIndex=5})
+		new("UIListLayout",h,{FillDirection=Enum.FillDirection.Horizontal,HorizontalAlignment=Enum.HorizontalAlignment.Center,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder})
+		pearl(h,26,{LayoutOrder=1})
+		local pl=text(h,spec.priceText,UDim2.fromOffset(0,28),Color3.new(1,1,1),{AutomaticSize=Enum.AutomaticSize.X,TextScaled=false,TextSize=24,LayoutOrder=2,ZIndex=6})
+		goldText(pl) if spec.affordable==false then pl.UIGradient.Color=ColorSequence.new(Color3.fromRGB(255,170,170),Color3.fromRGB(220,70,90)) end
+	else
+		local pl=text(c,spec.priceText or "",UDim2.new(1,-16,0,28),spec.btnColor==RAR[6] and RAR[6] or Color3.new(1,1,1),{Position=UDim2.fromOffset(8,280),ZIndex=5}) pl.FontFace=PRICE
+	end
 	local b=new("TextButton",c,{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,-12),Size=UDim2.new(1,-20,0,44),Text=spec.button,TextScaled=true,FontFace=FONT,TextColor3=Color3.new(1,1,1),BackgroundColor3=spec.btnColor or col,AutoButtonColor=true,ZIndex=6})
 	corner(b,UDim.new(0.4,0)) new("UIPadding",b,{PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8)}) stroke(b,Color3.new(1,1,1),1).Transparency=0.6
 	if spec.disabled then b.AutoButtonColor=false b.BackgroundTransparency=0.55 b.TextTransparency=0.3 end
@@ -128,7 +159,7 @@ refresh=function()
 			elseif eq==it.id then spec.button="EQUIPPED" spec.disabled=true
 			else spec.button="EQUIP" spec.onClick=function() R.Equip:InvokeServer(it.id) refresh() end end
 		else
-			spec.priceText="◉ "..fmt(it.price) spec.affordable=pearls>=it.price
+			spec.priceText=fmt(it.price) spec.pearlPrice=true spec.affordable=pearls>=it.price
 			spec.button=pearls>=it.price and "BUY" or "NEED MORE" spec.btnColor=pearls>=it.price and Color3.fromRGB(40,170,90) or Color3.fromRGB(70,40,80)
 			spec.onClick=function() buy(it) end
 		end
