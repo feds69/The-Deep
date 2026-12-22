@@ -23,3 +23,4 @@ Fedor's standing preferences for the project:
 - Most coral is **plain filler**; the Book species are rare finds (27 Nov).
 - **Coral Book style = crusty under-the-sea pirate log** (30 Nov). The glass version is kept in [[Living Reef UI]].
 - Event prizes scale with your income (minutes of income by pick tier), not flat pearls (30 Nov).
+- **How agents work with Fedor (22 Dec, for Claude Opus 5.6).** He confirmed four problems, so `AGENTS.md` §3 now says: give a one or two sentence plan before starting; don't ask permission for small things (publishing, Robux, prices, save data, unapproved designs and merges still need his OK); make visual work more polished; keep full detail in written docs.
