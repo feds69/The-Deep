@@ -37,7 +37,9 @@ The game runs in **Roblox Studio** (place `91352914814452`). The `src/` folder i
 12. Build **functional first**; art passes come later.
 
 ## 3. How to work (every task)
-1. **Post a short plan first** ("here's what I'm about to do"), then build. This is Fedor's rule.
+1. **Say the plan first.** Before your first edit or tool call, tell Fedor in one or two sentences what you're about to do, then start. This is Fedor's rule.
+   - It's a heads-up, not a question: don't wait for a yes unless "When to ask" below says to.
+   - Post one more short line when you start a major new part, change the plan, or launch something slow.
 2. Read only what you need: the relevant `docs/vault` note plus the scripts you'll edit.
 3. Keep server authority:
    - Clients **request** through `ReplicatedStorage.Remotes`.
@@ -55,6 +57,17 @@ The game runs in **Roblox Studio** (place `91352914814452`). The `src/` folder i
    - `Asset IDs.md` if you add assets
    - tick the step in `Game/Build Plan.md`
 7. Finish with a 2–3 line summary: what changed, how to test, what's next.
+8. **Visual work** (signs, models, UI, concept images, web pages): make visuals look better. When the task itself is visual, a plain first version isn't finished. New gameplay features are still functional first (§2.12), and the other style rules in §2 still apply.
+9. **Written docs** (vault notes, specs, audits, balance tables) keep every point. Don't aim for a length, and don't drop details to save space: Fedor uses them as the full record. The chat summary in step 7 stays short.
+
+### When to ask, and when to carry on
+- **Carry on** with everything the task needs. Report small side effects in the summary instead of stopping for them.
+- Warnings in old notes, earlier plans or from other agents are things to **check**, not reasons to stop. The rules in this file are still rules.
+- **Always stop and wait for Fedor** when:
+  - a rule in §2 needs his OK (publishing, Robux, prices, save data)
+  - he asked to see a design first, or hasn't picked an option yet
+  - a PR is ready to merge
+  - a step could do serious harm he may not know about, such as deleting work or player data
 
 ## 4. Syncing code between this repo and Studio
 **Option A: Rojo (recommended for code editors).** Install [Rojo](https://rojo.space) 7.x and the Rojo Studio plugin, then run `rojo serve` and connect from Studio.
