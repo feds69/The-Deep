@@ -1,5 +1,5 @@
 -- CoralCatalog: every coral species in The Deep.
--- Page 1 ("The First Reef") = 20 species. Values follow the vault note "Reef 1 Balance".
+-- Page 1 ("The First Reef") = 20 species, page II = 30 hybrids that only come from breeding. Values follow the vault note "Reef 1 Balance".
 -- minPower: pick power needed to damage it at all. hp: hits needed = ceil(hp / pickPower).
 local C = {}
 local C3 = Color3.fromRGB
@@ -90,6 +90,40 @@ for i, s in ipairs(C.Species) do
 		s.index = #C.Book
 	end
 	C.ById[s.id] = s
+end
+-- PAGE II: hybrids. Two different corals of the same rarity, bred together, always give the hybrid of the two (Districts).
+-- They don't grow in the sea. Their models are put together from the corals of page 1 (ServerStorage.HybridMaker).
+C.Pairs = {
+	{a = "Reef Coral", b = "Pebble Brick", key = "antlerstone", name = "Antler Stone", fact = "The branches grew first. The stone moved in later."},
+	{a = "Reef Coral", b = "Sand Bubble", key = "bubbleantler", name = "Bubble Antler", fact = "Every branch ends in a bubble. Nobody has ever popped one."},
+	{a = "Reef Coral", b = "Puffball Tubes", key = "hornpipes", name = "Horn Pipes", fact = "In a strong current it plays two notes at once."},
+	{a = "Pebble Brick", b = "Sand Bubble", key = "dunestone", name = "Dune Stone", fact = "Looks like a tiny desert, and it hates getting dry."},
+	{a = "Pebble Brick", b = "Puffball Tubes", key = "chimney", name = "Chimney Coral", fact = "Small fish live upstairs. Smaller fish live downstairs."},
+	{a = "Sand Bubble", b = "Puffball Tubes", key = "foampipes", name = "Foam Pipes", fact = "It never stops bubbling, not even at night."},
+}
+C.Hybrids = {}
+for _, q in C.Pairs do
+	for _, rar in {"Common", "Uncommon", "Rare", "Epic", "Legendary"} do
+		local r = C.Rarities[rar]
+		local s = {id = "hy_" .. q.key .. "_" .. rar:lower(), name = q.name, rarity = rar, zone = "Bred", page = 2, book = true, hybrid = true, pair = q,
+			minPower = 1, hp = 1, value = r.value * 3, xpHit = r.xpHit, xpBreak = r.xpBreak, hint = "Breed " .. q.a .. " with " .. q.b .. ", both " .. rar .. ".", fact = q.fact}
+		table.insert(C.Hybrids, s)
+		s.index = #C.Hybrids
+		C.ById[s.id] = s
+	end
+end
+C.Pages = {C.Book, C.Hybrids}
+-- the hybrid of two corals (ids), or nil when they can't make one
+function C.hybridOf(a, b)
+	local x, y = C.ById[a], C.ById[b]
+	if not x or not y or x.page ~= 1 or y.page ~= 1 or x.rarity ~= y.rarity then return end
+	for _, q in C.Pairs do if q.a == x.name and q.b == y.name or q.a == y.name and q.b == x.name then return "hy_" .. q.key .. "_" .. x.rarity:lower() end end
+end
+-- how many corals of each page are in somebody's Book
+function C.stamps(plr)
+	local n = {0, 0}
+	for _, b in plr.Book:GetChildren() do local s = C.ById[b.Name] if s and s.page then n[s.page] += 1 end end
+	return n[1], n[2]
 end
 -- species that can appear in a zone, split into plain and special
 function C.forZone(zoneId)

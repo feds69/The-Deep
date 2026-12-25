@@ -32,6 +32,19 @@ local function checkPage1(plr)
 	PageDone:FireClient(plr,{page=1,xp=reward})
 	Notify:FireAllClients("The First Reef charted!",plr.DisplayName.." completed Page 1 of the Coral Book.")
 end
+local Eco=require(RS:WaitForChild("Economy"))
+local function countBook(plr) -- stamps of page 1 and of page II (hybrids)
+	local a,b=Cat.stamps(plr) plr:SetAttribute("BookCount",a) plr:SetAttribute("BookHybrids",b)
+	if b>=#Cat.Hybrids and not plr:GetAttribute("S_Page2") then -- page II is full: once per player
+		plr:SetAttribute("S_Page2",1)
+		task.delay(1.6,function()
+			if not plr.Parent then return end
+			local n,xp=Eco.pearls(plr,30),Eco.xp(plr,1000) plr.leaderstats.Pearls.Value+=n Progression.Award(plr,xp)
+			PageDone:FireClient(plr,{page=2,xp=xp,pearls=n})
+			Notify:FireAllClients("Every hybrid bred!",plr.DisplayName.." completed page II of the Coral Book.")
+		end)
+	end
+end
 do local be=game.ServerStorage:FindFirstChild("CheckPage1") or Instance.new("BindableEvent") be.Name="CheckPage1" be.Parent=game.ServerStorage be.Event:Connect(checkPage1) end
 
 -- ===== coral bag helpers =====
@@ -116,7 +129,7 @@ local function setup(plr)
 	end
 	applyGear()
 	refreshBag(plr)
-	plr:SetAttribute("BookCount",#book:GetChildren())
+	countBook(plr)
 	owned.ChildAdded:Connect(function() refreshBag(plr) end)
 	plr:GetAttributeChangedSignal("BonusBag"):Connect(function() refreshBag(plr) end)
 	plr:GetAttributeChangedSignal("ExtraBag"):Connect(function() refreshBag(plr) end) plr:GetAttributeChangedSignal("ExtraAir"):Connect(applyGear)
@@ -269,7 +282,7 @@ R.Sell.OnServerInvoke=function(plr)
 	refreshBag(plr)
 	return total,count
 end
--- Bag window actions: ("sell", id, n) needs Finn nearby; ("book", id) works anywhere
+-- Bag window actions: ("sell", id, n) needs the Sell shop nearby; ("book", id) works anywhere
 local CA=R:FindFirstChild("CoralAction") or Instance.new("RemoteFunction") CA.Name="CoralAction" CA.Parent=R
 CA.OnServerInvoke=function(plr,action,id,n)
 	if not ready(plr) then return false,"Still loading" end
@@ -298,10 +311,11 @@ CA.OnServerInvoke=function(plr,action,id,n)
 		local sp=Cat.ById[id]
 		if not sp.book then return false,"Plain coral doesn't go in the Book" end
 		if plr.Book:FindFirstChild(id) then return false,"Already in your Book" end
+		if sp.page==2 and not plr:GetAttribute("Page1Done") then return false,"Fill the First Reef page first" end
 		v.Value-=1
 		local b=Instance.new("BoolValue") b.Name=id b.Value=true b.Parent=plr.Book
 		refreshBag(plr)
-		plr:SetAttribute("BookCount",#plr.Book:GetChildren())
+		countBook(plr)
 		task.delay(1.6,checkPage1,plr) -- after the stamp-in animation
 		if Cat.Rarities[sp.rarity].order>=5 then Notify:FireAllClients("New discovery",plr.DisplayName.." added a Legendary "..sp.name.." to their Book.") end
 		return true,sp.name

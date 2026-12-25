@@ -12,20 +12,27 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | AdminSkipTutorial | server | Secret admin skip: hold K (client) -> skips the tutorial and puts you on the dock by the dive spot. |
 | AdminTools | server | Admin tools: only these accounts can use the admin panel. |
 | AirLift | server | Every player's air cylinder gadget. |
+| ArenaKit | module | The rules of the Coral Arena, shared by the Golden Coral, the Battle and Ranked. |
+| Bag | module | Counting, giving and taking coral on the server. |
+| Battle | server | About every 20 minutes everybody on the server is asked to join. |
 | Breath | server | The server decides who is under water and how much air they have left. |
 | CoralMining | server | Player data (load, save, bag, gear), mining, selling, the Coral Book and the pearl shop. |
 | CoralSpawner | module | Keeps every zone of Reef 1 stocked with coral at random spots. |
 | Districts | server | Makes every island district actually do something. |
 | DoorPrompts | server | The spots inside buildings and the treasure chest. |
+| EventCalendar | server | When things happen in the sea. |
 | FriendBoost | server | +10% pearls on every sale while one Roblox friend is in the same server, +12% with two, +14% with three or more. |
 | Goals | server | Checks and pays lifetime goals and the daily 15 minutes. |
-| GoldenCoralEvent | server | GOLDEN CORAL EVENT Every 15 minutes a golden coral appears somewhere random on the reef floor. |
+| GoldenCoralEvent | server | GOLDEN CORAL EVENT A golden coral rises somewhere random on the reef floor (EventCalendar decides when). |
 | IntroSpawn | server | Everyone joins on the Welcome Reef and watches the island rise. |
 | IslandAmbience | server | The Song: every 40-70s the fountain pearl glows (sound removed - too loud) |
 | LiftExit | server | The glass exit lift at the end of the main dock (left side). |
 | Monetization | server | Robux passes and products. |
+| Pets | server | Wakes corals up with a Life Potion, and decides which pets come along. |
 | Progression | module | Server-side XP + levels. Call Progression.Award(player, amount) from anywhere on the server. |
+| Ranked | server | A queue you can join from anywhere, short knock-out matches in the Coral Arena, trophies, ranks and the reward road. |
 | RuinRelics | server | The Sunken Ruins (east seabed, ~78 m deep) hide 8 glowing relic chests. |
+| RushCorals | module | The little glowing corals you grab in a Coral Rush, at Shipwreck Cove and in the battle. |
 | SaveSettings | server | Remembers the switches in the Settings window. |
 | SaveStore | module | Loads and saves one player's data safely. |
 | SharkAI | server | Hostile shark: patrols the trench, hunts nearby swimmers, bites, retreats. |
@@ -39,14 +46,15 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | AdminSkipClient | client | Hold K for 1 second to skip the tutorial (admins only; the server checks). |
 | AdminUI | client | The owner's test panel (Settings > Admin), and the OpenWindow event that opens any menu by name. |
 | AirLiftClient | client | The air cylinder gadget every player carries. |
+| BattleUI | client | The card that asks you to join a battle (with the pot), the name of each game, the scores in between and the results. |
 | BreedTradeUI | client | The Breed window (Breeding shop) and the Trade window. |
-| CoralBook | client | The 20 corals of the First Reef. |
+| CoralBook | client | Page 1 has the 20 corals of the First Reef, page II the 30 hybrids. |
 | CoralFX | client | What a pick hit looks, sounds and feels like. |
 | CustomPrompts | client | The card that shows what E (or a tap, or X on a controller) does. |
 | DepthBarrierClient | client | Depth barriers: a red sheet at the top of each zone. |
 | DistrictUI | client | The Workbench, Cauldron, Daily Wheel and Ferry windows, Coral Rush, trade invites and the sailing fade. |
 | DiveCutscene | client | Interactive dive: back 1.5 somersault off the dock into the reef |
-| EventUI | client | Golden Coral countdown, Coral Arena HUD, arena combat input and harpoon FX |
+| EventUI | client | Golden Coral countdown, Coral Arena HUD (Golden Coral, Battle and Ranked), arena combat input and harpoon FX |
 | GearDisplayClient | client | Shop gear displays: each item floats and slowly turns in front of its glowing rarity plate. |
 | GearShopUI | client | Gear window (E on the Gear pad): picture tabs, a grid of cards, and one big panel for the item you picked. |
 | GoalsUI | client | Today's 15 minutes, the next piece of gear to save for, and the lifetime goals. |
@@ -59,10 +67,12 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | IslandRise | client | The opening film. Five shots on one clock, so every moment is easy to move: A calm      the empty sea at sunrise B below     looking straight down: a glow spreads and a dark island shape climbs towards the surface C breach    low  |
 | LevelUI | client | The banners for a new level and for a new diver title. |
 | LiftRide | client | The exit lift. Press E in the water: you shoot straight up the glass tube, fly out of the top in a real parabola (peak = 2 character heights above the tube top) and land on your feet on the main path. |
-| MenusUI | client | The Bag (B), the Robux Store (G) and Settings. |
+| MenusUI | client | The Bag (B) with your corals, gear and pets, the Robux Store (G) and Settings. |
 | Music | client | Island playlist: lo-fi beats, crossfades, ducks + muffles underwater, Settings toggle + Next Track |
 | PassedOut | client | When you go down it says why, that you lost nothing, and how to avoid it next time. |
 | PearlWallClient | client | Sell shop pearl wall: soft pearl rainbow that drifts slowly, with the odd pearl catching the light. |
+| PetFollow | client | Draws the coral pets of everybody nearby. |
+| RankedUI | client | The Ranked window (your rank, finding a match, the reward road), the strip while you wait, and the result of a match. |
 | RayToggle | client | Light rays only show while the camera is under water |
 | ReefLife | client | Sunbeams in the shallows and small schools of fish. |
 | SceneryClient | client | Keeps the scene light without changing the map. |
@@ -96,6 +106,7 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 ## Shared modules (`ReplicatedStorage`)
 | Script | Kind | What it does |
 |---|---|---|
+| BattleConfig | module | The Battle, for the server (Battle) and the screen (BattleUI, EventUI). |
 | CoralCatalog | module | Every coral species in The Deep. |
 | CoralConfig | module | PLACEHOLDER balance: rarities / progression to be decided. |
 | DeepUI | module | Small helpers under ReefKit (make an instance, tween it, play a sound) and the list of gear models used as pictures. |
@@ -104,6 +115,9 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | GoalConfig | module | The lifetime goals and the daily 15 minutes. |
 | LevelConfig | module | Levels, XP curve and the diver titles (a new title every 10 levels) |
 | PearlIcon | module | Shared pearl currency look: iridescent coral pearl (slowly shimmering) + heavy gold number font. |
+| PetConfig | module | Coral pets. A Life Potion wakes a coral up: a sea creature carries it from then on and helps its owner. |
+| PetKit | module | Puts a coral pet together: the creature (PetModels, made in Blender) with its real coral on its back. |
+| RankConfig | module | Ranked battles, for the server (Ranked) and the screen (RankedUI, HUDReef). |
 | ReefKit | module | The look of every menu (v3, live since 24 Dec). |
 | SeaLook | module | The sea from above. Colour, glowing shallows, foam rolling in round the whole island, sun glints and a clean horizon. |
 | ShopConfig | module | Shop catalogue. Prices follow the vault note "Reef 1 Balance" (2-hour Page 1 target). |
@@ -127,6 +141,10 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | BuildLib | module | Old building helpers |
 | CoralKit | module | First coral builder |
 | CoralKit3 | module | Coral builder used by the Golden Coral |
+| Dev_Heartbeat | module | Dev tool: while Studio's window is hidden nothing is drawn, so RenderStepped never fires. |
+| Dev_Stage | server | Dev tool: keeps a test session open for looking around. |
+| Dev_TestHelp | module | Dev tool, only for test runs in Studio: require(ServerStorage.Dev_TestHelp)() on the Play server gives the client a TestHelp remote. |
+| HybridMaker | module | Puts the 30 hybrids of page II together from the corals of page 1, and stores them in ReplicatedStorage.CoralTemplates. |
 | IslandKit | module | Small builders for the expanded island districts (edit-time tool, used from the command bar / MCP). |
 | OceanGen | module | Old ocean builder |
 | WalkSpeedGain | server | @studio: Disabled (Enabled=false in Studio) Gives +1 WalkSpeed for every second a player spends walking. |

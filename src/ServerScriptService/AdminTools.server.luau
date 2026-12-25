@@ -25,7 +25,7 @@ R.AdminAction.OnServerInvoke=function(plr,action)
 		local Cat=require(RS:WaitForChild("CoralCatalog"))
 		local book=plr:FindFirstChild("Book") if not book then return false,"No Book yet" end
 		for _,sp in ipairs(Cat.Book) do if not book:FindFirstChild(sp.id) then local b=Instance.new("BoolValue") b.Name=sp.id b.Value=true b.Parent=book end end
-		plr:SetAttribute("BookCount",#book:GetChildren())
+		plr:SetAttribute("BookCount",(Cat.stamps(plr)))
 		plr:SetAttribute("Page1Done",nil)
 		game.ServerStorage.CheckPage1:Fire(plr)
 		return true,"Page 1 completed"
@@ -36,6 +36,15 @@ R.AdminAction.OnServerInvoke=function(plr,action)
 	if action=="golden" or action=="golden_solo" then
 		game.ServerStorage.GoldenTrigger:Fire(action=="golden_solo" and "solo" or nil)
 		return true,"Golden Coral spawned"
+	end
+	if action=="battle" then
+		if workspace:GetAttribute("BattleActive") or workspace:GetAttribute("GoldenActive") then return false,"Something is running already" end
+		game.ServerStorage.BattleTrigger:Fire()
+		return true,"Battle: everybody is asked now"
+	end
+	if action=="trophies" then
+		local t=(plr:GetAttribute("S_Trophies") or 0)+100 plr:SetAttribute("S_Trophies",t) plr:SetAttribute("S_TrophyBest",math.max(t,plr:GetAttribute("S_TrophyBest") or 0))
+		return true,"You have "..t.." trophies"
 	end
 	local DIST={rush=1,materials=1,craftall=1,brewall=1,spinreset=1,breedready=1,resetcraft=1}
 	if DIST[action] then return game.ServerStorage.AdminDistrict:Invoke(plr,action) end

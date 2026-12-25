@@ -22,6 +22,12 @@ tags: [system, design, book]
 - **Page ribbons** on the right edge: 1 open; 2–4 padlocked ("Complete Page 1 to open the rest of the Book").
 - BOOK menu button with a hand-drawn book icon and an N/20 badge (`BookCount`).
 
+## Page II, "Hybrids" (built 25 Dec 2026)
+- 30 slots: six hybrids in five rarities. They only come from the Breeding Lab, see [[Breeding & Hybrids]].
+- Tabs at the top of the window: The First Reef, Hybrids, Reef 2, Reef 3, Reef 4 (the last three are locked until those reefs have their own corals).
+- A slot you don't have yet shows which two corals to breed.
+- The page can only be stamped once page 1 is complete. A full page pays 30 minutes of income and 1,000 XP.
+
 ## Original design notes
 Back to [[00 The Deep - Home]] · Loop: [[Core Loop Workshop]] · Values: [[Reef 1 Balance]]
 

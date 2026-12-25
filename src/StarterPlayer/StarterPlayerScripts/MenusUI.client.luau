@@ -1,9 +1,10 @@
--- MenusUI: the Bag (B), the Robux Store (G) and Settings. Opened from the buttons on the left, the keys, or RS.OpenWindow.
+-- MenusUI: the Bag (B) with your corals, gear and pets, the Robux Store (G) and Settings. Opened from the buttons on the left, the keys, or RS.OpenWindow.
 local Players=game:GetService("Players") local RS=game.ReplicatedStorage local MPS=game:GetService("MarketplaceService") local UIS=game:GetService("UserInputService")
 local plr=Players.LocalPlayer
 local K=require(RS:WaitForChild("ReefKit")) local S=require(RS:WaitForChild("ShopConfig")) local Cat=require(RS:WaitForChild("CoralCatalog")) local T=require(RS:WaitForChild("UITheme"))
 local R=RS:WaitForChild("Remotes") local CA=R:WaitForChild("CoralAction") RS:WaitForChild("GearModels") RS:WaitForChild("CoralTemplates")
 local RED=K.RAR.Mythic[1]
+local PC=require(RS:WaitForChild("PetConfig")) RS:WaitForChild("PetModels")
 local function owned(id) return plr:FindFirstChild("Owned") and plr.Owned:FindFirstChild(id)~=nil end
 
 -- ================= BAG
@@ -37,9 +38,22 @@ local Bag Bag=K.win("Inventory","BagUI","Bag","blue",1240,754,function(W)
 		base(e.rar,e.it.name,function(pr) K.gear(L,e.it.id,pr,0.94,e.attr=="Pick" and -35 or 0) end) local q=K.well(L,{Position=UDim2.fromOffset(16,380-cut),Size=UDim2.new(1,-32,0,60),ZIndex=4}) K.text(q,e.stat,18,nil,{Size=UDim2.fromScale(1,1),TextXAlignment=K.MID,ZIndex=5},K.H)
 		local on=plr:GetAttribute(e.attr)==e.it.id K.button(L,on and "Equipped" or "Equip",on and K.QUIET or K.SEA_BTN,{Name="Equip",Position=UDim2.fromOffset(16,454-cut),Size=UDim2.new(1,-32,0,62),ZIndex=4},function() if not on then R.Equip:InvokeServer(e.it.id) task.wait(0.05) refresh() end end,22)
 	end
+	-- a pet: with you (1), at home (2), its coral is in your bag (3), not found yet (4)
+	local function petDo(e,what) local ok,why=R.Pets:InvokeServer(what,e.id) if not ok then K.toast("Can't do that",tostring(why),RED) return end
+		if what=="wake" then K.sfx("success") local c=K.RAR[e.rarity][1] K.burst(L,UDim2.fromScale(0.5,0.32),{c,K.WHITE,K.GOLD},40,260) K.toast(e.name.." is awake",e.text,c) else K.sfx("press") end task.wait(0.05) refresh() end
+	local function petDetail(e,state,life)
+		base(e.rarity,state==4 and "Not found yet" or e.name,function(pr) local v=K.pet(L,e.id,pr,0.96) if state>=3 then v.ImageColor3=Color3.new() end end)
+		local q=K.well(L,{Position=UDim2.fromOffset(16,372-cut),Size=UDim2.new(1,-32,0,44),ZIndex=4}) K.text(q,e.text,18,nil,{Size=UDim2.fromScale(1,1),TextXAlignment=K.MID,ZIndex=5},K.H)
+		local coral=e.rarity.." "..e.species.name
+		K.text(L,state==1 and "It swims with you wherever you go." or state==2 and "It's at home. Take it along to get its bonus." or state==3 and "A Life Potion wakes your "..coral.." up." or "Look for "..coral..", then wake it up with a Life Potion.",15,K.SOFT,{Position=UDim2.fromOffset(20,420-cut),Size=UDim2.new(1,-40,0,38),TextWrapped=true,TextXAlignment=K.MID,ZIndex=4})
+		local pr={Name="Pet",Position=UDim2.fromOffset(16,462-cut),Size=UDim2.new(1,-32,0,58),ZIndex=4}
+		if state==1 then K.button(L,"Send home",K.QUIET,pr,function() petDo(e,"off") end,21) elseif state==2 then K.button(L,"Take along",K.SEA_BTN,pr,function() petDo(e,"on") end,21)
+		elseif state==3 and life>0 then K.button(L,"Bring to life",K.HEAD.coral[1],pr,function() petDo(e,"wake") end,21)
+		else K.button(L,life>0 and "You have "..life..(life==1 and " Life Potion" or " Life Potions") or "Brew a Life Potion",life>0 and K.QUIET or K.HEAD.green[1],pr,function() if life>0 then return end Bag.close() K.guide(workspace.Island.Districts.CraftingWorkshop.Brew,"Cauldron") end,life>0 and 17 or 20) end
+	end
 	local cards,acts,shown={},{},nil -- cards stay while the tab stays, so their pictures don't blink
-	local function add(id,order,rar,name,view,cb,wide) acts[id]=cb local b=cards[id] if b then b.LayoutOrder=order local t=b:FindFirstChild("State") if t then t:Destroy() end return b end
-		b=K.card(grid,rar,name,view,{vy=0.38,vh=0.64,ns=wide and 18 or 15,props={Name=id,LayoutOrder=order,ZIndex=6}}) cards[id]=b b.Activated:Connect(function() sel[tab]=id for k,x in cards do K.ring(x,k==id) end acts[id]() end) return b end
+	local function add(id,order,rar,name,view,cb,wide,lock) acts[id]=cb local b=cards[id] if b then b.LayoutOrder=order local t=b:FindFirstChild("State") if t then t:Destroy() end return b end
+		b=K.card(grid,rar,name,view,{locked=lock,vy=0.38,vh=0.64,ns=wide and 18 or 15,props={Name=id,LayoutOrder=order,ZIndex=6}}) cards[id]=b b.Activated:Connect(function() sel[tab]=id for k,x in cards do K.ring(x,k==id) end acts[id]() end) return b end
 	refresh=function()
 		local n,c=plr:GetAttribute("BagCount") or 0,plr:GetAttribute("BagCap") or 25 setBag(n/c,n.." / "..c.." coral",n>=c and K.HEAD.coral[1] or K.GOLD)
 		if shown~=tab then shown=tab K.wipe(grid) cards={} end acts={} empty.Visible=false note.Text="" local pickd={}
@@ -52,15 +66,25 @@ local Bag Bag=K.win("Inventory","BagUI","Bag","blue",1240,754,function(W)
 			for _,s in {{S.Picks,"Pick",function(it) return "Power "..K.fmt(it.power) end},{S.Goggles,"Goggles",function(it) return (S.BaseAir+it.air).." seconds of air" end}} do for k,it in ipairs(s[1]) do if owned(it.id) or (it.price==0 and not it.robux) then i+=1
 				local e={it=it,attr=s[2],rar=ORDER[math.min(k,6)],stat=s[3](it)} local cb=function() gearDetail(e) end local b=add(it.id,i,e.rar,it.name,function(b,pr) return K.gear(b,it.id,pr,0.94,s[2]=="Pick" and -35 or 0) end,cb,true) if plr:GetAttribute(s[2])==it.id then K.tag(b,"Equipped",K.GREEN,{Name="State",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,8),ZIndex=10}) if s[2]=="Pick" then pickd[1]=it.id end end pickd[it.id]=cb if not pickd[1] then pickd[1]=it.id end end end end
 		end
+		if tab=="Pets" then
+			local have,on,life,lv=PC.split(plr:GetAttribute("S_Pets")),PC.split(plr:GetAttribute("S_PetsOn")),plr:GetAttribute("S_Life") or 0,plr:GetAttribute("Level") or 1 local slots,inv=PC.slots(lv),plr:FindFirstChild("Inventory")
+			head.Text=#have==0 and "Pets" or #on.." of "..slots.." with you" note.Text=life..(life==1 and " Life Potion" or " Life Potions")..(PC.Slots[slots+1] and "   Next place at level "..PC.Slots[slots+1] or "") gl.CellSize=UDim2.fromOffset(147,222)
+			local first for i,e in PC.List do local v=inv and inv:FindFirstChild(e.id)
+				local state=table.find(on,e.id) and 1 or table.find(have,e.id) and 2 or v and v.Value>0 and 3 or 4 local id=e.id..(state==4 and "_" or state==3 and "+" or "") local cb=function() petDetail(e,state,life) end
+				local b=add(id,state*1000+(state==4 and e.order or 6-e.order)*30+i%30,e.rarity,e.name,function(b,pr) local v=K.pet(b,e.id,pr,0.94) if state==3 then v.ImageColor3=Color3.fromRGB(70,80,110) end return v end,cb,false,state==4)
+				if state==1 then K.tag(b,"With you",K.GREEN,{Name="State",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,8),ZIndex=b.ZIndex+4}) elseif state==3 then K.tag(b,"Wake it up",K.GOLD,{Name="State",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,8),ZIndex=b.ZIndex+4}) end
+				pickd[id]=cb if not first or b.LayoutOrder<first then first=b.LayoutOrder pickd[1]=id end
+				if sel.Pets and sel.Pets:gsub("[_+]$","")==e.id then sel.Pets=id end end
+		end
 		for id,b in cards do if not acts[id] then b:Destroy() cards[id]=nil end end
 		local id=sel[tab] if not pickd[id or ""] then id=pickd[1] end if id then sel[tab]=id for k,x in cards do K.ring(x,k==id) end pickd[id]() end
 	end
-	local pick,set=K.tabs(p,{{"Coral","Coral",1,function(s,pr) K.coral(s,"reef_rare",pr,0.94) end},{"Gear","Gear",3,function(s,pr) K.gear(s,"pearl",pr,0.94,-35) end},{"Pets","Pets",4}},function(id) if id=="Pets" then K.toast("Coming soon","Pets aren't in the game yet",K.GOLD) return false end tab=id refresh() end)
-	K.tag(set.Pets.s,"Coming soon",K.SOFT,{AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-16,0.5,0),ZIndex=7}) pick(tab)
-	return refresh
+	local pick,set=K.tabs(p,{{"Coral","Coral",1,function(s,pr) K.coral(s,"reef_rare",pr,0.94) end},{"Gear","Gear",3,function(s,pr) K.gear(s,"pearl",pr,0.94,-35) end},{"Pets","Pets",4,function(s,pr) K.pet(s,"glowvein_lattice",pr,0.94) end}},function(id) tab=id refresh() end)
+	pick(tab)
+	return function(to) if to and set[to] then tab=to pick(to) end refresh() end -- K.open("Inventory","Pets") opens the pets
 end,180)
 local pend=false local function bump() if Bag.isOpen() and not pend then pend=true task.delay(0.15,function() pend=false if Bag.isOpen() then Bag.refresh() end end) end end
-for _,a in {"BagCount","BagCap","Pick","Goggles"} do plr:GetAttributeChangedSignal(a):Connect(bump) end
+for _,a in {"BagCount","BagCap","Pick","Goggles","S_Pets","S_PetsOn","S_Life"} do plr:GetAttributeChangedSignal(a):Connect(bump) end
 
 -- ================= STORE (Robux only)
 local HEADS={DoublePearls="teal",VIP="gold",MegaTank="blue",SharkRepel="violet"} local SUB={DoublePearls="Every coral pays double",VIP="Swim 25% faster, gold name tag",MegaTank="+60 seconds of air",SharkRepel="The shark leaves you alone"}

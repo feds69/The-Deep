@@ -23,7 +23,7 @@ end
 -- ================= pictures of crafted items and potions
 local ART = { -- rarity colour, model, turn, tilt
 	net = {"Uncommon", "net"}, valve = {"Rare", "craft_valve", -24, 0}, lens = {"Legendary", "craft_lens", -8, 0},
-	pearl = {"Mythic", "potion_pearl", 0, -8}, xp = {"Uncommon", "potion_xp", 0, 8}, air = {"Rare", "potion_air", 0, -8},
+	life = {"Legendary", "potion_life", 0, 8}, pearl = {"Mythic", "potion_pearl", 0, -8}, xp = {"Uncommon", "potion_xp", 0, 8}, air = {"Rare", "potion_air", 0, -8},
 }
 local function art(p, id, props, zoom)
 	local a = ART[id]
@@ -33,11 +33,11 @@ end
 
 -- ================= WORKBENCH and CAULDRON
 local function recipes(id, guiName, title, head, kind, line, verb)
-	return K.win(id, guiName, title, head, 960, 600, function(W)
+	return K.win(id, guiName, title, head, kind == "brew" and 1272 or 960, 600, function(W)
 		local p, busy, run, refresh = W.panel, false, 0, nil
 		K.wallet(W.top)
 		K.text(p, line, 17, K.SOFT, {Position = off(24, 88), Size = off(900, 28)})
-		local holder = new("Frame", p, {Name = "Cards", BackgroundTransparency = 1, Position = off(20, 122), Size = off(920, 462)})
+		local holder = new("Frame", p, {Name = "Cards", BackgroundTransparency = 1, Position = off(20, 122), Size = off(kind == "brew" and 1232 or 920, 462)})
 
 		local function row(card, y, icon, sp, have, need, money)
 			local q = K.well(card, {Position = off(14, y), Size = off(268, 40), ZIndex = 5})
@@ -69,12 +69,14 @@ local function recipes(id, guiName, title, head, kind, line, verb)
 			local full = kind == "craft" and r.level >= r.max
 			if kind == "craft" then
 				K.tag(b, full and "Finished" or r.level .. " of " .. r.max, full and K.GREEN or K.WHITE, {Position = off(14, 14), ZIndex = 6})
+			elseif r.own then
+				if r.own > 0 then K.tag(b, "You have " .. r.own, K.GREEN, {Position = off(14, 14), ZIndex = 6}) end
 			elseif r.left > 0 then
 				local t = K.tag(b, clock(r.left) .. " left", K.GREEN, {Position = off(14, 14), ZIndex = 6}):FindFirstChildOfClass("TextLabel")
 				local ends = os.clock() + r.left
 				task.spawn(function() while run == my and t.Parent do t.Text = clock(ends - os.clock()) .. " left" if os.clock() > ends then refresh() break end task.wait(1) end end)
 			end
-			K.button(b, full and "Finished" or kind == "brew" and r.left > 0 and "Brew more" or verb, (full or not can) and K.QUIET or K.HEAD[head][1],
+			K.button(b, full and "Finished" or kind == "brew" and (r.left or 0) > 0 and "Brew more" or verb, (full or not can) and K.QUIET or K.HEAD[head][1],
 				{Name = "Go", Position = off(14, 388), Size = off(268, 62), ZIndex = 6}, function()
 					if busy or full then return end
 					busy = true
@@ -82,7 +84,7 @@ local function recipes(id, guiName, title, head, kind, line, verb)
 					busy = false
 					if ok then
 						K.sfx("Buy")
-						K.toast(r.name, kind == "craft" and "Built. It works on every dive from now on." or "Brewed. It's working now.", K.GREEN)
+						K.toast(r.name, kind == "craft" and "Built. It works on every dive from now on." or r.own and "Brewed. Open your Bag, then Pets, to use it." or "Brewed. It's working now.", K.GREEN)
 						refresh()
 						K.burst(holder, off((i - 1) * 312 + 148, 90), {c[1], K.WHITE, K.GOLD}, 22, 190)
 					else
@@ -105,7 +107,7 @@ local function recipes(id, guiName, title, head, kind, line, verb)
 	end)
 end
 local Craft = recipes("Craft", "WorkbenchUI", "Workbench", "copper", "craft", "Turn coral into gear upgrades that stay with you forever.", "Build")
-local Brew = recipes("Brew", "CauldronUI", "Cauldron", "green", "brew", "Potions last 10 minutes. Brew the same one again to add more time.", "Brew")
+local Brew = recipes("Brew", "CauldronUI", "Cauldron", "green", "brew", "Potions last 10 minutes, and brewing again adds more time. A Life Potion waits in your Bag until you use it.", "Brew")
 
 -- ================= DAILY WHEEL
 local WHEEL = {K.RAR.Rare, K.RAR.Legendary, K.RAR.Uncommon, K.RAR.Mythic, {Color3.fromRGB(92, 226, 220), Color3.fromRGB(18, 122, 128), Color3.fromRGB(6, 44, 52)}, K.RAR.Epic, {Color3.fromRGB(255, 132, 112), Color3.fromRGB(196, 54, 56), Color3.fromRGB(70, 14, 22)}}
@@ -193,7 +195,7 @@ K.win("Wheel", "WheelUI", "Daily wheel", "violet", 960, 600, function(W)
 		K.wipe(stage)
 		local text = (res.kind == "pearls" or res.kind == "jackpot") and "+" .. K.fmt(res.n) .. " pearls" or res.kind == "xp" and "+" .. K.fmt(res.n) .. " XP"
 			or res.kind == "tonic" and "Pearl Tonic" or res.kind == "draught" and "Sage Draught" or (res.n > 1 and res.n .. "x " or "") .. Cat.ById[res.id].rarity .. " Reef Coral"
-		local small = res.kind == "jackpot" and "Jackpot! And a " .. Cat.ById[res.id].rarity .. " Reef Coral in your bag." or res.kind == "tonic" and "Double pearls from selling for 10 minutes."
+		local small = res.kind == "jackpot" and "Jackpot! Plus one " .. Cat.ById[res.id].rarity .. " Reef Coral in your bag." or res.kind == "tonic" and "Double pearls from selling for 10 minutes."
 			or res.kind == "draught" and "Double XP for 10 minutes." or res.kind == "coral" and "It's in your bag." or "Nice spin."
 		say(text, small)
 		local a = prizeArt(stage, res.kind, res.id, 170, {AnchorPoint = MID, Position = UDim2.new(0.5, 0, 0, 250), Size = off(60, 60), ZIndex = 8})
@@ -276,47 +278,114 @@ local function sail(dest)
 		gui:Destroy()
 	end)
 end
-K.win("Ferry", "FerryUI", "Ferry", "blue", 960, 600, function(W)
-	local p = W.panel
-	local Z = K.scene(p, 1, {Position = off(20, 98), Size = off(540, 486)}, {r = 12, top = 0.75, bottom = 0.05, dust = 26, seed = 21})
-	K.edge(Z, K.HEAD.blue[1], 2, 0.4)
-	K.text(Z, "Reef II", 18, K.SOFT, {Position = UDim2.new(0, 24, 1, -131), Size = off(300, 30), ZIndex = 6}, K.H)
-	K.text(Z, "The Lagoon", 42, nil, {Position = UDim2.new(0, 24, 1, -106), Size = off(480, 50), ZIndex = 6}, K.H)
-	K.text(Z, "A ring of islands with Reef Coral of every colour.", 17, K.SOFT, {Position = UDim2.new(0, 24, 1, -54), Size = off(490, 28), ZIndex = 6})
-	local side = new("Frame", p, {BackgroundTransparency = 1, Position = off(576, 98), Size = off(364, 486)})
-	return function()
-		local ok, info = Fn:InvokeServer("ferry")
-		if not ok then K.toast("Not yet", tostring(info), RED) return end
+-- The sea chart: the reefs you know, and ??? where nobody has been yet
+local PLACES = {
+	{name = "The First Reef", tag = "You are here", scene = 1, seed = 4, x = 96, y = 372, text = "Home. The island, its shops and the reef right below it."},
+	{name = "The Lagoon", tag = "Reef 2", scene = 2, seed = 21, x = 262, y = 176, sail = true, text = "A ring of islands with Reef Coral of every colour."},
+	{x = 424, y = 350, scene = 3, seed = 7}, {x = 548, y = 150, scene = 4, seed = 9}, {x = 648, y = 392, scene = 5, seed = 12},
+}
+K.win("Ferry", "FerryUI", "Sea chart", "blue", 1160, 640, function(W)
+	local p, cut = W.panel, W.cut
+	local H = 524 - cut
+	local map = K.box(p, K.WHITE, 12, {Name = "Map", Position = off(20, 98), Size = off(744, H)})
+	map.ClipsDescendants = true
+	K.grad(map, Color3.fromRGB(24, 92, 138), Color3.fromRGB(8, 24, 62), 60)
+	K.edge(map, K.HEAD.blue[1], 2, 0.4)
+	for i = 1, 10 do K.box(map, K.WHITE, 0, {Position = off(i * 70, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundTransparency = 0.9}) end
+	for i = 1, 7 do K.box(map, K.WHITE, 0, {Position = off(0, i * 70), Size = UDim2.new(1, 0, 0, 1), BackgroundTransparency = 0.9}) end
+	for _, q in {{130, 90, 300}, {420, 460, 420}, {690, 250, 360}} do K.sprite(map, "glow", Color3.fromRGB(70, 178, 214), 0.72, {Position = off(q[1], q[2]), Size = off(q[3], q[3])}) end -- lighter water
+	local function at(q) return Vector2.new(q.x, q.y * H / 524) end
+	-- the way from reef to reef, as far as it is known
+	for i = 2, #PLACES do
+		local a, b = at(PLACES[i - 1]), at(PLACES[i])
+		local bend = (a + b) / 2 + Vector2.new(-(b - a).Y, (b - a).X) * (i % 2 == 0 and 0.16 or -0.16)
+		for k = 1, 15 do
+			local t = k / 16
+			local v = a:Lerp(bend, t):Lerp(bend:Lerp(b, t), t)
+			K.box(map, i == 2 and K.GOLD or K.WHITE, 99, {AnchorPoint = MID, Position = off(v.X, v.Y), Size = off(6, 6), BackgroundTransparency = i == 2 and 0 or 0.72, ZIndex = 2})
+		end
+	end
+	-- a small compass
+	local rose = new("Frame", map, {BackgroundTransparency = 1, AnchorPoint = MID, Position = off(64, 58), Size = off(64, 64)})
+	K.sprite(rose, "ring", K.WHITE, 0.5, {Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1)})
+	for i = 0, 3 do K.box(rose, i == 0 and K.HEAD.coral[1] or K.WHITE, 2, {AnchorPoint = MID, Position = UDim2.fromScale(0.5 + math.sin(i * math.pi / 2) * 0.2, 0.5 - math.cos(i * math.pi / 2) * 0.2), Size = off(i % 2 == 0 and 5 or 22, i % 2 == 0 and 22 or 5), BackgroundTransparency = i == 0 and 0 or 0.35}) end
+	K.text(rose, "N", 14, nil, {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 2), Size = off(20, 16), TextXAlignment = K.MID}, K.H)
+
+	local side = new("Frame", p, {Name = "Side", BackgroundTransparency = 1, Position = off(780, 98), Size = off(360, H)})
+	local cards, pick, info = {}, 2, {level = 1}
+	local function detail()
 		K.wipe(side)
+		local q = PLACES[pick]
+		for i, c in cards do K.ring(c, i == pick) end
+		K.text(side, q.name or "???", 32, nil, {Size = off(360, 40)}, K.H)
+		if not q.name then
+			K.text(side, "Nobody has found the way to this reef yet.", 18, K.SOFT, {Position = off(0, 46), Size = off(360, 54), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+			local w = K.well(side, {Position = off(0, 118), Size = off(360, 92)})
+			K.text(w, "Keep exploring. New reefs appear here as soon as the captain hears of them.", 16, nil, {Position = off(18, 0), Size = UDim2.new(1, -36, 1, 0), TextWrapped = true})
+			return
+		end
+		K.text(side, q.text, 18, K.SOFT, {Position = off(0, 44), Size = off(360, 50), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
+		if not q.sail then return end
 		local stamped = plr:GetAttribute("BookCount") or 0
 		local ready = info.page1 and info.level >= 25
-		K.text(side, ready and "The captain is ready when you are." or "The captain takes divers who have:", 20, nil, {Size = off(364, 54), TextWrapped = true}, K.H)
+		local h = math.min(108, (H - 208) / 2)
 		local function need(y, label, have, want)
-			local q = K.well(side, {Position = off(0, y), Size = off(364, 118)})
-			K.text(q, label, 18, nil, {Position = off(18, 14), Size = off(328, 28)}, K.H)
-			K.meter(q, have >= want and K.GREEN or K.GOLD, {Position = off(16, 56), Size = off(332, 42)}, 17)(have / want, have >= want and "Done" or have .. " / " .. want)
+			local w = K.well(side, {Position = off(0, y), Size = off(360, h - 10)})
+			K.text(w, label, 17, nil, {Position = off(16, 8), Size = off(328, 26)}, K.H)
+			K.meter(w, have >= want and K.GREEN or K.GOLD, {Position = off(14, h - 56), Size = off(332, 36)}, 16)(have / want, have >= want and "Done" or have .. " / " .. want)
 		end
-		need(66, "Every coral on page 1 of the Book", info.page1 and 20 or math.min(stamped, 19), 20)
-		need(198, "Reached level 25", math.min(info.level, 25), 25)
-		K.button(side, ready and "Set sail" or "Not yet", ready and K.HEAD.blue[1] or K.QUIET, {Name = "Sail", Position = off(0, 398), Size = off(364, 88)}, function()
-			if not ready then return end
+		need(102, "Every coral on page 1 of the Book", info.page1 and 20 or math.min(stamped, 19), 20)
+		need(102 + h, "Reach level 25", math.min(info.level, 25), 25)
+		K.button(side, ready and "Set sail" or "Not yet", ready and K.HEAD.blue[1] or K.QUIET, {Name = "Sail", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = off(360, 86)}, function()
+			if not ready then K.toast("Not yet", "The captain takes divers with a full first page and level 25.", RED) return end
 			local good, err = Fn:InvokeServer("ferry_go")
 			if not good then K.toast("Not yet", tostring(err), RED) return end
 			W.close()
-			sail("The Lagoon")
-		end, 30)
+			sail(q.name)
+		end, 28)
 	end
-end)
+	for i, q in PLACES do
+		local v, w = at(q), q.name and Vector2.new(154, 112) or Vector2.new(124, 92)
+		local b = new("TextButton", map, {Name = q.name or "Unknown" .. i, Text = "", AutoButtonColor = false, BackgroundTransparency = 1, AnchorPoint = MID, Position = off(v.X, v.Y), Size = off(w.X, w.Y), ZIndex = 4})
+		local s = K.scene(b, q.scene, {Size = UDim2.fromScale(1, 1), ZIndex = 4}, {r = 12, seed = q.seed, top = 0.9, bottom = 0.1, dust = 6, cz = 13, cy = 2.6, ly = 3})
+		K.edge(s, q.name and (q.sail and K.GOLD or K.GREEN) or K.LINE, 2, 0.2)
+		if q.name then
+			K.text(b, q.name, 17, nil, {Position = UDim2.new(0, 8, 1, -30), Size = UDim2.new(1, -16, 0, 24), TextXAlignment = K.MID, ZIndex = 9}, K.H)
+			K.tag(b, q.tag, q.sail and K.GOLD or K.GREEN, {Position = off(7, 7), ZIndex = 9})
+		else
+			K.box(b, K.INK, 12, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.32, ZIndex = 7})
+			K.text(b, "???", 30, K.SOFT, {Size = UDim2.fromScale(1, 1), TextXAlignment = K.MID, ZIndex = 9}, K.H)
+			for k = 1, 3 do -- fog
+				local f = K.sprite(map, "glow", Color3.fromRGB(196, 214, 236), 0.7, {Position = off(v.X + (k - 2) * 58, v.Y + (k % 2) * 34 - 8), Size = off(210, 130), ZIndex = 6})
+				tw(f, 5 + k, {Position = f.Position + off(k % 2 == 0 and 34 or -34, 10)}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+				task.spawn(function() local home = f.Position while f.Parent do task.wait(5 + k) if W.isOpen then tw(f, 5 + k, {Position = home + off(k % 2 == 0 and -30 or 30, -8)}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) end task.wait(5 + k) if W.isOpen then tw(f, 5 + k, {Position = home}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) end end end)
+			end
+		end
+		b.Activated:Connect(function() K.sfx("press") pick = i detail() end)
+		cards[i] = b
+	end
+	return function()
+		local ok, res = Fn:InvokeServer("ferry")
+		if not ok then K.toast("Not yet", tostring(res), RED) return end
+		info = res
+		detail()
+	end
+end, 90)
 
 -- ================= CORAL RUSH and trade invites (on the HUD)
 local gui = new("ScreenGui", plr:WaitForChild("PlayerGui"), {Name = "DistrictUI", ResetOnSpawn = false, DisplayOrder = 8, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
 local root = K.layer(gui)
-local LOW = K.isPhone() and 232 or K.isTouch() and 266 or 196 -- where cards drop in: below the menu, the goal and the Golden Coral panel
+local LOW = K.isPhone() and 232 or K.isTouch() and K.below() + 132 or 196 -- where cards drop in: below the menu, the goal and the Golden Coral panel
 local rush = K.plate(root, {Name = "Rush", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, LOW), Size = off(420, 84), Visible = false}, K.HEAD.coral[1])
 local rushTop = K.text(rush, "Coral Rush", 24, nil, {Position = off(20, 10), Size = off(260, 32)}, K.H)
 local rushSub = K.text(rush, "", 17, K.SOFT, {Position = off(20, 44), Size = off(300, 26)})
 local rushBig = K.text(rush, "", 40, K.GOLD, {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 0), Size = UDim2.new(0, 120, 1, 0), TextXAlignment = K.RIGHT}, K.H)
 local score, ends, queued = 0, 0, false
+rush:GetPropertyChangedSignal("Visible"):Connect(function() -- the words over the pad step aside while this card says the same
+	local pad = workspace:FindFirstChild("BattlePad", true)
+	local tag = pad and pad:FindFirstChild("RushTag")
+	if tag then tag.Enabled = not rush.Visible end
+end)
 local function showRush(top, sub, big) rush.Visible = true rushTop.Text = top rushSub.Text = sub rushBig.Text = big end
 
 local results

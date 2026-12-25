@@ -20,16 +20,7 @@ local Ev=R:FindFirstChild("DistrictEvt") or Instance.new("RemoteEvent") Ev.Name=
 local rng=Random.new()
 local function now() return os.time() end
 local function pearls(plr) return plr.leaderstats.Pearls end
-local function inv(plr) return plr:FindFirstChild("Inventory") end
-local function count(plr,id) local v=inv(plr) and inv(plr):FindFirstChild(id) return v and v.Value or 0 end
-local function refreshBag(plr)
-	local n=0 for _,v in ipairs(inv(plr):GetChildren()) do if v:IsA("IntValue") then n+=v.Value end end
-	plr:SetAttribute("BagCount",n)
-end
-local function give(plr,id,n)
-	local i=inv(plr) local v=i:FindFirstChild(id) or Instance.new("IntValue") v.Name=id v.Value+=n v.Parent=i refreshBag(plr)
-end
-local function take(plr,id,n) local v=inv(plr):FindFirstChild(id) if not v or v.Value<n then return false end v.Value-=n refreshBag(plr) return true end
+local Bag=require(game.ServerScriptService:WaitForChild("Bag")) local count,give,take=Bag.count,Bag.give,Bag.take
 local function near(plr,pos,r)
 	local c=plr.Character local h=c and c:FindFirstChild("HumanoidRootPart")
 	return h and (Vector3.new(h.Position.X,0,h.Position.Z)-Vector3.new(pos.X,0,pos.Z)).Magnitude<=r
@@ -124,6 +115,7 @@ local POTIONS={
 	{id="pearl",name="Pearl Tonic",desc="2x pearls from selling",attr="S_PotPearl",mins=10,cost={reef_common=20},minutes=MIN.Tonic},
 	{id="xp",name="Sage Draught",desc="2x XP",attr="S_PotXP",mins=10,cost={reef_uncommon=12},minutes=MIN.Draught},
 	{id="air",name="Deep Lung",desc="+30 seconds of air",attr="S_PotAir",mins=10,cost={tidepipe_organ=8},minutes=MIN.DeepLung},
+	{id="life",name="Life Potion",desc="Turns a coral into a pet",attr="S_Life",item=true,cost={reef_common=12,reef_uncommon=4},minutes=MIN.Life},
 }
 local function priceOf(plr,r) return r.minutes and Eco.pearls(plr,r.minutes) or r.pearls or 0 end
 local function canPay(plr,r) if pearls(plr).Value<priceOf(plr,r) then return false,"Not enough pearls" end
@@ -132,13 +124,13 @@ local function pay(plr,r) pearls(plr).Value-=priceOf(plr,r) for id,n in pairs(r.
 -- live effects: other scripts read PotionPearlMult / PotionXPMult / CraftAirBonus etc.
 local function applyEffects(plr)
 	local t=now()
-	local pm=((plr:GetAttribute("S_PotPearl") or 0)>t and 2 or 1)*((plr:GetAttribute("S_CraftLens") or 0)>0 and 1.15 or 1)
-	local xm=(plr:GetAttribute("S_PotXP") or 0)>t and 2 or 1
-	local air=((plr:GetAttribute("S_PotAir") or 0)>t and 30 or 0)+(plr:GetAttribute("S_CraftAir") or 0)
+	local pm=((plr:GetAttribute("S_PotPearl") or 0)>t and 2 or 1)*((plr:GetAttribute("S_CraftLens") or 0)>0 and 1.15 or 1)*(1+(plr:GetAttribute("PetPearl") or 0)/100)
+	local xm=((plr:GetAttribute("S_PotXP") or 0)>t and 2 or 1)*(1+(plr:GetAttribute("PetXP") or 0)/100)
+	local air=((plr:GetAttribute("S_PotAir") or 0)>t and 30 or 0)+(plr:GetAttribute("S_CraftAir") or 0)+(plr:GetAttribute("PetAir") or 0)
 	if plr:GetAttribute("PotionPearlMult")~=pm then plr:SetAttribute("PotionPearlMult",pm) end
 	if plr:GetAttribute("PotionXPMult")~=xm then plr:SetAttribute("PotionXPMult",xm) end
 	if plr:GetAttribute("ExtraAir")~=air then plr:SetAttribute("ExtraAir",air) end
-	local bag=plr:GetAttribute("S_CraftBag") or 0
+	local bag=(plr:GetAttribute("S_CraftBag") or 0)+(plr:GetAttribute("PetBag") or 0)
 	if plr:GetAttribute("ExtraBag")~=bag then plr:SetAttribute("ExtraBag",bag) end
 end
 task.spawn(function() while true do for _,p in ipairs(Players:GetPlayers()) do if p:GetAttribute("Loaded") then applyEffects(p) end end task.wait(1) end end)
@@ -166,37 +158,16 @@ local function rushLabel() if rushTag then rushTag.Text="Coral Rush\n"..(rush.st
 local function rushBroadcast() rushLabel() local names={} for p in pairs(rush.queue) do table.insert(names,p.DisplayName) end
 	for _,p in ipairs(Players:GetPlayers()) do Ev:FireClient(p,"rush_lobby",{state=rush.state,players=names,need=RUSH_MIN}) end end
 local orbFolder=Instance.new("Folder") orbFolder.Name="RushOrbs" orbFolder.Parent=workspace
--- the corals to grab: small copies of the real ones, inside an unseen ball that is easy to touch
-local RUSH_CORALS={"mint_bubble","sand_finger","ember_fan","glowvein_lattice","starlit_crown","pebble_brain","plum_feather"}
-local rushKit={}
-for _,id in ipairs(RUSH_CORALS) do
-	local t=game.ReplicatedStorage:WaitForChild("CoralTemplates"):FindFirstChild(id)
-	if t then
-		local m=t:Clone() local s=m:GetExtentsSize() m:ScaleTo(m:GetScale()*2.9/math.max(s.X,s.Y,s.Z))
-		for _,d in ipairs(m:GetDescendants()) do
-			if d:IsA("BasePart") then d.Anchored=true d.CanCollide=false d.CanTouch=false d.CanQuery=false d.CastShadow=false
-			elseif d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("LuaSourceContainer") then d:Destroy() end
-		end
-		table.insert(rushKit,m)
-	end
-end
+local RushCorals=require(game.ServerScriptService:WaitForChild("RushCorals"))
 local function spawnOrb()
 	local c=pad.Position local a=rng:NextNumber(0,math.pi*2) local r=rng:NextNumber(8,48)
 	local x,z=c.X+math.cos(a)*r,c.Z+math.sin(a)*r
-	local o=Instance.new("Part") o.Name="RushCoral" o.Shape=Enum.PartType.Ball o.Size=Vector3.new(3.6,3.6,3.6) o.Anchored=true o.CanCollide=false o.CanQuery=false o.CastShadow=false
-	o.Transparency=1 o.Color=Color3.fromRGB(255,150,110) o.Position=Vector3.new(x,groundY(x,z)+1.7,z)
-	local m=rushKit[rng:NextInteger(1,#rushKit)]:Clone() m.Parent=o
-	local cf,s=m:GetBoundingBox() m:PivotTo(CFrame.new(x,o.Position.Y-1.7+s.Y/2,z)*CFrame.Angles(0,rng:NextNumber(0,6.28),0)*cf:ToObjectSpace(m:GetPivot()))
-	local glint=Instance.new("ParticleEmitter",o) glint.Texture="rbxassetid://109857987178165" glint.Rate=9 glint.Lifetime=NumberRange.new(0.7,1.3) glint.Speed=NumberRange.new(0.6,1.6) glint.SpreadAngle=Vector2.new(180,180) glint.LightEmission=1 glint.Color=ColorSequence.new(Color3.fromRGB(255,232,170)) glint.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(0.3,0.42),NumberSequenceKeypoint.new(1,0)})
-	local l=Instance.new("PointLight",o) l.Color=o.Color l.Range=10 l.Brightness=1.2 l.Shadows=false
-	o.Parent=orbFolder
-	local taken=false
-	o.Touched:Connect(function(hit)
-		if taken or rush.state~="live" then return end
-		local plr=Players:GetPlayerFromCharacter(hit.Parent) if not plr or not rush.queue[plr] then return end
-		taken=true rush.score[plr]=(rush.score[plr] or 0)+1 o:Destroy()
+	RushCorals.new(orbFolder,Vector3.new(x,groundY(x,z),z),function(plr)
+		if rush.state~="live" or not rush.queue[plr] then return false end
+		rush.score[plr]=(rush.score[plr] or 0)+1
 		Ev:FireClient(plr,"rush_score",rush.score[plr])
 		task.delay(1.5,function() if rush.state=="live" then spawnOrb() end end)
+		return true
 	end)
 end
 local function runRush()
@@ -251,10 +222,19 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 		if not near(plr,breedSpot.Position,24) then return false,"Go to the Breed shop" end
 		if (plr:GetAttribute("S_BreedUntil") or 0)>0 then return false,"A tank is already busy" end
 		local A,B=Cat.ById[a],Cat.ById[b]
-		if type(a)~="string" or type(b)~="string" or not A or not B or A.book==false or B.book==false then return false,"Pick two Book corals" end
-		if A.rarity~=B.rarity then return false,"Both corals must be the same rarity" end
-		if a==b then if count(plr,a)<2 then return false,"You need two of that coral" end elseif count(plr,a)<1 or count(plr,b)<1 then return false,"You don't have those corals" end
-		take(plr,a,1) take(plr,b,1)
+		local page2=plr:GetAttribute("Page1Done")==true -- with page 1 full, two different corals make a hybrid
+		if b=="random" then -- one coral and a partner by chance: half the price, and 4 in 10 come to nothing
+			if type(a)~="string" or not A or A.page~=1 then return false,"Pick a coral of the First Reef" end
+			if not take(plr,a,1) then return false,"You don't have that coral" end
+			B=A plr:SetAttribute("S_BreedLuck",a) plr:SetAttribute("S_BreedPair",nil)
+		else
+			if type(a)~="string" or type(b)~="string" or not A or not B or A.book==false or B.book==false then return false,"Pick two Book corals" end
+			if A.page~=1 or B.page~=1 then return false,"Hybrids can't be bred again" end
+			if A.rarity~=B.rarity then return false,"Both corals must be the same rarity" end
+			if a==b then if count(plr,a)<2 then return false,"You need two of that coral" end elseif count(plr,a)<1 or count(plr,b)<1 then return false,"You don't have those corals" end
+			take(plr,a,1) take(plr,b,1)
+			plr:SetAttribute("S_BreedLuck",nil) plr:SetAttribute("S_BreedPair",page2 and Cat.hybridOf(a,b) or nil)
+		end
 		plr:SetAttribute("S_BreedUntil",now()+BREED_TIME[A.rarity]) plr:SetAttribute("S_BreedRarity",A.rarity)
 		return true,BREED_TIME[A.rarity]
 	elseif action=="breed_collect" then
@@ -262,13 +242,28 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 		if t==0 then return false,"Nothing in the tank" end
 		if now()<t then return false,"Not ready yet" end
 		local r=plr:GetAttribute("S_BreedRarity") or "Common"
+		local luck,pair=plr:GetAttribute("S_BreedLuck"),plr:GetAttribute("S_BreedPair")
+		local function done(xp) plr:SetAttribute("S_BreedUntil",0) plr:SetAttribute("S_BreedLuck",nil) plr:SetAttribute("S_BreedPair",nil) bump(plr,"S_Bred") Progression.Award(plr,({Common=30,Uncommon=60,Rare=120,Epic=240,Legendary=480})[r]*xp) end
+		if luck then
+			if rng:NextNumber()<0.4 then done(0.5) return true,{fail=true} end
+			local s=Cat.ById[luck]
+			if plr:GetAttribute("Page1Done") and s then -- any of the three other corals can be the partner
+				local other={} for _,q in Cat.Book do if q.rarity==s.rarity and q.name~=s.name then other[#other+1]=q.id end end
+				pair=Cat.hybridOf(luck,other[rng:NextInteger(1,#other)])
+			end
+		end
+		local h=pair and Cat.ById[pair]
+		if h then
+			local new=plr.Book:FindFirstChild(h.id)==nil
+			give(plr,h.id,1) done(1.5)
+			return true,{id=h.id,name=h.name,rarity=h.rarity,hybrid=true,new=new}
+		end
 		local up=rng:NextNumber()<0.25 and NEXT[r] or r
 		local pool=bookOfRarity(up) local missing={}
 		for _,sp in ipairs(pool) do if not plr.Book:FindFirstChild(sp.id) then table.insert(missing,sp) end end
 		local pick=(#missing>0 and rng:NextNumber()<0.6) and missing[rng:NextInteger(1,#missing)] or pool[rng:NextInteger(1,#pool)]
 		give(plr,pick.id,1)
-		plr:SetAttribute("S_BreedUntil",0) bump(plr,"S_Bred")
-		Progression.Award(plr,({Common=30,Uncommon=60,Rare=120,Epic=240,Legendary=480})[r])
+		done(1)
 		return true,{id=pick.id,name=pick.name,rarity=pick.rarity,upgraded=up~=r}
 	-- ---- crafting / potions
 	elseif action=="craft" or action=="brew" then
@@ -279,7 +274,7 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 		if action=="craft" and (plr:GetAttribute(r.attr) or 0)>=r.max*r.step then return false,"Already maxed" end
 		local ok,err=canPay(plr,r) if not ok then return false,err end
 		pay(plr,r)
-		if action=="craft" then bump(plr,r.attr,r.step) else plr:SetAttribute(r.attr,math.max(now(),plr:GetAttribute(r.attr) or 0)+r.mins*60) end
+		if action=="craft" then bump(plr,r.attr,r.step) elseif r.item then bump(plr,r.attr) else plr:SetAttribute(r.attr,math.max(now(),plr:GetAttribute(r.attr) or 0)+r.mins*60) end
 		applyEffects(plr)
 		return true,r.name
 	elseif action=="recipes" then
@@ -287,7 +282,7 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 			local c={} for id,n in pairs(r.cost) do table.insert(c,{id=id,name=Cat.ById[id].name,n=n,have=count(plr,id)}) end
 			table.insert(out,{id=r.id,name=r.name,desc=r.desc,pearls=priceOf(plr,r),cost=c,
 				level=craft and math.floor((plr:GetAttribute(r.attr) or 0)/r.step) or nil,max=r.max,
-				left=not craft and math.max(0,(plr:GetAttribute(r.attr) or 0)-now()) or nil}) end return out end
+				left=not craft and not r.item and math.max(0,(plr:GetAttribute(r.attr) or 0)-now()) or nil,own=r.item and (plr:GetAttribute(r.attr) or 0) or nil}) end return out end
 		return true,{craft=pack(CRAFT,true),brew=pack(POTIONS,false)}
 	-- ---- spin
 	elseif action=="spin" then
@@ -366,9 +361,9 @@ end)
 -- ================= Leaderboard wall =================
 local BOARDS={
 	["Top Collectors"]={sub="Pearls",stat=function(p) return p.leaderstats.Pearls.Value end},
-	["Book Masters"]={sub="Corals charted",stat=function(p) return p:GetAttribute("BookCount") or 0 end},
+	["Book Masters"]={sub="Corals charted",stat=function(p) return (p:GetAttribute("BookCount") or 0)+(p:GetAttribute("BookHybrids") or 0) end},
 	["Deepest Divers"]={sub="Metres reached",stat=function(p) return p:GetAttribute("S_Deepest") or 0 end},
-	["Arena Champions"]={sub="Battles won",stat=function(p) return (p:GetAttribute("S_RushWins") or 0)+(p:GetAttribute("S_ArenaWins") or 0) end},
+	["Arena Champions"]={sub="Battles won",stat=require(RS:WaitForChild("GoalConfig")).wins},
 	["Rarest Finds"]={sub="Rarity score of your Book",stat=function(p) local s=0 for _,b in ipairs(p.Book:GetChildren()) do local sp=Cat.ById[b.Name] if sp then s+=(Cat.Rarities[sp.rarity] and Cat.Rarities[sp.rarity].order or 0)^2 end end return s end},
 }
 local ods={} for name in pairs(BOARDS) do local ok,s=pcall(function() return DSS:GetOrderedDataStore("Board_"..name:gsub(" ","")) end) if ok then ods[name]=s end end

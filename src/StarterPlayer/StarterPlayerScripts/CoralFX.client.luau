@@ -116,7 +116,7 @@ R.MineFX.OnClientEvent:Connect(function(m,kind,who)
 		if r and os.clock()-(rareT or 0)>6 then rareT=os.clock()
 			local s=SFX:FindFirstChild("Pickup") if s then local c=s:Clone() c.PlaybackSpeed=ord>=5 and 0.6 or 0.8 c.Volume=0.5 c.Parent=workspace.CurrentCamera c:Play() game.Debris:AddItem(c,3) end
 			local t=RS:FindFirstChild("LocalToast")
-			if t then t:Fire(ord>=5 and "Something legendary" or "Something rare","A "..string.lower(sp.rarity).." coral is glowing nearby...",r.color) end
+			if t then t:Fire(ord>=5 and "Something legendary" or "Something rare",(sp.rarity=="Epic" and "An " or "A ")..string.lower(sp.rarity).." coral is glowing nearby...",r.color) end
 		end
 		glints(pos,r and r.glow or Color3.new(1,1,1),14,4,0.4)
 		return
@@ -135,7 +135,7 @@ R.MineFX.OnClientEvent:Connect(function(m,kind,who)
 		if os.clock()-lockedT>2.5 and sp then lockedT=os.clock()
 			local SC=require(RS:WaitForChild("ShopConfig")) local need
 			for _,p in ipairs(SC.Picks) do if p.power>=sp.minPower and not p.robux and (not need or p.power<need.power) then need=p end end
-			local t=RS:FindFirstChild("LocalToast") if t then t:Fire("Too tough",sp.name.." needs a "..(need and need.name or "stronger pick")..".",Color3.fromRGB(255,118,88)) end
+			local t=RS:FindFirstChild("LocalToast") if t then t:Fire("Too tough",sp.name.." needs "..(need and "the "..need.name or "a stronger pick")..".",Color3.fromRGB(255,118,88)) end
 		end
 		return
 	end

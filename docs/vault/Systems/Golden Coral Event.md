@@ -2,10 +2,10 @@
 tags: [system, event]
 ---
 # Golden Coral Event
-Back to [[00 The Deep - Home]] · Arena: [[Coral Arena]] · Server: `ServerScriptService.GoldenCoralEvent` · Client: `EventUI`
+Back to [[00 The Deep - Home]] · Arena: [[Coral Arena]] · Also there: [[Battle]] · [[Ranked]] · Server: `ServerScriptService.GoldenCoralEvent` (the coral) and `ArenaKit` (the fight) · Client: `EventUI`
 
 ## Flow
-1. **Every 15 minutes** a golden coral appears at a random spot on the reef floor, so the depth is random too (at least 14 m deep, always in open water).
+1. **Once in about 20 minutes** (since 25 Dec, see the timetable in [[Battle]]) a golden coral appears at a random spot on the reef floor, so the depth is random too (at least 14 m deep, always in open water).
 2. Everyone gets a gold banner with a **15-second countdown** (ticks, last 5 s turn red), a marker with the distance, and the depth.
 3. A clear **ring** shows the zone: a golden force-field sphere, radius **10 studs** (about 4 players), with glowing rings on the floor and around the middle, plus a light beam up to the surface.
 4. When the timer hits 0:
@@ -47,4 +47,4 @@ Pearls are paid as **minutes of your own income**, set by the pick you have equi
 
 XP is unchanged. The result message also sends each player their own pearl amount (`you`).
 
-**Scheduling:** the event won't start within ~9 min before a Night Tide, during one, or within 5 min after one. Night Tide also waits 5 min around the event.
+**Scheduling (25 Dec):** `ServerScriptService.EventCalendar` starts the Golden Coral, the Battle and the Night Tide, always at least 5 minutes between the first two. Everybody is told 45 seconds before the golden coral rises.

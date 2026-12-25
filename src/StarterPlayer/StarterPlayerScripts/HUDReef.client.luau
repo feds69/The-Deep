@@ -9,6 +9,8 @@ local T = require(RS:WaitForChild("UITheme"))
 local L = require(RS:WaitForChild("LevelConfig"))
 local S = require(RS:WaitForChild("ShopConfig"))
 local G = require(RS:WaitForChild("GoalConfig"))
+local RC = require(RS:WaitForChild("RankConfig"))
+RS:WaitForChild("RankBadges")
 RS:WaitForChild("GearModels") RS:WaitForChild("CoralTemplates")
 local plr = Players.LocalPlayer
 local new, tw, off = K.new, K.D.tw, UDim2.fromOffset
@@ -117,11 +119,13 @@ local function paintGoal()
 		end
 		setGoal(have / it.price, have >= it.price and "Ready to buy" or K.fmt(have) .. " / " .. K.fmt(it.price), have >= it.price and K.GREEN or K.GOLD, 0.4)
 	else
-		local n = plr:GetAttribute("BookCount") or 0
-		setGoal(n / 20, n >= 20 and "Complete" or n .. " / 20", n >= 20 and K.GREEN or K.GOLD, 0.4)
+		local two = plr:GetAttribute("Page1Done") == true
+		local n, all = plr:GetAttribute(two and "BookHybrids" or "BookCount") or 0, two and 30 or 20
+		goalName.Text = two and "Hybrids" or "Coral Book"
+		setGoal(n / all, n >= all and "Complete" or n .. " / " .. all, n >= all and K.GREEN or K.GOLD, 0.4)
 	end
 end
-on({"TutorialStep", "InArena", "BookCount", "EventPanel"}, paintGoal)
+on({"TutorialStep", "InArena", "BookCount", "BookHybrids", "EventPanel"}, paintGoal)
 task.spawn(function()
 	plr:WaitForChild("leaderstats"):WaitForChild("Pearls").Changed:Connect(paintGoal)
 	local o = plr:WaitForChild("Owned")
@@ -162,9 +166,10 @@ local book = item("Book", "sea", "K", function(h, p) K.coral(h, "reef_legendary"
 local goals = item("Goals", "green", "J", function(h, p) K.img(h, T.Images.op_chest, p) end, function() openWin("Goals") end)
 item("Settings", "slate", nil, function(h, p) K.img(h, T.Images.settings, p) end, function() openWin("Settings") end)
 local bookTag = K.tag(book, "0/20", K.GOLD, {AnchorPoint = MID, Position = UDim2.new(1, 0, 0, 10), ZIndex = 6, BackgroundTransparency = 0.05}):FindFirstChildOfClass("TextLabel")
-on({"BookCount"}, function() bookTag.Text = (plr:GetAttribute("BookCount") or 0) .. "/20" end)
+on({"BookCount", "BookHybrids", "Page1Done"}, function() bookTag.Text = plr:GetAttribute("Page1Done") and (plr:GetAttribute("BookHybrids") or 0) .. "/30" or (plr:GetAttribute("BookCount") or 0) .. "/20" end)
 local badge = K.box(goals, K.HEAD.coral[1], 99, {Name = "Badge", AnchorPoint = MID, Position = UDim2.new(1, -4, 0, 8), Size = off(30, 30), ZIndex = 6, Visible = false})
 K.edge(badge, K.WHITE, 2, 0.1)
+goals.ZIndex = 2 -- on phones the buttons stand close together, and the next one must not cover the number
 local badgeText = K.text(badge, "", 16, nil, {Size = UDim2.fromScale(1, 1), TextXAlignment = K.MID, ZIndex = 7}, K.H)
 task.spawn(function() -- how many rewards are waiting
 	while true do
@@ -195,6 +200,20 @@ on({"Level", "XP", "XPNeed"}, function()
 	lvText.Text = tostring(l)
 	lvTitle.Text = L.titleFor(l).name
 	setXP(max and 1 or x / need, max and "Max level" or K.fmt(x) .. " / " .. K.fmt(need), nil, 0.35)
+end)
+local rank = K.plate(root, {Name = "Rank", Size = off(118, 66), Visible = false}, K.HEAD.violet[1])
+local rankArt = new("Frame", rank, {BackgroundTransparency = 1, Position = off(4, 5), Size = off(56, 56)})
+local rankText = K.text(rank, "0", 20, nil, {Position = off(60, 12), Size = off(52, 24), TextXAlignment = K.MID}, K.H)
+K.text(rank, "Ranked", 12, K.SOFT, {Position = off(60, 35), Size = off(52, 18), TextXAlignment = K.MID})
+new("TextButton", rank, {Name = "Open", BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 8}).Activated:Connect(function() K.toggle("Ranked") end)
+local rankShown = nil
+on({"Level", "S_Trophies", "InArena"}, function()
+	rank.Visible = (plr:GetAttribute("Level") or 1) >= RC.Level and plr:GetAttribute("InArena") ~= true
+	if not rank.Visible then return end
+	local t = plr:GetAttribute("S_Trophies") or 0
+	local _, r = RC.rank(t)
+	rankText.Text = tostring(t)
+	if r.id ~= rankShown then rankShown = r.id rankArt:ClearAllChildren() K.badge(rankArt, r.id, {Size = UDim2.fromScale(1, 1)}) end
 end)
 local xpSum, xpToken = 0, 0
 RS:WaitForChild("Remotes"):WaitForChild("XPGain").OnClientEvent:Connect(function(n) -- quick hits are added up into one number
@@ -271,6 +290,7 @@ local function place()
 		local x, y = left / k + 8, math.max(2, (bar / k - 58) / 2)
 		pearls.Position, bag.Position = off(x, y), off(x + 184, y)
 		level.AnchorPoint, level.Position, level.Size = Vector2.zero, off(x + 406, y - 4), off(270, 66)
+		rank.AnchorPoint, rank.Position = Vector2.zero, off(x + 684, y - 4)
 		local row = math.max(bar / k, y + 58) + 8
 		menu.Position = off(16, row)
 		for i, b in buttons do b.Position = off((i - 1) * 98, 0) end
@@ -281,11 +301,11 @@ local function place()
 	else
 		local y = math.max(62, (bar + 4) / k)
 		pearls.Position, bag.Position, goal.Position, goal.Size = off(24, y), off(210, y), off(24, y + 66), off(400, 50)
-		menu.Position = UDim2.new(0, 24, 0.5, touch and -260 or -196)
+		menu.Position = touch and off(24, math.max(y + 128, K.view().Y / k / 2 - 260)) or UDim2.new(0, 24, 0.5, -196)
 		for i, b in buttons do b.Position = off(0, (i - 1) * 98) end
 		bookTag.Parent.AnchorPoint, bookTag.Parent.Position = MID, UDim2.new(1, 0, 0, 10)
-		if touch then level.AnchorPoint, level.Position = Vector2.zero, off(434, y - 4) -- the jump button lives bottom right
-		else level.AnchorPoint, level.Position = Vector2.one, UDim2.new(1, -24, 1, -24) end
+		if touch then level.AnchorPoint, level.Position, rank.AnchorPoint, rank.Position = Vector2.zero, off(434, y - 4), Vector2.zero, off(712, y - 4) -- the jump button lives bottom right
+		else level.AnchorPoint, level.Position, rank.AnchorPoint, rank.Position = Vector2.one, UDim2.new(1, -24, 1, -24), Vector2.one, UDim2.new(1, -302, 1, -24) end
 		depth.Size, depth.Position = off(226, 392), UDim2.new(1, -24, 0, y)
 		depthText.TextSize, zoneText.Visible, zoneList.Visible = 44, false, true
 		makeZones()
@@ -325,7 +345,7 @@ RunService.Heartbeat:Connect(function(dt)
 	for _, f in dark do f.BackgroundTransparency += (1 - warn * 0.95 - f.BackgroundTransparency) * step end
 	local h = math.clamp(hu.Health / hu.MaxHealth, 0, 1)
 	hpNow += (h - hpNow) * step
-	hp.Visible = arena or h < 0.99
+	hp.Visible = arena and plr:GetAttribute("ArenaGame") ~= "rush" or h < 0.99
 	if hp.Visible then setHp(hpNow, math.ceil(hu.Health) .. " health") end
 	air.Position = UDim2.new(0.5, 0, 1, -134)
 	hp.Position = UDim2.new(0.5, 0, 1, air.Visible and -190 or arena and -148 or -134)

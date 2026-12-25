@@ -91,3 +91,5 @@ Finn shirt 107412378739064 · Finn pants 136247849929888 · Leilani shirt 114990
 | Reef wall life: fan, lettuce coral, sponges (Blender) | 124588063266773 |
 | Shelf coral, final (Blender, version 2 of the asset) | 73841992389500 |
 | Shelf coral, two older tries (not used) | 140595982589542, 78229948728951 |
+| Coral pets (crab, turtle, slug, octopus) and the giant clam of the pot (Blender) | 129020701718005 |
+| Five rank badges (Blender) | 107434661834846 |

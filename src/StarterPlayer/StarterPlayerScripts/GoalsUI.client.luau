@@ -103,12 +103,12 @@ Goals = K.win("Goals", "GoalsUI", "Goals", "green", 960, 600, function(W)
 
 	-- what's coming up in the sea
 	local events = {}
-	for i, e in {{K.isPhone() and "Golden" or "Golden coral", "GoldenNextAt", "GoldenActive", K.GOLD}, {"Night Tide", "NightNextAt", "NightTide", K.RAR.Rare[1]}, {K.isPhone() and "Wheel" or "Daily wheel", nil, nil, K.RAR.Epic[1]}} do
-		local q = K.well(p, {Position = off(336 + (i - 1) * 204, 98), Size = off(196, 46)})
-		K.box(q, e[4], 99, {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = off(10, 10)})
-		K.text(q, e[1], 15, nil, {Position = off(30, 0), Size = UDim2.new(0, 104, 1, 0)}, K.H)
-		events[i] = {t = K.text(q, "", 15, e[4], {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0), Size = UDim2.new(0, 62, 1, 0), TextXAlignment = K.RIGHT}, K.H), at = e[2], on = e[3]}
-		if i == 3 then -- press it and a marker leads you there
+	for i, e in {{"Golden coral", "GoldenNextAt", "GoldenActive", K.GOLD}, {"Battle", "BattleNextAt", "BattleActive", K.RAR.Mythic[1]}, {"Night Tide", "NightNextAt", "NightTide", K.RAR.Rare[1]}, {"Daily wheel", nil, nil, K.RAR.Epic[1]}} do
+		local q = K.well(p, {Position = off(336 + (i - 1) * 153, 94), Size = off(146, 54)})
+		K.box(q, e[4], 99, {Position = off(12, 13), Size = off(9, 9)})
+		K.text(q, e[1], 14, nil, {Position = off(28, 7), Size = UDim2.new(1, -32, 0, 21)}, K.H)
+		events[i] = {t = K.text(q, "", 15, e[4], {Position = off(28, 27), Size = UDim2.new(1, -32, 0, 21)}, K.H), at = e[2], on = e[3]}
+		if i == 4 then -- press it and a marker leads you there
 			new("TextButton", q, {Name = "GoToWheel", BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 5}).Activated:Connect(function() W.close() K.guide(workspace.Island.Districts.SpinWheel, "Daily wheel") end)
 		end
 	end
@@ -122,7 +122,7 @@ Goals = K.win("Goals", "GoalsUI", "Goals", "green", 960, 600, function(W)
 	end
 
 	-- lifetime goals
-	local list = K.scroll(p, {Name = "List", Position = off(336, 154), Size = off(612, 430)})
+	local list = K.scroll(p, {Name = "List", Position = off(336, 158), Size = off(612, 426)})
 	new("UIListLayout", list, {Padding = UDim.new(0, 9), SortOrder = Enum.SortOrder.LayoutOrder})
 	new("UIPadding", list, {PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 12), PaddingBottom = UDim.new(0, 4)})
 	local function row(g)

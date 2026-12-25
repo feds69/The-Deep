@@ -12,7 +12,7 @@ local RARITY = {"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"}
 
 local TOOLS = {
 	{"Pearls and gear", {{"An hour of pearls", "pearls"}, {"Refill air and health", "air"}, {"Air Lift now", "airlift"}, {"All corals", "materials"}, {"All upgrades", "craftall"}, {"All potions", "brewall"}, {"Reset upgrades", "resetcraft"}}},
-	{"Events", {{"Golden Coral", "golden"}, {"Golden Coral, alone", "golden_solo"}, {"Night Tide", "nighttide"}, {"Coral Rush", "rush"}}},
+	{"Events", {{"Golden Coral", "golden"}, {"Golden Coral, alone", "golden_solo"}, {"Battle", "battle"}, {"100 trophies", "trophies"}, {"Night Tide", "nighttide"}, {"Coral Rush", "rush"}}},
 	{"Progress", {{"Finish page 1", "page1"}, {"Restart tutorial", "tutorial"}, {"Ready the wheel", "spinreset"}, {"Finish 15 minutes", "dayready"}, {"Finish breeding", "breedready"}, {"Unlock the ferry", "ferryunlock"}}},
 	{"Go to", {{"The Lagoon", "reef2"}, {"Sunken Ruins", "ruins"}, {"Island", "island"}}},
 }
@@ -52,7 +52,7 @@ K.win("Admin", "AdminUI", "Admin", "slate", 960, 600, function(W)
 end)
 
 local open = RS:FindFirstChild("OpenWindow") or K.new("BindableEvent", RS, {Name = "OpenWindow"})
-open.Event:Connect(function(name)
+open.Event:Connect(function(name, page) -- page: which tab to show, e.g. "Inventory", "Pets"
 	if name == "Admin" and not plr:GetAttribute("IsAdmin") then return end
-	K.toggle(name)
+	if page then K.open(name, page) else K.toggle(name) end
 end)

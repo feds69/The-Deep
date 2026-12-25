@@ -32,16 +32,16 @@ Claude makes the "ask first" calls itself and posts a one-line plan before each 
    - Built with `ServerStorage.IslandKit` (hut, stall, barrel, crates, signpost, board, fence, path, wreck, tank, flatten).
    - Later features hook onto the `Feature` attributes.
    - Still to do: fill the Pod Sanctuary with pets (Part 8).
-3. ☐ Balance pass (step 8)
-4. ☐ Event scheduler + battle lobby + pot (step 9)
-5. ☐ Battle modes: Harpoon FFA, Coral Rush (solo mining race), Reef Defence (2 teams) + pot payout (step 10)
-6. ☐ Ranked: unlocks at Lv 10; Driftwood → Reef → Pearl → Abyss → Leviathan; reward road (step 11)
-7. ☐ Breeding + Book pages II–V (80 species) (step 12)
-8. ☐ Crafting, potions (air/speed/luck/XP) + coral pets (step 13)
-9. ☐ Boat + Reef 2 + ??? map + trading plaza placeholder (step 14)
-10. ☐ Daily spin + 15-min streak (step 15)
-11. ☐ Friend boost +10/12/14% (step 16)
-12. ☐ Five leaderboards (step 17)
+3. ◐ Balance pass (step 8): prices and rewards checked with numbers on 25 Dec, a timed run with real players is left
+4. ✅ Event scheduler + battle lobby + pot (step 9), 25 Dec
+5. ✅ Battle modes: Harpoon FFA, Coral Rush (solo mining race), Reef Defence (2 teams) + pot payout (step 10), 25 Dec
+6. ✅ Ranked: unlocks at Lv 10; Driftwood → Reef → Pearl → Abyss → Leviathan; reward road (step 11), 25 Dec
+7. ◐ Breeding + Book pages II–V (80 species) (step 12): page II with 30 hybrids done 25 Dec, pages III–V come with new reefs
+8. ✅ Crafting, potions + coral pets (step 13), 25 Dec
+9. ✅ Boat + Reef 2 + ??? map (step 14), 25 Dec
+10. ✅ Daily spin + 15-min streak (step 15), 25 Dec
+11. ✅ Friend boost +10/12/14% (step 16), 25 Dec
+12. ✅ Five leaderboards (step 17), 25 Dec
 13. ☐ Skins/pets/passes/packs in the Store. Fedor creates the real Robux products and pastes the IDs (step 18)
 14. ☐ Full balance + multiplayer checklist (step 19)
 
@@ -371,3 +371,46 @@ How to look at the running game: `ServerStorage.Dev_Stage`. Move it to ServerScr
 Old versions, all in `ServerStorage`: `OldProps_25Dec` (props, old cay, bunting, wall discs, lagoon floor), `OldGearLooks_25Dec`, `PreSprint_25Dec` (every script from before the sprint).
 
 Blender files and pictures: `~/Pictures/TheDeepIcons/props25dec/` (`kit.py`, `props.py`, `cove.py`, `fish.py`, `wall.py`).
+
+## 25 Dec - Full game overhaul sprint, part 4: the open roadmap steps (LIVE in the place, saved as version 432, NOT published)
+Build Plan steps 9 to 14 are done. Scripts from before this part: `ServerStorage.PreBattle_25Dec`.
+
+New
+- **[[Battle]]:** an invite with Join and No, a giant clam as the pot, three short games (Coral Rush, Harpoon Hunt, Reef Defence), the pot shared by place. Alone you play for medals.
+- **[[Ranked]]:** queue from anywhere, knock-out matches for 2 to 6 divers, five ranks with their own badges, a reward road with 13 steps.
+- **[[Coral Pets]]:** Life Potion at the Cauldron, 20 pets on four new creatures (crab, turtle, slug, octopus). They follow on land and under water.
+- **[[Breeding & Hybrids]]:** two different corals always give their hybrid, 30 of them on page II of the [[Coral Book]]. A Random partner costs half, and 4 in 10 come to nothing.
+- **Sea chart** at the ferry with three ??? reefs ([[Reef & Ocean]]).
+- One calendar starts the Golden Coral, the Battle and the Night Tide. The Goals window shows all four timers.
+- Admin > Tools: Battle, 100 trophies.
+
+Decisions Claude made (easy to change)
+- The **game** fills the pot. Players never stake their own coral.
+- Trophies: +30 and -12 with two divers, and you never drop out of a rank. A match that is over in under 45 seconds pays less.
+- Pets give small bonuses (+4% to +20% pearls and so on), 1 pet from the start, 2 from level 15, 3 from level 30.
+- Hybrids are worth 3 times a coral of their rarity. The full page pays 30 minutes of income.
+- The hybrids are **stand-ins** put together from the first reef's corals (`ServerStorage.HybridMaker`), because corals are designed one at a time with Fedor.
+
+Fixed on the way
+- Four palms in the arena stood between the camera and the diver at the start of a round. Moved.
+- On tablets the menu buttons covered the goal bar, and the event cards covered the level. Both have their own place now, whatever the screen size.
+- On phones the red number on Goals was half under the next button.
+- Pictures of tall corals were cut off at the bottom of their card.
+- The words over the Coral Rush pad showed through the score card.
+- "a Epic", "a Uncommon", "a Abyss Pick" in five messages. A loading tip that said "every 15 minutes".
+
+Tested with real clicks and keys, and looked at in pictures
+- One player: a whole battle alone, waking a pet, breeding before and after page 1, a random partner that came to nothing (the ones that worked were checked by direct calls), Add to Book, a full page II with its reward.
+- The new windows at computer and phone size, the HUD and the battle card at tablet size too. Phone and tablet are simulated.
+- Two players (`Dev_TwoPlayers`): trade, Golden Coral, a draw, Coral Rush, a battle with knock-outs, falling, Reset and a diver who leaves in the middle, a ranked match, the reward road. No script errors.
+- Prices and rewards in minutes of income, for all five picks ([[Economy & Shop]]).
+
+Not tested: saving on a live server, sounds, a controller, a real phone or tablet, more than two divers, a timed run of the whole of page 1.
+
+Next
+1. Fedor publishes and plays it with his friend: saving, sounds, a real phone.
+2. The Robux ids for the Store (step 18). The Pearl Pouch and Pearl Chest (1,000 and 10,000 pearls) are far too small for today's prices.
+3. Page-1 corals, one at a time (step 20). Pets, hybrids, menus and the pot pick up a new coral model by themselves (hybrids after running `HybridMaker` once).
+4. Reef 3: its own corals, page III, and its name on the sea chart.
+
+Blender files: `~/Pictures/TheDeepIcons/pets25dec/` (`pets.py`, `badges.py`).

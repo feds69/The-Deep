@@ -71,7 +71,10 @@ local TIPS = {
 	"Every goggle upgrade lets you dive one zone deeper.",
 	"The shark hunts below 100 metres. It can't follow you into a cave.",
 	"A friend in the same server gives you 10% more pearls.",
-	"A golden coral rises every 15 minutes. Be inside its ring at zero.",
+	"When a golden coral rises, be inside its ring at zero.",
+	"Battles come about every 20 minutes. You can join alone, too.",
+	"Ranked battles open at level 10.",
+	"A Life Potion turns one of your corals into a pet.",
 	"Two corals of the same rarity can grow a rarer one.",
 	"Play 15 minutes a day to build a streak.",
 }

@@ -23,6 +23,8 @@ function K.isPhone() return K.view().Y<500 end
 function K.isTouch() local U=game:GetService("UserInputService") return test("TestTouch")==true or U.TouchEnabled and not U.MouseEnabled end
 -- where the HUD may start: x after Roblox's own buttons, height of their bar (pixels)
 function K.topbar() local t=test("TestBar") if t then return t.X,t.Y end local G=game:GetService("GuiService") local ok,r=pcall(function() return G.TopbarInset end) if ok and r and r.Height>0 then return r.Min.X,r.Height end return 180,G:GetGuiInset().Y end
+-- tablets: the first free height below the level, in the units of a layer
+function K.below() local _,bar=K.topbar() local v=K.view() return math.max(62,(bar+4)/math.clamp(math.min(v.X/1500,v.Y/790),0.6,1.25))+72 end
 function K.onView(f) workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(f) RS:GetAttributeChangedSignal("TestView"):Connect(f) f() end
 -- a full-screen layer. Everything on the HUD sits in one of these, so all of it is the same size on every screen
 function K.layer(gui)
@@ -59,6 +61,9 @@ function K.item(p,src,yaw,props,tilt,zoom,soft)
 			x0=math.min(x0,c.X-ex) x1=math.max(x1,c.X+ex) y0=math.min(y0,c.Y-ey) y1=math.max(y1,c.Y+ey) z1=math.max(z1,c.Z+ez) end end
 		local ctr=Vector3.new((x0+x1)/2,(y0+y1)/2,0) local r=math.max(x1-x0,y1-y0)/2 local d=(r/math.tan(math.rad(12)))/(zoom or 1)+z1*0.6
 		local cam=new("Camera",v,{FieldOfView=24}) cam.CFrame=CFrame.lookAt(ctr+Vector3.new(0,0.2,1).Unit*d,ctr) v.CurrentCamera=cam
+		-- parts near the camera look bigger: step back when one of them would be cut off at the top or bottom
+		local U,most=cam.CFrame.UpVector,0 for _,x in m:GetDescendants() do if x:IsA("BasePart") and x.Transparency<1 then local q,c,s=cam.CFrame:PointToObjectSpace(x.Position),x.CFrame,x.Size/2 most=math.max(most,(math.abs(q.Y)+Vector3.new(c.RightVector:Dot(U)*s.X,c.UpVector:Dot(U)*s.Y,c.LookVector:Dot(U)*s.Z).Magnitude+r*0.075/(zoom or 1))/-q.Z) end end
+		most/=math.tan(math.rad(12)) if most>0.99 then cam.CFrame=CFrame.lookAt(ctr+Vector3.new(0,0.2,1).Unit*d*most/0.97,ctr) end
 		local depth=0 for _,d in m:GetDescendants() do if d:IsA("BasePart") then depth=math.max(depth,(d.Position-ctr).Magnitude+d.Size.Magnitude/2) end end
 		local eye=cam.CFrame.Position local dist=(ctr-eye).Magnitude local k=1+depth*2.2/dist local w=r*0.075/(zoom or 1)
 		local hull=new("Folder",v,{Name="Outline"}) for _,d in m:GetDescendants() do if d:IsA("BasePart") and d.Transparency<1 then local h=d:Clone() for _,x in h:GetChildren() do if not x:IsA("SpecialMesh") then x:Destroy() end end
@@ -68,6 +73,15 @@ function K.item(p,src,yaw,props,tilt,zoom,soft)
 end
 function K.coral(p,id,props,zoom) local T=RS.CoralTemplates return K.item(p,T:FindFirstChild(id) or T:FindFirstChild(id.."_1"),25,props,0,zoom,true) end
 function K.gear(p,id,props,zoom,tilt) local g=D.GEAR[id] return K.item(p,g and RS.GearModels:FindFirstChild(g[1]),g and -g[2] or 0,props,tilt or 0,zoom) end
+-- a coral pet: the creature with its coral on its back
+function K.pet(p,id,props,zoom) return K.item(p,require(RS:WaitForChild("PetKit")).build(id),208,props,0,zoom or 0.94) end
+-- a rank's badge (RankConfig)
+function K.badge(p,rank,props,zoom) return K.item(p,RS:WaitForChild("RankBadges"):FindFirstChild(rank),180,props,0,zoom or 0.94) end
+-- a round picture of a player
+function K.head(p,uid,props)
+	local f=K.box(p,K.WHITE,99,props) K.grad(f,C3(58,74,128),C3(24,30,60)) K.edge(f,K.WHITE,1.5,0.4)
+	local i=new("ImageLabel",f,{BackgroundTransparency=1,Image="rbxthumb://type=AvatarHeadShot&id="..uid.."&w=100&h=100",Size=UDim2.fromScale(1,1),ZIndex=f.ZIndex+1}) K.corner(i,99) return f
+end
 -- reef scenes. far haze, sky top, sky bottom, rock, light
 K.SEA={{C3(120,214,222),C3(98,208,222),C3(18,110,146),C3(120,128,116),C3(255,246,214)},{C3(60,140,186),C3(48,132,186),C3(12,48,98),C3(74,92,112),C3(196,232,255)},
 	{C3(32,72,140),C3(30,72,150),C3(7,16,52),C3(42,54,92),C3(150,190,255)},{C3(78,48,150),C3(74,44,156),C3(16,9,46),C3(54,40,96),C3(206,160,255)},{C3(58,34,62),C3(56,30,60),C3(9,6,18),C3(48,38,54),C3(255,186,120)}}

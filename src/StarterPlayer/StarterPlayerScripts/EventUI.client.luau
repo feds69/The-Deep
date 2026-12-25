@@ -1,4 +1,4 @@
--- EventUI: Golden Coral countdown, Coral Arena HUD, arena combat input and harpoon FX
+-- EventUI: Golden Coral countdown, Coral Arena HUD (Golden Coral, Battle and Ranked), arena combat input and harpoon FX
 local Players=game:GetService("Players")
 local RS=game.ReplicatedStorage
 local TS=game:GetService("TweenService")
@@ -49,6 +49,8 @@ local edgeSt=Instance.new("UIStroke",edge) edgeSt.Thickness=26 edgeSt.Color=GOLD
 local edgeGrad=Instance.new("UIGradient",edgeSt) edgeGrad.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.2),NumberSequenceKeypoint.new(0.5,0.6),NumberSequenceKeypoint.new(1,0.2)})
 local flash=Instance.new("Frame",gui) flash.Size=UDim2.fromScale(1,1) flash.BackgroundColor3=Color3.fromRGB(255,236,180) flash.BackgroundTransparency=1 flash.BorderSizePixel=0 flash.ZIndex=60
 
+local dark=Instance.new("Frame",gui) dark.Name="Dark" dark.Size=UDim2.fromScale(1,1) dark.BackgroundColor3=K.INK dark.BackgroundTransparency=1 dark.BorderSizePixel=0 dark.ZIndex=48 -- while you are knocked out
+
 -- center shout (FIGHT!, bonuses, eliminated)
 local shout=label(root,"",64,T.Cream,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.36),Size=UDim2.fromOffset(700,80),ZIndex=50,TextTransparency=1})
 local shoutSc=Instance.new("UIScale",shout)
@@ -72,7 +74,7 @@ local gBarBg=Instance.new("Frame",gp) gBarBg.BackgroundColor3=T.Ink gBarBg.Borde
 local gBar=Instance.new("Frame",gBarBg) gBar.BackgroundColor3=GOLD gBar.BorderSizePixel=0 gBar.Size=UDim2.fromScale(1,1) gBar.ZIndex=22 T.corner(gBar,3)
 local gSub=label(gp,"",15,T.Muted,{Size=UDim2.new(1,-20,0,20),Position=UDim2.new(0,10,1,-27),ZIndex=21,FontFace=K.F})
 local function showGold(on)
-	local _,bar=K.topbar() local x,y,k,v=0,K.isTouch() and 134 or 64,rootScale.Scale,K.view() -- tablets: under the level
+	local _,bar=K.topbar() local x,y,k,v=0,K.isTouch() and K.below() or 64,rootScale.Scale,K.view() -- tablets: under the level
 	if K.isPhone() then -- between the menu and the depth; on short phones under the menu
 		local left,right=306,v.X-156
 		if right-left>=gp.Size.X.Offset*k then x,y=((left+right)/2-v.X/2)/k,bar/k+8 else y=(bar+68)/k end
@@ -125,10 +127,33 @@ local function endGold(text,hold)
 end
 
 ------------------------------------------------------------------ ARENA HUD
-local ar={active=false,startAt=0,endsAt=0,hCd=2.5,pCd=1.5,maxShots=5,localReady=0,pickReadyAt=0,alive=0}
+local ar={active=false,mode="last",startAt=0,endsAt=0,hCd=2.5,pCd=1.5,maxShots=5,localReady=0,pickReadyAt=0,alive=0,me=0,best=0,downTo=0}
 local top,topSt=panel(root,UDim2.fromOffset(360,84),UDim2.new(0.5,0,0,16),Vector2.new(0.5,0),GOLD) top.Visible=false top.ZIndex=20
 local topLine=label(top,"",44,K.WHITE,{Size=UDim2.new(1,0,0,54),Position=UDim2.fromOffset(0,2),ZIndex=21})
 local topSub=label(top,"",16,GOLD,{Size=UDim2.new(1,0,0,22),Position=UDim2.fromOffset(0,53),ZIndex=21,FontFace=K.F})
+-- Reef Defence: your coral on the left, theirs on the right
+local TEAM={Color3.fromRGB(255,104,96),Color3.fromRGB(60,200,206)}
+local hpRow=Instance.new("Frame",top) hpRow.BackgroundTransparency=1 hpRow.Position=UDim2.fromOffset(14,80) hpRow.Size=UDim2.new(1,-28,0,32) hpRow.Visible=false
+local setMine,mineBar=K.meter(hpRow,TEAM[1],{Size=UDim2.new(0.5,-5,1,0),ZIndex=21},15)
+local setTheirs,theirBar=K.meter(hpRow,TEAM[2],{Position=UDim2.new(0.5,5,0,0),Size=UDim2.new(0.5,-5,1,0),ZIndex=21},15)
+local function myTeam() return player:GetAttribute("ArenaTeam") or 1 end
+local function paintHP(hp)
+	local mine,theirs=myTeam()==1 and hp.a or myTeam()==2 and hp.b,myTeam()==1 and hp.b or myTeam()==2 and hp.a
+	mineBar.Visible=mine~=nil theirBar.Position=mine and UDim2.new(0.5,5,0,0) or UDim2.new() theirBar.Size=mine and UDim2.new(0.5,-5,1,0) or UDim2.fromScale(1,1)
+	if mine then setMine(mine,"Your coral",TEAM[myTeam()],0.2) end
+	if theirs then setTheirs(theirs,mine and "Their coral" or "The coral",TEAM[3-myTeam()],0.2) end
+end
+-- what to do with which coral, over the corals themselves
+local signs={}
+local function coralSigns(on)
+	for _,b in signs do b:Destroy() end signs={}
+	if not on then return end
+	for t=1,2 do task.spawn(function()
+		local live=workspace:WaitForChild("ArenaLive",3) local m=live and live:WaitForChild("TeamCoral"..t,3) if not m or not ar.active then return end
+		local b=Instance.new("BillboardGui") b.Size=UDim2.fromOffset(200,44) b.StudsOffsetWorldSpace=Vector3.new(0,m:GetExtentsSize().Y/2+2.5,0) b.AlwaysOnTop=true b.LightInfluence=0 b.Adornee=m b.Parent=gui signs[t]=b
+		label(b,t==myTeam() and "Protect" or "Smash it",22,TEAM[t],{Size=UDim2.fromScale(1,1)})
+	end) end
+end
 
 local bar=Instance.new("Frame",root) bar.BackgroundTransparency=1 bar.AnchorPoint=Vector2.new(0.5,1) bar.Position=UDim2.new(0.5,0,1,-24) bar.Size=UDim2.fromOffset(240,110) bar.Visible=false
 local slots={}
@@ -217,7 +242,7 @@ local function findTool(isGun)
 	for _,cont in ipairs({c,bp}) do if cont then for _,t in ipairs(cont:GetChildren()) do if t:IsA("Tool") and ((t.Name=="HarpoonGun")==isGun) then return t end end end end
 end
 local function equipSlot(i)
-	if not ar.active then return end
+	if not ar.active or ar.mode=="rush" then return end
 	local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid") if not hum or hum.Health<=0 then return end
 	local t=findTool(i==1) if not t then return end
 	if t.Parent==player.Character then hum:UnequipTools() else hum:EquipTool(t) end
@@ -251,7 +276,7 @@ local function hookTool(tool)
 	if hooked[tool] or not tool:IsA("Tool") then return end hooked[tool]=true
 	tool.Activated:Connect(function()
 		if not ar.active or not player:GetAttribute("InArena") then return end
-		if now()<ar.startAt then return end
+		if now()<ar.startAt or now()<ar.downTo then return end
 		if tool.Name=="HarpoonGun" then
 			local ammo=player:GetAttribute("Harpoons") or 0
 			if ammo<=0 then sfx("rbxasset://sounds/clickfast.wav",0.6,0.5) hint.Text=K.isTouch() and "Out of harpoons. Tap your pickaxe" or "Out of harpoons. Press 2 for your pickaxe" hint.TextColor3=RED return end
@@ -278,7 +303,7 @@ if player.Character then hookChar(player.Character) end
 player.CharacterAdded:Connect(hookChar)
 
 local function stopArena()
-	ar.active=false top.Visible=false bar.Visible=false hint.Text=""
+	ar.active=false top.Visible=false bar.Visible=false hint.Text="" coralSigns(false)
 	mouse.Icon=""
 	for _,s in ipairs(slots) do s.cool.Visible=false end
 end
@@ -287,7 +312,11 @@ RunService.RenderStepped:Connect(function()
 	if not ar.active then return end
 	if not player:GetAttribute("InArena") and now()>ar.startAt+1 then stopArena() return end
 	local t=now()
-	topLine.Text=t<ar.startAt and "Get ready" or fmt(ar.endsAt-t) topSub.Text=ar.alive..(ar.alive==1 and " diver left" or " divers left")
+	topLine.Text=t<ar.startAt and "Get ready" or fmt(ar.endsAt-t)
+	if ar.mode=="last" then topSub.Text=ar.alive..(ar.alive==1 and " diver left" or " divers left")
+	elseif ar.mode=="teams" then topSub.Text=ar.solo and "Smash the coral" or "You are "..(myTeam()==1 and "red" or "blue")
+	else local what=ar.mode=="rush" and (ar.me==1 and " coral" or " corals") or ar.solo and " fish" or (ar.me==1 and " knock-out" or " knock-outs") topSub.Text=ar.solo and ar.me..what or "You: "..ar.me..what.."     Best: "..ar.best end
+	if ar.mode=="rush" then mouse.Icon="" return end
 	local e=equipped()
 	local gunEq=e and e.Name=="HarpoonGun" local pickEq=e and not gunEq
 	for i,s in ipairs(slots) do local on=(i==1 and gunEq) or (i==2 and pickEq)
@@ -300,7 +329,7 @@ RunService.RenderStepped:Connect(function()
 	local pLeft=ar.pickReadyAt-t
 	s2.cool.Visible=pLeft>0 s2.coolT.Text=string.format("%.1f",math.max(pLeft,0))
 	if gunEq then mouse.Icon=(hLeft>0 or ammo<=0) and "rbxasset://textures/GunWaitCursor.png" or "rbxasset://textures/GunCursor.png" else mouse.Icon="" end
-	if ammo>0 then hint.Text=gunEq and (K.isTouch() and "Tap" or "Click").." to fire. 2 hits knock a diver out" or (pickEq and "Knock someone out to win a harpoon" or K.isTouch() and "Tap the harpoon or the pickaxe" or "Press 1 for harpoon, 2 for pickaxe") hint.TextColor3=K.WHITE end
+	if ammo>0 then hint.Text=gunEq and (K.isTouch() and "Tap" or "Click")..(ar.mode=="teams" and (ar.solo and " to fire at the coral" or " to fire at their coral or at a diver") or ar.mode=="kos" and ar.solo and " to fire at the fish" or " to fire. 2 hits knock a diver out") or pickEq and ar.mode=="teams" and "Get close and swing at their coral" or (pickEq and "Knock someone out to win a harpoon" or K.isTouch() and "Tap the harpoon or the pickaxe" or "Press 1 for harpoon, 2 for pickaxe") hint.TextColor3=K.WHITE end
 end)
 
 ------------------------------------------------------------------ jumps between the reef, the arena and the island
@@ -317,6 +346,18 @@ local function goHome(after)
 	local t=os.clock() while not back and os.clock()-t<5 do task.wait(0.05) end c:Disconnect()
 	task.wait(1) K.D.tw(veil,0.5,{BackgroundTransparency=1})
 	task.wait(0.5) if my==veilId then veilGui.Enabled=false end
+end
+
+-- wherever you land in the arena, the camera looks over your shoulder to the middle of it
+local function faceArena()
+	task.spawn(function()
+		local A,t=workspace.Arena:GetAttribute("Center"),os.clock()
+		local h repeat h=myRoot() RunService.RenderStepped:Wait() until h and (h.Position-A).Magnitude<150 or os.clock()-t>2
+		if not h or cam.CameraType~=Enum.CameraType.Custom then return end
+		task.wait(0.05) h=myRoot() if not h then return end
+		local to=(A-h.Position)*Vector3.new(1,0,1) to=to.Magnitude>1 and to.Unit or h.CFrame.LookVector
+		for _=1,3 do cam.CFrame=CFrame.lookAt(h.Position-to*12+Vector3.new(0,5.5,0),h.Position+to*8+Vector3.new(0,1.5,0)) RunService.RenderStepped:Wait() end
+	end)
 end
 
 ------------------------------------------------------------------ messages
@@ -342,19 +383,23 @@ GE.OnClientEvent:Connect(function(m)
 	elseif m.t=="fade" then
 		endGold("Nobody reached it. It sank back down.",2.5)
 	elseif m.t=="arena" then
-		ar.active=true ar.startAt=m.startAt ar.endsAt=m.endsAt ar.alive=m.alive ar.hCd=m.hCd or 2.5 ar.pCd=m.pCd or 1.5 ar.localReady=0 ar.pickReadyAt=0
-		top.Visible=true bar.Visible=true lastAmmo=nil refreshAmmo()
+		ar.active=true ar.mode=m.mode or "last" ar.solo=m.solo ar.startAt=m.startAt ar.endsAt=m.endsAt ar.alive=m.alive ar.hCd=m.hCd or 2.5 ar.pCd=m.pCd or 1.5 ar.localReady=0 ar.pickReadyAt=0 ar.me=0 ar.best=0 ar.downTo=0
+		local begin=ar.startAt
+		top.Size=ar.mode=="teams" and UDim2.fromOffset(460,122) or UDim2.fromOffset(ar.mode=="last" and 360 or 420,84) hpRow.Visible=ar.mode=="teams"
+		if ar.mode=="teams" then paintHP(ar.solo and {b=1} or {a=1,b=1}) coralSigns(true) end
+		top.Visible=true bar.Visible=ar.mode~="rush" lastAmmo=nil refreshAmmo() faceArena()
+		player:SetAttribute("ArenaGame",ar.mode)
 		task.delay(1,clearFlash) -- the islands need a moment to draw after the jump
 		task.spawn(function()
 			task.wait(0.6)
 			for i=3,1,-1 do
 				local w=(ar.startAt-i)-now() if w>0 then task.wait(w) end
-				if not ar.active then return end
+				if not ar.active or ar.startAt~=begin then return end
 				doShout(tostring(i),T.Cream,84,0.7) sfx("rbxasset://sounds/clickfast.wav",0.7,0.7)
 			end
 			local w=ar.startAt-now() if w>0 then task.wait(w) end
-			if not ar.active then return end
-			doShout("Fight!",T.Coral,92,1) sfx("rbxasset://sounds/electronicpingshort.wav",0.8,0.6)
+			if not ar.active or ar.startAt~=begin then return end
+			doShout(ar.mode=="rush" and "Grab them!" or ar.mode=="teams" and "Smash it!" or ar.solo and ar.mode=="kos" and "Go!" or "Fight!",T.Coral,92,1) sfx("rbxasset://sounds/electronicpingshort.wav",0.8,0.6)
 			equipSlot(1)
 		end)
 	elseif m.t=="feed" then
@@ -365,7 +410,20 @@ GE.OnClientEvent:Connect(function(m)
 		elseif m.weapon=="pick" then addFeed(k.." smashed "..v.." <font color='#7FE3F0'>(+1 harpoon)</font>")
 		elseif m.weapon=="left" then addFeed(v.." left the arena")
 		else addFeed(k and (k.." knocked "..v.." into the abyss") or (v.." fell into the abyss")) end
-		if m.victim==player.DisplayName then doShout("Knocked out",RED,64,2) stopArena() task.spawn(goHome,Players.RespawnTime-0.6) end
+		if m.id==player.UserId and ar.mode=="last" then doShout("Knocked out",RED,64,2) stopArena() task.spawn(goHome,Players.RespawnTime-0.6) end
+	elseif m.t=="tally" then
+		ar.best=0 for id,n in m.n do if id==tostring(player.UserId) then ar.me=n end ar.best=math.max(ar.best,n) end
+		if m.hp and ar.mode=="teams" then paintHP(m.hp) end
+	elseif m.t=="down" then -- out for a moment, then back in at another spot
+		local begin=ar.startAt ar.downTo=now()+m.back
+		K.D.tw(dark,0.1,{BackgroundTransparency=0.1}) task.delay(0.5,function() if ar.downTo>now()+0.5 then K.D.tw(dark,0.5,{BackgroundTransparency=0.5}) end end)
+		doShout("Knocked out",RED,64,0.8)
+		for i=math.floor(m.back)-1,1,-1 do task.delay(m.back-i,function() if ar.active and ar.startAt==begin then doShout("Back in "..i,T.Cream,52,0.6) end end) end
+		task.delay(m.back,function() if now()<ar.downTo-0.1 then return end K.D.tw(dark,0.25,{BackgroundTransparency=1}) if ar.active and ar.startAt==begin and not equipped() then equipSlot(1) end end)
+		task.delay(0.3,faceArena)
+	elseif m.t=="over" then
+		stopArena() doShout(m.lost and "Coral smashed!" or "Time's up!",GOLD,72,0.7) sfx("rbxasset://sounds/electronicpingshort.wav",0.7,0.5)
+ ar.downTo=0 K.D.tw(dark,0.2,{BackgroundTransparency=1})
 	elseif m.t=="home" then
 		goHome(0)
 	elseif m.t=="hit" then

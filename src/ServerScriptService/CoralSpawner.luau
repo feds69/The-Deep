@@ -2,7 +2,7 @@
 -- (Dec 4) every coral is a Book species (no Plain coral). A mined coral grows back
 -- later at a DIFFERENT random spot. Some species need a special spot or time:
 --   cave  -> only on cave spots      shark -> only where the shark patrols
---   night -> only during the Night Tide (4 min every 15 min)
+--   night -> only during the Night Tide (4 min after every Battle, see EventCalendar)
 local Players=game:GetService("Players")
 local TS=game:GetService("TweenService")
 local RS=game.ReplicatedStorage
@@ -15,7 +15,7 @@ local reef=workspace:WaitForChild("Ocean"):WaitForChild("Reef")
 local S={}
 S.Caps={Shallows=70,Twilight=50,Trench=40,GlowCaves=36,Bottom=12,Reef2=60,PitCaves=14} -- PitCaves: 1-2 corals in each of the new pit caves (always stocked)
 local WEIGHT={Common=10,Uncommon=5,Rare=3,Epic=2,Legendary=1}
-local NIGHT_EVERY,NIGHT_LENGTH=15*60,4*60
+local NIGHT_LENGTH=4*60 -- when it starts is up to EventCalendar
 local rng=Random.new()
 
 local spots={} -- zone -> list of {cf,cave,shark,used}
@@ -157,23 +157,7 @@ local function doTide()
 			end
 		end
 end
-local function runNightTides()
-	while true do
-		workspace:SetAttribute("NightNextAt",workspace:GetServerTimeNow()+NIGHT_EVERY-NIGHT_LENGTH)
-		task.wait(NIGHT_EVERY-NIGHT_LENGTH)
-		-- keep 5 min clear of the Golden Coral event (it moves itself out of our way too)
-		local function clash()
-			local t=workspace:GetServerTimeNow()
-			if workspace:GetAttribute("GoldenActive") then return true end
-			local g=workspace:GetAttribute("GoldenNextAt") if g and g-t>0 and g-t<300 then return true end
-			local e=workspace:GetAttribute("GoldenEndedAt") if e and t-e<300 then return true end
-			return false
-		end
-		if clash() then workspace:SetAttribute("NightNextAt",nil) repeat task.wait(5) until not clash() end
-		doTide()
-	end
-end
--- admin/testing: start a Night Tide right now
+-- EventCalendar and the admin panel start one with this
 workspace:GetAttributeChangedSignal("ForceNightTide"):Connect(function()
 	if workspace:GetAttribute("ForceNightTide") then workspace:SetAttribute("ForceNightTide",nil) task.spawn(doTide) end
 end)
@@ -191,7 +175,6 @@ function S.Start()
 			S.Spawn(s.zone=="Any" and Cat.SpawnZones[math.random(1,4)] or s.zone,s.id,function(sp) return allowed(s,sp) end)
 		end
 	end
-	task.spawn(runNightTides)
 end
 
 -- testing: workspace:SetAttribute("CoralFastRespawn",true) makes mined coral regrow after 3 s

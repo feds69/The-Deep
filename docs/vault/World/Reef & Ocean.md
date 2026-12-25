@@ -31,7 +31,7 @@ A title card ("TWILIGHT WALLS", plus a one-line subtitle) shows when you swim in
   - Plum Feather and Glowvein Lattice only on **cave** spots.
   - Velvet Crown only in the **shark's patrol** (Trench, X −48…48, Z 180…290).
   - Ember Fan only during the **Night Tide**.
-- **Night Tide:** every 15 min, for 4 min. A toast goes to everyone, 3 Twilight plain corals turn into Ember Fans, and they fade when it ends. Admin → Tools → "Start Night Tide".
+- **Night Tide:** once in about 20 min, 45 seconds after a [[Battle]], for 4 min (`EventCalendar`). A toast goes to everyone, 3 Twilight plain corals turn into Ember Fans, and they fade when it ends. Admin → Tools → "Start Night Tide".
 - **Rare spawn alert:** when an Epic or Legendary grows within 140 studs of you, a soft chime plays and a toast says "Something rare/legendary… is glowing nearby".
 - **Testing:** `workspace:SetAttribute("CoralFastRespawn", true)` makes coral regrow after 3 s.
 
@@ -45,6 +45,9 @@ A title card ("TWILIGHT WALLS", plus a one-line subtitle) shows when you swim in
 - The first coral stands at (-6, -22.5, 181) in The Shallows.
 - Stones are swapped by name from `ServerStorage.DeepMeshes.Rocks`; the generator is `~/Pictures/TheDeepIcons/deep25dec/gen.py`.
 - Wall life is swapped by name from `ServerStorage.DeepMeshes.Wall` (`Plate1` lettuce, `Plate2` shelves, `Plate3` fan, `Barrel1/2` sponges); generator `~/Pictures/TheDeepIcons/props25dec/wall.py`. The shelves from before 25 Dec 17:00 are in `ServerStorage.OldProps_25Dec.OldShelfCorals`.
+
+## Sea chart (25 Dec 2026)
+The window at the ferry (`DistrictUI`, "Ferry") is a chart of the sea: The First Reef, The Lagoon and three **???** reefs in the fog. Picking a place shows what it needs. To add a reef: give one of the ??? entries in `PLACES` a name, a text and `sail = true`, and teach `ferry_go` in `Districts` the way.
 
 ## The Lagoon (Reef II), rebuilt 25 Dec 2026
 - Cay centre (0, -713), about 86 x 52 studs, top at 10. Boardwalk along x = 0 from the ferry pier (z -678) to the lagoon pier (z -751). You arrive at `World.Reef2.Reef2Spawn` (0, -706).

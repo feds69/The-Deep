@@ -1,7 +1,7 @@
 -- Server-side XP + levels. Call Progression.Award(player, amount) from anywhere on the server.
 local RS=game.ReplicatedStorage
 local L=require(RS:WaitForChild("LevelConfig")) local Eco=require(RS:WaitForChild("Economy"))
-local R=RS:WaitForChild("Remotes")
+local R=RS:WaitForChild("Remotes") local RankC=require(RS:WaitForChild("RankConfig"))
 local P={}
 local function tag(plr)
 	local char=plr.Character local head=char and char:FindFirstChild("Head") if not head then return end
@@ -15,8 +15,14 @@ local function tag(plr)
 	end
 	local lv=plr:GetAttribute("Level") or 1 local ti=L.titleFor(lv)
 	bb.T.Text="Lv "..lv.."  ·  "..ti.name
+	local cups=plr:GetAttribute("S_Trophies") or 0 local r=bb:FindFirstChild("Rank") -- people who play ranked show their rank too
+	if (plr:GetAttribute("S_Ranked") or 0)>0 then
+		if not r then bb.Size=UDim2.fromOffset(220,44) bb.StudsOffsetWorldSpace=Vector3.new(0,2.9,0) bb.T.Size=UDim2.new(1,0,0,24) r=bb.T:Clone() r.Name="Rank" r.TextSize=13 r.Position=UDim2.fromOffset(0,21) r.Size=UDim2.new(1,0,0,20) r.Parent=bb end
+		local _,rank=RankC.rank(cups) r.Text=rank.name.." rank" r.TextColor3=rank.color
+	end
 	bb.T.TextColor3=plr:GetAttribute("Pass_VIP") and Color3.fromRGB(255,214,90) or ti.color
 end
+P.Tag=tag
 function P.Init(plr,level,xp)
 	level=math.clamp(tonumber(level) or 1,1,L.MaxLevel) xp=math.max(0,tonumber(xp) or 0)
 	plr:SetAttribute("Level",level) plr:SetAttribute("XP",xp) plr:SetAttribute("XPNeed",L.xpFor(level))

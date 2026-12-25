@@ -4,6 +4,7 @@ local G = {}
 G.Minutes = {2, 3, 5, 8, 12} -- reward for step 1, 2, 3...
 G.DaySeconds = 15 * 60
 
+function G.wins(p) return (p:GetAttribute("S_ArenaWins") or 0) + (p:GetAttribute("S_BattleWins") or 0) + (p:GetAttribute("S_RushWins") or 0) end -- Golden Coral, Battle and Coral Rush
 local function attr(key) return function(p) return p:GetAttribute(key) or 0 end end
 local FREE = {coral = true, basic = true, pouch = true}
 G.List = {
@@ -16,8 +17,10 @@ G.List = {
 	{id = "level", name = "Up the Ranks",   text = "Reach level %s",                  at = {5, 10, 20, 35, 50}, value = function(p) return p:GetAttribute("Level") or 1 end},
 	{id = "days",  name = "Regular",        text = "Finish the daily 15 minutes on %s days", one = "Finish the daily 15 minutes once", at = {1, 3, 7, 14, 30}, value = attr("S_Days")},
 	{id = "relic", name = "Relic Hunter",   text = "Open %s chests in the Sunken Ruins", one = "Open 1 chest in the Sunken Ruins", at = {1, 8, 25, 60}, value = attr("S_Relics")},
+	{id = "hybrid", name = "Master Breeder", text = "Stamp %s hybrids in the Book", one = "Stamp 1 hybrid in the Book",   at = {1, 5, 12, 20, 30}, value = attr("BookHybrids")},
+	{id = "pet",   name = "Creature Keeper", text = "Wake up %s coral pets", one = "Wake up 1 coral pet",         at = {1, 4, 8, 14, 20}, value = function(p) return select(2, string.gsub(p:GetAttribute("S_Pets") or "", "[^,]+", "")) end},
 	{id = "breed", name = "Coral Breeder",  text = "Breed %s corals", one = "Breed 1 coral",                 at = {1, 5, 15, 40}, value = attr("S_Bred")},
-	{id = "win",   name = "Champion",       text = "Win %s battles", one = "Win 1 battle",                  at = {1, 5, 15, 40}, value = function(p) return (p:GetAttribute("S_ArenaWins") or 0) + (p:GetAttribute("S_RushWins") or 0) end},
+	{id = "win",   name = "Champion",       text = "Win %s battles", one = "Win 1 battle",                  at = {1, 5, 15, 40}, value = function(p) return G.wins(p) end},
 }
 G.ById = {}
 for _, g in G.List do G.ById[g.id] = g end

@@ -9,7 +9,7 @@ E.Minutes = {
 	WheelPearls = 3, WheelBig = 10, WheelJackpot = 25, -- daily wheel
 	RushWin = 1.5, RushPlay = 0.4, RushEach = 0.04,    -- Coral Rush: 1 minute of play, so it never beats winning by much
 	Relic = 0.6,                                       -- one chest in the Sunken Ruins, every 10 minutes
-	Tonic = 3, Draught = 1.5, DeepLung = 1,            -- what a potion costs to brew
+	Tonic = 3, Draught = 1.5, DeepLung = 1, Life = 6,  -- what a potion costs to brew
 	Streak = 3, StreakStep = 1, StreakMax = 9,         -- 15 minutes of play in a day: 3 minutes, +1 for every day in a row
 }
 E.XP = {1, 2, 4, 8, 15} -- XP prizes use a gentler scale
