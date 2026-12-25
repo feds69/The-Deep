@@ -12,7 +12,7 @@ local function show(level, milestone, reward)
 	local title = L.titleFor(level)
 	local c = milestone and title.color or K.GOLD
 	local w, h = milestone and 620 or 400, milestone and 230 or 130
-	local box = K.new("CanvasGroup", root, {Name = "Banner", BackgroundTransparency = 1, AnchorPoint = MID, Position = UDim2.fromScale(0.5, plr:GetAttribute("InArena") and 0.56 or 0.3), Size = off(w + 120, h + 120), GroupTransparency = 1})
+	local box = K.new("CanvasGroup", root, {Name = "Banner", BackgroundTransparency = 1, AnchorPoint = MID, Position = UDim2.fromScale(0.5, plr:GetAttribute("InArena") and 0.56 or K.isPhone() and 0.49 or 0.3), Size = off(w + 120, h + 120), GroupTransparency = 1})
 	local pop = K.new("UIScale", box, {Scale = 0.5})
 	K.sprite(box, "glow", c, 0.35, {Position = UDim2.fromScale(0.5, 0.5), Size = off(w + 100, h + 110)})
 	local card = K.plate(box, {AnchorPoint = MID, Position = UDim2.fromScale(0.5, 0.5), Size = off(w, h)}, c)
@@ -31,7 +31,8 @@ local function show(level, milestone, reward)
 	K.burst(root, box.Position, {c, K.WHITE, K.GOLD}, milestone and 44 or 22, milestone and 420 or 260)
 	task.wait(milestone and 3.4 or 1.5)
 	tw(pop, 0.25, {Scale = 0.85})
-	tw(box, 0.25, {GroupTransparency = 1}).Completed:Wait()
+	tw(box, 0.25, {GroupTransparency = 1})
+	task.wait(0.25)
 	box:Destroy()
 end
 RS:WaitForChild("Remotes"):WaitForChild("LevelUp").OnClientEvent:Connect(function(level, milestone, reward)

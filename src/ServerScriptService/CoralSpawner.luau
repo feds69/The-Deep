@@ -22,6 +22,7 @@ local spots={} -- zone -> list of {cf,cave,shark,used}
 for _,v in ipairs(game.ServerStorage:WaitForChild("CoralSpots"):GetChildren()) do
 	-- the first coral a new player sees must be the only one in view: no other coral grows near the tutorial ledge
 	local TL=workspace.Ocean:FindFirstChild("TutorialLedge") if TL and (v.Value.Position-TL.Position).Magnitude<34 then continue end
+	if v:GetAttribute("Blocked") then continue end -- a rock of the new reef stands in front of it
 	local z=v:GetAttribute("Zone")
 	spots[z]=spots[z] or {}
 	table.insert(spots[z],{cf=v.Value,cave=v:GetAttribute("Cave")==true,shark=v:GetAttribute("Shark")==true,used=false})
@@ -91,6 +92,8 @@ function S.Spawn(zid,forceId,need)
 	m:SetAttribute("Mineable",true) m:SetAttribute("MinPower",sp.minPower)
 	m:SetAttribute("HP",sp.hp) m:SetAttribute("MaxHP",sp.hp)
 	m:SetAttribute("Zone",zid) m:SetAttribute("Tier",math.min(Cat.zoneIndex(sp.zone),4))
+	local dim=spot.cf.Position.Y<-236 and 0.3 or zid=="Reef2" and 0.22 -- they stand close together at the Bottom, and the lagoon has pale sand in full sun: at full strength they wash everything out
+	if dim then for _,l in ipairs(m:GetDescendants()) do if l:IsA("Light") then l.Brightness*=dim end end end
 	spot.used=true
 	active[m]={zone=zid,spot=spot}
 	m.Parent=reef

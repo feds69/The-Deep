@@ -9,7 +9,7 @@ L.BreakXP={12,30,60,120}
 L.Titles={
 	{level=1,  name="Beach Paddler",     line="Still working out which way is up.",            color=Color3.fromRGB(232,226,210)},
 	{level=10, name="Reef Snorkeler",    line="The shallows know your face now.",              color=Color3.fromRGB(140,230,240)},
-	{level=20, name="Coral Cracker",     line="Finn has started saving you the good rate.",    color=Color3.fromRGB(255,170,150)},
+	{level=20, name="Coral Cracker",     line="No common coral stands a chance.",    color=Color3.fromRGB(255,170,150)},
 	{level=30, name="Tide Runner",       line="Your air lasts longer than your excuses.",      color=Color3.fromRGB(110,200,255)},
 	{level=40, name="Twilight Diver",    line="Where the light fades, you keep going.",        color=Color3.fromRGB(150,150,255)},
 	{level=50, name="Trench Breaker",    line="The trench walls crack when you arrive.",       color=Color3.fromRGB(80,220,190)},

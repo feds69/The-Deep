@@ -76,3 +76,17 @@ Decals have two IDs: the **decal** asset and the **image** used in ImageLabels/t
 Faces: Finn 87744756487545 · Leilani 98172166688988
 
 Finn shirt 107412378739064 · Finn pants 136247849929888 · Leilani shirt 114990931574244
+
+## 25 Dec 2026
+| What | Asset |
+|---|---|
+| Island plants, 31 meshes (Blender) | 122992625528921 |
+| Reef stones and first coral ledge, 6 meshes (Blender) | 134746075744969 |
+| Island chart on the map sign (picture) | 79545677684888 |
+| Island props: wheel, workbench, cauldron, shelf, book stand (Blender) | 127672178629762 |
+| Ferry pier (Blender) | 72094789985052 |
+| Shipwreck Cove: wreck, stage, log seats (Blender) | 74704106746460 |
+| Six reef fish (Blender) | 102515396805407 |
+| Flag, stripe and pennant (Blender) | 97836916886886 |
+| Reef wall life: fan, lettuce coral, sponges (Blender) | 124588063266773 |
+| Shelf coral, final (Blender) | 78229948728951 |

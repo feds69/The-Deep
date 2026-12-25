@@ -103,7 +103,7 @@ Goals = K.win("Goals", "GoalsUI", "Goals", "green", 960, 600, function(W)
 
 	-- what's coming up in the sea
 	local events = {}
-	for i, e in {{"Golden coral", "GoldenNextAt", "GoldenActive", K.GOLD}, {"Night Tide", "NightNextAt", "NightTide", K.RAR.Rare[1]}, {"Daily wheel", nil, nil, K.RAR.Epic[1]}} do
+	for i, e in {{K.isPhone() and "Golden" or "Golden coral", "GoldenNextAt", "GoldenActive", K.GOLD}, {"Night Tide", "NightNextAt", "NightTide", K.RAR.Rare[1]}, {K.isPhone() and "Wheel" or "Daily wheel", nil, nil, K.RAR.Epic[1]}} do
 		local q = K.well(p, {Position = off(336 + (i - 1) * 204, 98), Size = off(196, 46)})
 		K.box(q, e[4], 99, {AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = off(10, 10)})
 		K.text(q, e[1], 15, nil, {Position = off(30, 0), Size = UDim2.new(0, 104, 1, 0)}, K.H)
@@ -139,8 +139,13 @@ Goals = K.win("Goals", "GoalsUI", "Goals", "green", 960, 600, function(W)
 		K.meter(f, (ready or done) and K.GREEN or K.GOLD, {Position = off(82, 58), Size = off(320, 22)}, 13)(v / target, done and "Finished" or K.fmt(math.min(v, target)) .. " / " .. K.fmt(target))
 		if done then return end
 		local pay = K.fmt(E.pearls(plr, G.Minutes[step] or 2))
-		if ready then K.priceButton(f, pay, K.HEAD.coral[1], {Name = "Claim", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = off(156, 58)}, function(b) claim(b, "claim", g.id) end, 19)
-		else K.money(f, pay, 18, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = off(150, 40)}, 2) end
+		if ready then
+			local b, face = K.button(f, "", K.HEAD.coral[1], {Name = "Claim", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = off(156, 66)}, function(b) claim(b, "claim", g.id) end)
+			K.text(face, "Claim", 19, nil, {Position = off(0, 5), Size = UDim2.new(1, 0, 0, 24), TextXAlignment = K.MID, ZIndex = b.ZIndex + 1}, K.H)
+			K.money(face, pay, 16, {Position = off(0, 29), Size = UDim2.new(1, 0, 0, 24), ZIndex = b.ZIndex + 1})
+		else
+			K.money(f, pay, 18, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = off(150, 40)}, 2)
+		end
 	end
 	refresh = function()
 		paintEvents()

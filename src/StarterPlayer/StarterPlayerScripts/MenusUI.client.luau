@@ -37,11 +37,12 @@ local Bag Bag=K.win("Inventory","BagUI","Bag","blue",1240,754,function(W)
 		base(e.rar,e.it.name,function(pr) K.gear(L,e.it.id,pr,0.94,e.attr=="Pick" and -35 or 0) end) local q=K.well(L,{Position=UDim2.fromOffset(16,380-cut),Size=UDim2.new(1,-32,0,60),ZIndex=4}) K.text(q,e.stat,18,nil,{Size=UDim2.fromScale(1,1),TextXAlignment=K.MID,ZIndex=5},K.H)
 		local on=plr:GetAttribute(e.attr)==e.it.id K.button(L,on and "Equipped" or "Equip",on and K.QUIET or K.SEA_BTN,{Name="Equip",Position=UDim2.fromOffset(16,454-cut),Size=UDim2.new(1,-32,0,62),ZIndex=4},function() if not on then R.Equip:InvokeServer(e.it.id) task.wait(0.05) refresh() end end,22)
 	end
-	local cards={}
-	local function add(id,order,rar,name,view,cb,wide) local b=K.card(grid,rar,name,view,{vy=0.38,vh=0.64,ns=wide and 18 or 15,props={Name=id,LayoutOrder=order,ZIndex=6}}) cards[id]=b b.Activated:Connect(function() sel[tab]=id for k,x in cards do K.ring(x,k==id) end cb() end) return b end
+	local cards,acts,shown={},{},nil -- cards stay while the tab stays, so their pictures don't blink
+	local function add(id,order,rar,name,view,cb,wide) acts[id]=cb local b=cards[id] if b then b.LayoutOrder=order local t=b:FindFirstChild("State") if t then t:Destroy() end return b end
+		b=K.card(grid,rar,name,view,{vy=0.38,vh=0.64,ns=wide and 18 or 15,props={Name=id,LayoutOrder=order,ZIndex=6}}) cards[id]=b b.Activated:Connect(function() sel[tab]=id for k,x in cards do K.ring(x,k==id) end acts[id]() end) return b end
 	refresh=function()
 		local n,c=plr:GetAttribute("BagCount") or 0,plr:GetAttribute("BagCap") or 25 setBag(n/c,n.." / "..c.." coral",n>=c and K.HEAD.coral[1] or K.GOLD)
-		K.wipe(grid) cards={} empty.Visible=false note.Text="" local pickd={}
+		if shown~=tab then shown=tab K.wipe(grid) cards={} end acts={} empty.Visible=false note.Text="" local pickd={}
 		if tab=="Coral" then head.Text="Your coral" gl.CellSize=UDim2.fromOffset(147,222)
 			local list={} local inv=plr:FindFirstChild("Inventory") if inv then for _,v in inv:GetChildren() do local sp=Cat.ById[v.Name] if sp and v.Value>0 then list[#list+1]={sp=sp,n=v.Value} end end end
 			table.sort(list,function(a,b) local x,y=Cat.Rarities[a.sp.rarity].order,Cat.Rarities[b.sp.rarity].order if x~=y then return x>y end return a.sp.id<b.sp.id end)
@@ -49,9 +50,10 @@ local Bag Bag=K.win("Inventory","BagUI","Bag","blue",1240,754,function(W)
 			if #list==0 then empty.Text="Your bag is empty. Dive and mine some coral!" empty.Visible=true blank("No coral yet","What you mine shows up here.") else note.Text="Rarest first" end
 		elseif tab=="Gear" then head.Text="Your gear" gl.CellSize=UDim2.fromOffset(180,222) local i=0
 			for _,s in {{S.Picks,"Pick",function(it) return "Power "..K.fmt(it.power) end},{S.Goggles,"Goggles",function(it) return (S.BaseAir+it.air).." seconds of air" end}} do for k,it in ipairs(s[1]) do if owned(it.id) or (it.price==0 and not it.robux) then i+=1
-				local e={it=it,attr=s[2],rar=ORDER[math.min(k,6)],stat=s[3](it)} local cb=function() gearDetail(e) end local b=add(it.id,i,e.rar,it.name,function(b,pr) return K.gear(b,it.id,pr,0.94,s[2]=="Pick" and -35 or 0) end,cb,true) if plr:GetAttribute(s[2])==it.id then K.tag(b,"Equipped",K.GREEN,{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,8),ZIndex=10}) if s[2]=="Pick" then pickd[1]=it.id end end pickd[it.id]=cb if not pickd[1] then pickd[1]=it.id end end end end
+				local e={it=it,attr=s[2],rar=ORDER[math.min(k,6)],stat=s[3](it)} local cb=function() gearDetail(e) end local b=add(it.id,i,e.rar,it.name,function(b,pr) return K.gear(b,it.id,pr,0.94,s[2]=="Pick" and -35 or 0) end,cb,true) if plr:GetAttribute(s[2])==it.id then K.tag(b,"Equipped",K.GREEN,{Name="State",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,8),ZIndex=10}) if s[2]=="Pick" then pickd[1]=it.id end end pickd[it.id]=cb if not pickd[1] then pickd[1]=it.id end end end end
 		end
-		local id=sel[tab] if not pickd[id or ""] then id=pickd[1] end if id then sel[tab]=id K.ring(cards[id],true) pickd[id]() end
+		for id,b in cards do if not acts[id] then b:Destroy() cards[id]=nil end end
+		local id=sel[tab] if not pickd[id or ""] then id=pickd[1] end if id then sel[tab]=id for k,x in cards do K.ring(x,k==id) end pickd[id]() end
 	end
 	local pick,set=K.tabs(p,{{"Coral","Coral",1,function(s,pr) K.coral(s,"reef_rare",pr,0.94) end},{"Gear","Gear",3,function(s,pr) K.gear(s,"pearl",pr,0.94,-35) end},{"Pets","Pets",4}},function(id) if id=="Pets" then K.toast("Coming soon","Pets aren't in the game yet",K.GOLD) return false end tab=id refresh() end)
 	K.tag(set.Pets.s,"Coming soon",K.SOFT,{AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-16,0.5,0),ZIndex=7}) pick(tab)

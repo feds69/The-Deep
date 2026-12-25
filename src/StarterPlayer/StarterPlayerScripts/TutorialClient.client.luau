@@ -25,14 +25,14 @@ local STEPS = {
 
 local gui = new("ScreenGui", plr:WaitForChild("PlayerGui"), {Name = "TutorialUI", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 35, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
 local root, scale = K.layer(gui)
-local card = K.plate(root, {Name = "Card", AnchorPoint = Vector2.new(0.5, 0), Size = off(560, 116)}, K.SEA_BTN)
+local card = K.plate(root, {Name = "Card", AnchorPoint = Vector2.new(0.5, 0), Size = off(600, 130)}, K.SEA_BTN)
 local pop = new("UIScale", card)
-local pic = K.box(card, K.WELL, 10, {Name = "Picture", Position = off(12, 12), Size = off(92, 92)})
+local pic = K.box(card, K.WELL, 10, {Name = "Picture", Position = off(12, 12), Size = off(106, 106)})
 K.edge(pic, K.LINE, 1.5, 0.3)
-local title = K.text(card, "", 26, nil, {Position = off(122, 12), Size = off(424, 34)}, K.H)
-local body = K.text(card, "", 18, K.SOFT, {Position = off(122, 46), Size = off(424, 28), TextTruncate = Enum.TextTruncate.AtEnd})
+local title = K.text(card, "", 26, nil, {Position = off(134, 10), Size = off(452, 34)}, K.H)
+local body = K.text(card, "", 18, K.SOFT, {Position = off(134, 44), Size = off(452, 54), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top})
 local bars = {}
-for i = 1, 6 do bars[i] = K.box(card, K.LINE, 4, {Position = off(122 + (i - 1) * 70, 88), Size = off(64, 8)}) end
+for i = 1, 6 do bars[i] = K.box(card, K.LINE, 4, {Position = off(134 + (i - 1) * 76, 106), Size = off(68, 8)}) end
 K.onView(function() task.defer(function()
 	local _, bar = K.topbar()
 	card.Position = UDim2.new(0.5, 0, 0, K.isPhone() and bar / scale.Scale + 106 or math.max(70, bar / scale.Scale + 12))
@@ -99,7 +99,7 @@ RunService.RenderStepped:Connect(function()
 	local t = os.clock()
 	local c, size = nil, nil
 	if s.ui then c, size = uiTarget(s.ui) end
-	ring.Visible, uiTip.Visible = c ~= nil, c ~= nil
+	ring.Visible, uiTip.Visible = c ~= nil, c ~= nil and (TOUCH or s.ui ~= "lift") -- on a computer the diamond would cover the air bar
 	if c then
 		local d = size + math.sin(t * 5) * 8
 		ring.Position, ring.Size = off(c.X, c.Y), off(d, d)

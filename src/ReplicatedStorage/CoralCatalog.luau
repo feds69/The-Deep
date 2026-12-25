@@ -34,7 +34,7 @@ C.Species = {
 	-- minPower follows rarity: Common 1 (Coral Pick), Uncommon 10 (Shell), Rare 100 (Pearl), Epic 250 (Abyss), Legendary 500 (Song). Trident 1000.
 	-- COMMON
 	{id = "reef_common",    name = "Reef Coral",       rarity = "Common",    zone = "Shallows",       minPower = 1, hp = 5,  shape = "staghorn", rpal = "Common",    hint = "The everyday coral of the Shallows.", fact = "Every reef starts with this one."},
-	{id = "pebble_brain",   name = "Pebble Brick",     rarity = "Common",    zone = "Shallows",  minPower = 1, hp = 5,  shape = "bubble",   pal = "peach", hint = "Sits on the sand in the Shallows.", fact = "Grooved like a tiny brain. Finn swears it's thinking."},
+	{id = "pebble_brain",   name = "Pebble Brick",     rarity = "Common",    zone = "Shallows",  minPower = 1, hp = 5,  shape = "bubble",   pal = "peach", hint = "Sits on the sand in the Shallows.", fact = "Grooved like a tiny brain. Nobody has caught it thinking yet."},
 	{id = "sand_finger",    name = "Sand Bubble",      rarity = "Common",    zone = "Shallows",  minPower = 1, hp = 5,  shape = "pillar",   pal = "sun",   hint = "Bubbles up out of the shallow sand.", fact = "Grows a finger's length a year. Patient stuff."},
 	{id = "puffball_tubes", name = "Puffball Tubes",   rarity = "Common",    zone = "Shallows",  minPower = 1, hp = 5,  shape = "tubes",    pal = "rose",  hint = "Clusters near the shallow rocks.", fact = "Each tube puffs out a little cloud when you tap it."},
 	-- UNCOMMON
@@ -43,7 +43,7 @@ C.Species = {
 	{id = "butter_staghorn",name = "Pebble Brick",  rarity = "Uncommon",  zone = "Twilight",  minPower = 10, hp = 100, shape = "staghorn", pal = "sun",   hint = "A green Pebble Brick on the Twilight walls.", fact = "Smells faintly of toast. Nobody knows why."},
 	{id = "mint_bubble",    name = "Sand Bubble",      rarity = "Uncommon",  zone = "Twilight",  minPower = 10, hp = 100, shape = "bubble",   pal = "mint",  hint = "A green Sand Bubble on Twilight ledges.", fact = "Each bubble holds a breath of old seawater."},
 	-- RARE
-	{id = "reef_rare",      name = "Reef Coral",       rarity = "Rare",      zone = "Trench",       minPower = 100, hp = 1500, shape = "staghorn", rpal = "Rare",      hint = "A blue Reef Coral hiding in the Twilight caves.", fact = "Turns blue after a hundred years. Or so Leilani says.", condition = "cave"},
+	{id = "reef_rare",      name = "Reef Coral",       rarity = "Rare",      zone = "Trench",       minPower = 100, hp = 1500, shape = "staghorn", rpal = "Rare",      hint = "A blue Reef Coral hiding in the Twilight caves.", fact = "Its blue skeleton stays blue even after the coral is gone.", condition = "cave"},
 	{id = "plum_feather",   name = "Pebble Brick",     rarity = "Rare",      zone = "Trench",  minPower = 100, hp = 1500, shape = "fan",      pal = "plum",  hint = "A blue Pebble Brick in the Deep Trench.", fact = "Feels like a feather, cuts like a shell."},
 	{id = "ember_fan",      name = "Sand Bubble",        rarity = "Rare",      zone = "Trench",  minPower = 100, hp = 1500, shape = "fan",      pal = "mag",   hint = "A blue Sand Bubble. Only glows during the Night Tide, in the Deep Trench.", fact = "Old divers read their maps by its light.", condition = "night"},
 	{id = "tidepipe_organ", name = "Puffball Tubes",   rarity = "Rare",      zone = "Trench",    minPower = 100, hp = 1500, shape = "tubes",    pal = "sky",   hint = "A blue Puffball humming in the Trench current.", fact = "The current plays it like pipes. Some say it's part of The Song."},

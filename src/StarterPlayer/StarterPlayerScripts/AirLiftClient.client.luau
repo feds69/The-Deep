@@ -1,6 +1,7 @@
 -- AirLiftClient: the air cylinder gadget every player carries. Button next to the tool slot, key F.
 -- Click underwater -> 2 s while it inflates (you hover) -> it drags you up by your raised right arm,
 -- starting at 8 studs/s, +12 studs/s every second, max 55 studs/s -> pops at the surface. 6 s cooldown.
+-- Under a rock or in a cave it first floats you sideways to the nearest open water, so you never hang under a ceiling.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -93,6 +94,26 @@ end
 local function smooth(rate, dt) return 1 - math.exp(-rate * dt) end
 local function easeOutCubic(x) x = math.clamp(x, 0, 1) return 1 - (1 - x) ^ 3 end
 
+-- the nearest place with nothing between you and the surface. nil: there is none you can float to
+local CENTRE = Vector3.new(0, 0, 236) -- the middle of the reef pit
+local function openWater(char, pos)
+	local rp = RaycastParams.new()
+	rp.FilterType, rp.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, { char }
+	rp.IgnoreWater, rp.RespectCanCollide = true, true
+	local function clear(p) return workspace:Spherecast(p, 2.2, Vector3.new(0, math.max(SURFACE_Y - p.Y, 0.1), 0), rp) == nil end
+	if clear(pos) then return pos end
+	local to = (CENTRE - pos) * Vector3.new(1, 0, 1)
+	local first = math.atan2(to.Z, to.X)
+	for _, d in { 5, 9, 14, 20, 28, 38, 50 } do
+		for i = 0, 11 do -- towards the middle first, then further and further to both sides
+			local a = first + math.ceil(i / 2) * (i % 2 == 0 and 1 or -1) * math.pi / 6
+			local off = Vector3.new(math.cos(a), 0, math.sin(a)) * d
+			if not workspace:Spherecast(pos, 1.7, off, rp) and clear(pos + off) then return pos + off end
+		end
+	end
+	return nil
+end
+
 local function lift()
 	if busy or os.clock() < readyAt then return end
 	local char = player.Character
@@ -148,6 +169,15 @@ local function lift()
 	local done, breaching, breachT = false, false, 0
 	local arm, kick = 0, 0
 	local poseConn, conn
+	local goal = openWater(char, hrp.Position)
+	local rising = false
+	local wasAt, wasT = hrp.Position, os.clock()
+	local solid = nil -- set when there is no way out: the parts that stop bumping into rock until you are up
+	local function letThrough()
+		goal, solid = nil, {}
+		for _, p in char:GetDescendants() do if p:IsA("BasePart") and p.CanCollide then solid[#solid + 1] = p end end
+	end
+	if not goal then letThrough() end
 
 	local function cleanup()
 		if done then return end
@@ -163,6 +193,7 @@ local function lift()
 			arm = 0
 			if poseConn then poseConn:Disconnect() end
 			for _, m in { rSh, lSh, rHip, lHip, neck } do if m and m.Parent then m.Transform = CFrame.new() end end
+			for _, p in solid or {} do p.CanCollide = true end
 		end)
 		lv:Destroy() ao:Destroy() att:Destroy()
 		hum.AutoRotate = true
@@ -182,6 +213,7 @@ local function lift()
 		if rHip and rHip.Parent then rHip.Transform = CFrame.new():Lerp(hipKick(k), arm) end
 		if lHip and lHip.Parent then lHip.Transform = CFrame.new():Lerp(hipKick(-k), arm) end
 		if neck and neck.Parent then neck.Transform = CFrame.new():Lerp(LOOK_UP, arm) end
+		if solid then for _, p in solid do p.CanCollide = false end end
 	end)
 
 	conn = RunService.Heartbeat:Connect(function(dt)
@@ -202,18 +234,31 @@ local function lift()
 			kick = k * 0.4
 			target = Vector3.new(0, k * k * 3 + math.sin(t * 5) * 0.5, 0)
 			vel = vel:Lerp(target, smooth(2.5, dt))
+		elseif goal and not rising and ((goal - hrp.Position) * Vector3.new(1, 0, 1)).Magnitude > 1.5 then
+			-- out from under the rock first; the climb starts from zero after that
+			local off = (goal - hrp.Position) * Vector3.new(1, 0, 1)
+			t0 += dt
+			kick = 0.5
+			target = off.Unit * math.min(22, 5 + off.Magnitude * 2.5)
+			vel = vel:Lerp(target, smooth(4, dt))
 		else
+			rising = true
 			local tl = t - INFLATE
 			kick = 0.4 + math.min(0.6, tl * 0.4)
 			local vy = math.min(VMAX, V0 + ACCEL * tl)
 			local toTop = SURFACE_Y - y
 			if toTop < 8 then vy = math.min(vy, 14 + toTop * 3) end
 			target = Vector3.new(0, vy, 0)
+			if goal then target += (goal - hrp.Position) * Vector3.new(1, 0, 1) * 1.5 end
 			vel = vel:Lerp(target, smooth(3.5, dt))
 			cam.FieldOfView = fov0 + math.clamp(vel.Y / VMAX, 0, 1) * 8
 			if y >= SURFACE_Y then breaching = true ev:FireServer("pop") end
 		end
 		lv.VectorVelocity = vel
+		if os.clock() - wasT > 1.2 then -- hardly moved since the last look: something is in the way
+			if t > INFLATE and not breaching and not solid and (hrp.Position - wasAt).Magnitude < 1.5 then letThrough() rising = true end
+			wasAt, wasT = hrp.Position, os.clock()
+		end
 		local accel = (target and target.Y or 0) - vel.Y
 		swingV += (-swing * 18 - swingV * 3.2 + accel * 0.05 + math.noise(t * 0.7, 3) * 0.6) * dt
 		swing += swingV * dt

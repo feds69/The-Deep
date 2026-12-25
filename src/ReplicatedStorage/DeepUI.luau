@@ -7,7 +7,9 @@ M.GEAR={coral={"coral_pick",20},shell={"shell_pick",20},pearl={"pearl_pick",20},
 	basic={"snorkel",200},clear={"clear_goggles",200},reef={"reef_visor",200},glow={"glow_goggles",200},abyssal={"abyssal_helmet_a",15},abyssal2={"abyssal_helmet_b",75},
 	pouch={"mesh_pouch",28},net={"net_bag",28},satchel={"satchel",15},brass={"brass_pack",200},hauler={"deep_hauler",195}}
 function M.new(c,p,props) local o=Instance.new(c) for k,v in pairs(props or {}) do o[k]=v end o.Parent=p return o end
-function M.tw(o,t,p,s,d) local x=TS:Create(o,TweenInfo.new(t,s or Enum.EasingStyle.Quad,d or Enum.EasingDirection.Out),p) x:Play() return x end
+-- for testing: with the ReplicatedStorage attribute TestStill set, everything jumps straight to where its animation would end
+local STUDIO=game:GetService("RunService"):IsStudio()
+function M.tw(o,t,p,s,d) if STUDIO and RS:GetAttribute("TestStill") then for k,v in p do o[k]=v end end local x=TS:Create(o,TweenInfo.new(t,s or Enum.EasingStyle.Quad,d or Enum.EasingDirection.Out),p) x:Play() return x end
 function M.text(p,str,size,color,props)
 	local t=M.new("TextLabel",nil,{BackgroundTransparency=1,Text=str,TextSize=size,TextColor3=color or M.SHELL,FontFace=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Bold),TextXAlignment=Enum.TextXAlignment.Left})
 	for k,v in pairs(props or {}) do t[k]=v end t.Parent=p return t

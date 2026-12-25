@@ -42,7 +42,8 @@ local function toast(title, body, color)
 		while os.clock() < t.dies do task.wait(0.1) end
 		local i = table.find(live, t)
 		if i then table.remove(live, i) end
-		K.D.tw(card, 0.25, {Position = UDim2.fromOffset(380, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In).Completed:Wait()
+		K.D.tw(card, 0.25, {Position = UDim2.fromOffset(380, 0)}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		task.wait(0.25)
 		slot:Destroy()
 	end)
 end

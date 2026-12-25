@@ -14,12 +14,15 @@ K.RAR={Common={C3(202,212,228),C3(92,104,128),C3(26,31,46)},Uncommon={C3(112,232
 K.HEAD={violet={C3(112,78,228),C3(54,36,132)},sea={C3(104,70,176),C3(66,40,128)},coral={C3(222,84,92),C3(116,30,70)},gold={C3(222,150,36),C3(128,72,18)},teal={C3(24,158,158),C3(8,86,96)},blue={C3(48,112,206),C3(20,52,124)},pink={C3(214,58,122),C3(110,18,70)},slate={C3(74,88,128),C3(34,42,72)}}
 K.HEAD.copper={C3(206,118,66),C3(104,50,32)} K.HEAD.green={C3(58,156,98),C3(18,78,56)}
 -- ---------- screen sizes
--- the size of the player's screen. For testing, set the ReplicatedStorage attribute TestView to a Vector2 and everything lays itself out for that screen.
-function K.view() return RS:GetAttribute("TestView") or workspace.CurrentCamera.ViewportSize end
+-- the size of the player's screen. For testing (Studio only) set these ReplicatedStorage attributes: TestView (Vector2, screen size), TestTouch (true),
+-- TestBar (Vector2: where Roblox's own top buttons end, and how tall their bar is). Everything then lays itself out for that screen.
+local STUDIO=game:GetService("RunService"):IsStudio()
+local function test(n) return STUDIO and RS:GetAttribute(n) or nil end
+function K.view() return test("TestView") or workspace.CurrentCamera.ViewportSize end
 function K.isPhone() return K.view().Y<500 end
-function K.isTouch() local U=game:GetService("UserInputService") return RS:GetAttribute("TestTouch")==true or U.TouchEnabled and not U.MouseEnabled end
+function K.isTouch() local U=game:GetService("UserInputService") return test("TestTouch")==true or U.TouchEnabled and not U.MouseEnabled end
 -- where the HUD may start: x after Roblox's own buttons, height of their bar (pixels)
-function K.topbar() local G=game:GetService("GuiService") local ok,r=pcall(function() return G.TopbarInset end) if ok and r and r.Height>0 then return r.Min.X,r.Height end return 180,G:GetGuiInset().Y end
+function K.topbar() local t=test("TestBar") if t then return t.X,t.Y end local G=game:GetService("GuiService") local ok,r=pcall(function() return G.TopbarInset end) if ok and r and r.Height>0 then return r.Min.X,r.Height end return 180,G:GetGuiInset().Y end
 function K.onView(f) workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(f) RS:GetAttributeChangedSignal("TestView"):Connect(f) f() end
 -- a full-screen layer. Everything on the HUD sits in one of these, so all of it is the same size on every screen
 function K.layer(gui)
@@ -157,7 +160,7 @@ K.windows={}
 -- maxCut: how much shorter the window may get on a phone, so it fills the wide screen. build() reads W.cut and makes its tall parts that much shorter.
 function K.win(id,name,title,head,w,h,build,maxCut)
 	local E={} K.windows[id]=E
-	function E.open(...) if not E.W then
+	function E.open(...) if game.Players.LocalPlayer:GetAttribute("InArena") then return end if not E.W then -- no windows in the middle of a battle
 		local v=K.view() local cut=maxCut and K.isPhone() and math.floor(math.clamp(h-w*(v.Y-16)/(v.X-16),0,maxCut)) or 0
 		E.W=K.window(name,title,head,w,h-cut) E.W.cut=cut E.refresh=build(E.W)
 		-- phones: make room for the bigger close button
@@ -170,7 +173,7 @@ function K.win(id,name,title,head,w,h,build,maxCut)
 end
 function K.open(id,...) local E=K.windows[id] if E then E.open(...) return true end return false end
 function K.toggle(id) local E=K.windows[id] if E then E.toggle() return true end return false end
-if game:GetService("RunService"):IsClient() then game:GetService("UserInputService").InputBegan:Connect(function(i) if (i.KeyCode==Enum.KeyCode.Escape or i.KeyCode==Enum.KeyCode.ButtonB) and K.current then K.current.close() end end) end
+if game:GetService("RunService"):IsClient() then game:GetService("UserInputService").InputBegan:Connect(function(i) if (i.KeyCode==Enum.KeyCode.Escape or i.KeyCode==Enum.KeyCode.ButtonB) and K.current then K.current.close() end end) local me=game.Players.LocalPlayer me:GetAttributeChangedSignal("InArena"):Connect(function() if K.current and me:GetAttribute("InArena") then K.current.close(true) end end) end
 -- ---------- small parts
 K.SEA_BTN=C3(24,178,186) K.QUIET=C3(74,80,112) K.BUY=C3(38,166,92)
 K.LEFT,K.RIGHT,K.MID=Enum.TextXAlignment.Left,Enum.TextXAlignment.Right,Enum.TextXAlignment.Center
@@ -235,7 +238,7 @@ function K.flyPearls(gui,from,to,n,done)
 end
 -- white frame round the picked card
 function K.ring(b,on) local r=b:FindFirstChild("Ring") if not r then r=new("Frame",b,{Name="Ring",BackgroundTransparency=1,Position=UDim2.fromOffset(3,3),Size=UDim2.new(1,-6,1,-6),ZIndex=20}) K.corner(r,8) new("UIStroke",r,{Color=K.WHITE,Thickness=3.5,ApplyStrokeMode=Enum.ApplyStrokeMode.Border}) end r.Visible=on end
-function K.count(b,n) return K.tag(b,"x"..n,K.WHITE,{Name="Count",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,8),ZIndex=b.ZIndex+4}) end
+function K.count(b,n) local t=b:FindFirstChild("Count") if t then t:FindFirstChildOfClass("TextLabel").Text="x"..n return t end return K.tag(b,"x"..n,K.WHITE,{Name="Count",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,8),ZIndex=b.ZIndex+4}) end
 function K.scroll(p,props,dir) local s=new("ScrollingFrame",nil,{BackgroundTransparency=1,BorderSizePixel=0,CanvasSize=UDim2.new(),ScrollBarThickness=6,ScrollBarImageColor3=K.SOFT,AutomaticCanvasSize=dir=="X" and Enum.AutomaticSize.X or Enum.AutomaticSize.Y,ScrollingDirection=dir=="X" and Enum.ScrollingDirection.X or Enum.ScrollingDirection.Y}) for k,v in props do s[k]=v end s.Parent=p return s end
 -- picture tabs: list of {id, label, reefIndex, draw(parent,props)}. cb returns false to refuse.
 function K.tabs(p,list,cb)

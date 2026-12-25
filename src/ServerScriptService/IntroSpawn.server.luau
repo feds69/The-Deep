@@ -18,7 +18,7 @@ local Cat = require(RS:WaitForChild("CoralCatalog"))
 local reef = workspace:WaitForChild("Ocean"):WaitForChild("Reef")
 local ledge = workspace:WaitForChild("Ocean"):WaitForChild("TutorialLedge")
 local CORAL_POS = ledge.Position + Vector3.new(0, ledge.Size.Y / 2, 0)
-local SPAWN_POS = CORAL_POS + Vector3.new(-5, 3, 9) -- a step to the left, so your own head never hides the coral
+local SPAWN_POS = CORAL_POS + Vector3.new(-4, 3, 7) -- in reach of the pick, a step to the left so your own head never hides the coral
 do
 	local sp = Cat.ById.reef_common
 	local tpl
@@ -33,7 +33,7 @@ do
 		m:SetAttribute("Tier", 1) m:SetAttribute("Starter", true) m:SetAttribute("TutorialCoral", true)
 		-- the only warm thing down here, so the eye goes straight to it
 		for _, q in m:GetDescendants() do if q:IsA("BasePart") then local _, sa, va = q.Color:ToHSV() local tip = va > 0.9 and sa < 0.25 q.Color = tip and Color3.fromRGB(255, 226, 150) or Color3.fromRGB(255, 112, 62) if tip then q.Material = Enum.Material.Neon end end end
-		local glow = Instance.new("PointLight") glow.Color = Color3.fromRGB(255, 160, 84) glow.Range = 26 glow.Brightness = 2.6 glow.Parent = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+		local glow = Instance.new("PointLight") glow.Color = Color3.fromRGB(255, 160, 84) glow.Range = 18 glow.Brightness = 0.3 glow.Parent = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
 		m:ScaleTo(m:GetScale() * 1.25)
 		m.Parent = reef
 	else

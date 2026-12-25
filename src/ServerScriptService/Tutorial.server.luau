@@ -4,7 +4,7 @@
 --   oxygen  -> look at your air bar (a few seconds)
 --   airlift -> use the Air Lift to get to the surface
 --   tube    -> swim to the glass lift tube and press E to get out
---   sell    -> sell your coral to Finn
+--   sell    -> sell your coral at the Sell shop
 --   gear    -> open the Gear Shop -> tutorial done (saved as TutorialDone)
 local Players = game:GetService("Players")
 local RS = game.ReplicatedStorage

@@ -95,7 +95,7 @@ local function nextGear()
 end
 local function paintGoal()
 	local step = plr:GetAttribute("TutorialStep")
-	goal.Visible = not (step and step ~= "done") and plr:GetAttribute("InArena") ~= true
+	goal.Visible = not (step and step ~= "done") and plr:GetAttribute("InArena") ~= true and not (K.isPhone() and plr:GetAttribute("EventPanel"))
 	if not goal.Visible then return end
 	local it = nextGear()
 	local id = it and it.id or "book"
@@ -118,7 +118,7 @@ local function paintGoal()
 		setGoal(n / 20, n >= 20 and "Complete" or n .. " / 20", n >= 20 and K.GREEN or K.GOLD, 0.4)
 	end
 end
-on({"TutorialStep", "InArena", "BookCount"}, paintGoal)
+on({"TutorialStep", "InArena", "BookCount", "EventPanel"}, paintGoal)
 task.spawn(function()
 	plr:WaitForChild("leaderstats"):WaitForChild("Pearls").Changed:Connect(paintGoal)
 	local o = plr:WaitForChild("Owned")
@@ -202,7 +202,7 @@ RS:WaitForChild("Remotes"):WaitForChild("XPGain").OnClientEvent:Connect(function
 	if my ~= xpToken and xpSum < 40 then return end
 	if xpSum > 0 and gui.Enabled and level.Visible then
 		local up = level.AnchorPoint.Y == 1
-		rise("+" .. K.fmt(xpSum) .. " XP", Color3.fromRGB(140, 226, 255), 18, level.Position + (up and off(-10, -80) or off(200, 74)), up and Vector2.new(1, 0) or Vector2.zero)
+		rise("+" .. K.fmt(xpSum) .. " XP", Color3.fromRGB(140, 226, 255), 18, level.Position + (up and off(-284, -40) or off(200, 74)), up and Vector2.new(1, 0) or Vector2.zero)
 	end
 	xpSum = 0
 end)
@@ -271,6 +271,7 @@ local function place()
 		local row = math.max(bar / k, y + 58) + 8
 		menu.Position = off(16, row)
 		for i, b in buttons do b.Position = off((i - 1) * 98, 0) end
+		bookTag.Parent.AnchorPoint, bookTag.Parent.Position = Vector2.new(1, 0), UDim2.new(1, -3, 0, 3) -- the next button is right beside it
 		goal.Position, goal.Size = off(16 + 5 * 98, row), off(math.clamp(K.view().X / k - 506 - 258, 330, 400), 50)
 		depth.Size, depth.Position = off(226, 84), UDim2.new(1, -16, 0, row)
 		depthText.TextSize, zoneText.Visible, zoneList.Visible = 38, true, false
@@ -279,6 +280,7 @@ local function place()
 		pearls.Position, bag.Position, goal.Position, goal.Size = off(24, y), off(210, y), off(24, y + 66), off(400, 50)
 		menu.Position = UDim2.new(0, 24, 0.5, touch and -260 or -196)
 		for i, b in buttons do b.Position = off(0, (i - 1) * 98) end
+		bookTag.Parent.AnchorPoint, bookTag.Parent.Position = MID, UDim2.new(1, 0, 0, 10)
 		if touch then level.AnchorPoint, level.Position = Vector2.zero, off(434, y - 4) -- the jump button lives bottom right
 		else level.AnchorPoint, level.Position = Vector2.one, UDim2.new(1, -24, 1, -24) end
 		depth.Size, depth.Position = off(226, 392), UDim2.new(1, -24, 0, y)
@@ -324,8 +326,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if hp.Visible then setHp(hpNow, math.ceil(hu.Health) .. " health") end
 	air.Position = UDim2.new(0.5, 0, 1, -134)
 	hp.Position = UDim2.new(0.5, 0, 1, air.Visible and -190 or arena and -148 or -134)
-	level.Visible = not (arena and level.AnchorPoint.Y == 0)
-	menu.Visible = not arena
+	for _, f in {pearls, bag, level, menu} do f.Visible = not arena end
 end)
 task.spawn(function() -- hidden until the opening film is over
 	local pg = plr.PlayerGui

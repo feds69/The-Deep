@@ -21,8 +21,7 @@ local gui=Instance.new("ScreenGui") gui.Name="EventUI" gui.ResetOnSpawn=false gu
 -- same scaling rule as the HUD so phones and big monitors match
 local root=Instance.new("Frame",gui) root.BackgroundTransparency=1 root.Size=UDim2.fromScale(1,1) root.ZIndex=2
 local rootScale=Instance.new("UIScale",root)
-local function rescale() local v=cam.ViewportSize local k=math.clamp(math.min(v.X/1500,v.Y/790),0.6,1.25) rootScale.Scale=k root.Size=UDim2.fromScale(1/k,1/k) end -- full size again after scaling, or everything drifts right and down
-rescale() cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+K.onView(function() local v=K.view() local k=math.clamp(math.min(v.X/1500,v.Y/790),0.6,1.25) rootScale.Scale=k root.Size=UDim2.fromOffset(v.X/k,v.Y/k) end)
 -- stay hidden while the intro cinematic plays
 task.spawn(function() gui.Enabled=false player.PlayerGui:WaitForChild("IntroGui",4) while player.PlayerGui:FindFirstChild("IntroGui") do task.wait(0.25) end gui.Enabled=true end)
 
@@ -30,6 +29,7 @@ local function sfx(id,vol,pitch,parent)
 	local s=Instance.new("Sound") s.SoundId=id s.Volume=vol or 0.5 s.PlaybackSpeed=pitch or 1 s.Parent=parent or gui s:Play() Debris:AddItem(s,4) return s
 end
 local function label(parent,text,size,col,props)
+	if K.isPhone() and size<24 then size=math.ceil(size*1.35) end -- readable on a small screen
 	local l=Instance.new("TextLabel") l.BackgroundTransparency=1 l.FontFace=K.H l.Text=text l.TextSize=size l.TextColor3=col or T.Cream l.Parent=parent
 	local st=Instance.new("UIStroke",l) st.Thickness=math.clamp(size/12,1.3,4) st.Color=K.INK
 	if props then for k,v in pairs(props) do l[k]=v end end
@@ -63,16 +63,23 @@ end
 
 ------------------------------------------------------------------ GOLDEN CORAL COUNTDOWN
 local gold={active=false}
-local gp,gst=panel(root,UDim2.fromOffset(380,118),UDim2.new(0.5,0,0,-140),Vector2.new(0.5,0),GOLD) gp.ZIndex=20
+local gp,gst=panel(root,UDim2.fromOffset(K.isPhone() and 560 or 440,118),UDim2.new(0.5,0,0,-140),Vector2.new(0.5,0),GOLD) gp.ZIndex=20
 local gpSc=Instance.new("UIScale",gp)
-local gTitle=label(gp,"GOLDEN CORAL",22,GOLD,{Size=UDim2.new(1,0,0,26),Position=UDim2.fromOffset(0,8),ZIndex=21})
+local gTitle=label(gp,"Golden Coral",22,GOLD,{Size=UDim2.new(1,0,0,26),Position=UDim2.fromOffset(0,8),ZIndex=21})
 local gNum=label(gp,"15",46,T.Cream,{Size=UDim2.new(1,0,0,50),Position=UDim2.fromOffset(0,32),ZIndex=21})
 local gNumSc=Instance.new("UIScale",gNum)
 local gBarBg=Instance.new("Frame",gp) gBarBg.BackgroundColor3=T.Ink gBarBg.BorderSizePixel=0 gBarBg.Position=UDim2.new(0,18,0,84) gBarBg.Size=UDim2.new(1,-36,0,6) gBarBg.ZIndex=21 T.corner(gBarBg,3)
 local gBar=Instance.new("Frame",gBarBg) gBar.BackgroundColor3=GOLD gBar.BorderSizePixel=0 gBar.Size=UDim2.fromScale(1,1) gBar.ZIndex=22 T.corner(gBar,3)
-local gSub=label(gp,"",15,T.Muted,{Size=UDim2.new(1,-20,0,20),Position=UDim2.new(0,10,1,-26),ZIndex=21})
+local gSub=label(gp,"",15,T.Muted,{Size=UDim2.new(1,-20,0,20),Position=UDim2.new(0,10,1,-27),ZIndex=21,FontFace=K.F})
 local function showGold(on)
-	TS:Create(gp,TweenInfo.new(on and 0.45 or 0.35,on and Enum.EasingStyle.Back or Enum.EasingStyle.Quad,on and Enum.EasingDirection.Out or Enum.EasingDirection.In),{Position=UDim2.new(0.5,0,0,on and 64 or -140)}):Play()
+	local _,bar=K.topbar() local x,y,k,v=0,K.isTouch() and 134 or 64,rootScale.Scale,K.view() -- tablets: under the level
+	if K.isPhone() then -- between the menu and the depth; on short phones under the menu
+		local left,right=306,v.X-156
+		if right-left>=gp.Size.X.Offset*k then x,y=((left+right)/2-v.X/2)/k,bar/k+8 else y=(bar+68)/k end
+	end
+	player:SetAttribute("EventPanel",on or nil) -- on phones the goal bar makes room for it
+	if on then gp.Position=UDim2.new(0.5,x,0,-140) end
+	K.D.tw(gp,on and 0.45 or 0.35,{Position=UDim2.new(0.5,on and x or gp.Position.X.Offset,0,on and y or -140)},on and Enum.EasingStyle.Back or Enum.EasingStyle.Quad,on and Enum.EasingDirection.Out or Enum.EasingDirection.In)
 end
 -- world marker
 local markerPart=Instance.new("Part") markerPart.Anchored=true markerPart.CanCollide=false markerPart.CanQuery=false markerPart.CanTouch=false markerPart.Transparency=1 markerPart.Size=Vector3.one
@@ -101,9 +108,9 @@ RunService.RenderStepped:Connect(function()
 	end
 	if hrp then
 		local d=math.floor((hrp.Position-gold.pos).Magnitude+0.5)
-		mDist.Text=inside and "IN RANGE" or (d.."m")
+		mDist.Text=inside and "In range" or (d.." m")
 		mDist.TextColor3=inside and Color3.fromRGB(140,255,170) or T.Cream
-		gSub.Text=inside and "YOU'RE IN! Stay inside the ring..." or ("Swim into the ring  ·  "..d.."m away  ·  "..gold.depth.."m deep")
+		gSub.Text=inside and "You're in! Stay inside the ring." or ("Swim into the ring: "..d.." m away, "..gold.depth.." m deep")
 		gSub.TextColor3=inside and Color3.fromRGB(140,255,170) or T.Muted
 	end
 	edgeSt.Color=GOLD
@@ -130,7 +137,7 @@ local function makeSlot(i,x,name)
 	local sc=Instance.new("UIScale",b)
 	local port=K.plate(b,{Size=UDim2.fromScale(1,1)}) port.ClipsDescendants=true K.sprite(port,"glow",i==1 and K.RAR.Legendary[1] or K.RAR.Rare[1],0.35,{Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromScale(1.2,1.2)}) K.ring(b,false)
 	local key=label(b,tostring(i),16,T.Cream,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(18,18),Size=UDim2.fromOffset(24,24),BackgroundTransparency=0.25,BackgroundColor3=K.INK,ZIndex=12})
-	T.corner(key,6) key.TextSize=13
+	T.corner(key,6) key.TextSize=13 key.Visible=not K.isTouch()
 	local nm=label(b,name,15,T.Cream,{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,0,-4),Size=UDim2.fromOffset(150,18),ZIndex=12,TextTransparency=1})
 	local cool=Instance.new("Frame",b) cool.AnchorPoint=Vector2.new(0.5,0.5) cool.Position=UDim2.fromScale(0.5,0.5) cool.Size=UDim2.fromScale(1,1) cool.BackgroundColor3=Color3.fromRGB(6,16,34) cool.BackgroundTransparency=0.35 cool.BorderSizePixel=0 cool.ZIndex=10 cool.Visible=false T.corner(cool,34)
 	local coolT=label(cool,"",22,T.Cream,{Size=UDim2.fromScale(1,1),ZIndex=11})
@@ -196,7 +203,7 @@ end
 local res,resSt=panel(root,UDim2.fromOffset(420,150),UDim2.fromScale(0.5,0.3),Vector2.new(0.5,0.5),GOLD) res.Visible=false res.ZIndex=45
 local resSc=Instance.new("UIScale",res)
 local resHead=Instance.new("ImageLabel",res) resHead.BackgroundColor3=Color3.fromRGB(12,30,64) resHead.Size=UDim2.fromOffset(96,96) resHead.Position=UDim2.fromOffset(22,27) resHead.ZIndex=46 T.corner(resHead,48) local rhs=Instance.new("UIStroke",resHead) rhs.Color=GOLD rhs.Thickness=3
-local resTitle=label(res,"WINNER",18,GOLD,{Size=UDim2.new(1,-140,0,22),Position=UDim2.fromOffset(130,24),TextXAlignment=Enum.TextXAlignment.Left,ZIndex=46})
+local resTitle=label(res,"Winner",18,GOLD,{Size=UDim2.new(1,-140,0,22),Position=UDim2.fromOffset(130,24),TextXAlignment=Enum.TextXAlignment.Left,ZIndex=46})
 local resName=label(res,"",32,T.Cream,{Size=UDim2.new(1,-140,0,40),Position=UDim2.fromOffset(130,46),TextXAlignment=Enum.TextXAlignment.Left,TextScaled=true,ZIndex=46})
 local resSub=label(res,"",16,T.Muted,{Size=UDim2.new(1,-140,0,40),Position=UDim2.fromOffset(130,90),TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,ZIndex=46})
 
@@ -290,33 +297,51 @@ RunService.RenderStepped:Connect(function()
 	local pLeft=ar.pickReadyAt-t
 	s2.cool.Visible=pLeft>0 s2.coolT.Text=string.format("%.1f",math.max(pLeft,0))
 	if gunEq then mouse.Icon=(hLeft>0 or ammo<=0) and "rbxasset://textures/GunWaitCursor.png" or "rbxasset://textures/GunCursor.png" else mouse.Icon="" end
-	if ammo>0 then hint.Text=gunEq and "Click to fire. 2 hits knock a diver out" or (pickEq and "Knock someone out to win a harpoon" or "Press 1 for harpoon, 2 for pickaxe") hint.TextColor3=K.WHITE end
+	if ammo>0 then hint.Text=gunEq and (K.isTouch() and "Tap" or "Click").." to fire. 2 hits knock a diver out" or (pickEq and "Knock someone out to win a harpoon" or K.isTouch() and "Tap the harpoon or the pickaxe" or "Press 1 for harpoon, 2 for pickaxe") hint.TextColor3=K.WHITE end
 end)
+
+------------------------------------------------------------------ jumps between the reef, the arena and the island
+local function clearFlash() if flash.BackgroundTransparency<1 then TS:Create(flash,TweenInfo.new(0.7),{BackgroundTransparency=1}):Play() end end
+-- a short dark screen on the way home: the far land still draws roughly for a second after the jump
+local veilGui=Instance.new("ScreenGui") veilGui.Name="ArenaVeil" veilGui.ResetOnSpawn=false veilGui.IgnoreGuiInset=true veilGui.DisplayOrder=65 veilGui.Enabled=false veilGui.Parent=player.PlayerGui
+local veil=Instance.new("Frame",veilGui) veil.Size=UDim2.fromScale(1,1) veil.BackgroundColor3=K.INK veil.BorderSizePixel=0 veil.BackgroundTransparency=1
+local veilId=0
+local function goHome(after)
+	veilId+=1 local my=veilId
+	task.wait(after) if my~=veilId then return end
+	veilGui.Enabled=true K.D.tw(veil,0.3,{BackgroundTransparency=0})
+	local back=false local c=player.CharacterAdded:Connect(function() back=true end)
+	local t=os.clock() while not back and os.clock()-t<5 do task.wait(0.05) end c:Disconnect()
+	task.wait(1) K.D.tw(veil,0.5,{BackgroundTransparency=1})
+	task.wait(0.5) if my==veilId then veilGui.Enabled=false end
+end
 
 ------------------------------------------------------------------ messages
 GE.OnClientEvent:Connect(function(m)
 	if type(m)~="table" then return end
 	if m.t=="spawn" then
+		local ts=player:GetAttribute("TutorialStep") if ts and ts~="done" then return end -- first learn to mine; the next one comes soon enough
 		gold={active=true,pos=m.pos,radius=m.radius,endsAt=m.endsAt,total=math.max(m.endsAt-now(),1),depth=m.depth or 0}
-		gTitle.Text="GOLDEN CORAL HAS APPEARED" gst.Color=GOLD
+		gTitle.Text="The Golden Coral is here" gst.Color=GOLD
 		markerPart.Position=m.pos markerPart.Parent=cam marker.Enabled=true
 		showGold(true) gpSc.Scale=1.2 TS:Create(gpSc,TweenInfo.new(0.5,Enum.EasingStyle.Back),{Scale=1}):Play()
 		sfx("rbxasset://sounds/electronicpingshort.wav",0.7,0.5) task.delay(0.15,function() sfx("rbxasset://sounds/electronicpingshort.wav",0.6,0.75) end)
 	elseif m.t=="claimed" then
-		endGold(m.n.." divers pulled into the Coral Arena!",2.5)
+		endGold(m.n==1 and "Into the Coral Arena you go!" or m.n.." divers go to the Coral Arena!",2.5)
 	elseif m.t=="pulled" then
 		flash.BackgroundTransparency=1 TS:Create(flash,TweenInfo.new(0.5),{BackgroundTransparency=0}):Play()
 		sfx("rbxasset://sounds/electronicpingshort.wav",0.6,0.35)
-		task.delay(1.1,function() TS:Create(flash,TweenInfo.new(0.8),{BackgroundTransparency=1}):Play() end)
+		task.delay(3.5,clearFlash) -- in case no battle starts
 	elseif m.t=="solo" then
 		local me=m.userId==player.UserId
-		endGold(me and ("It's yours! +"..K.fmt(m.pearls).." pearls, +"..m.xp.." XP") or (m.name.." claimed the Golden Coral alone"),3.5)
+		endGold(me and ("It's yours! +"..K.fmt(m.pearls).." pearls, +"..m.xp.." XP") or (m.name.." claimed it alone"),3.5)
 		if me then sfx("rbxasset://sounds/electronicpingshort.wav",0.7,1) end
 	elseif m.t=="fade" then
-		endGold("Nobody reached it. The Golden Coral sank away...",2.5)
+		endGold("Nobody reached it. It sank back down.",2.5)
 	elseif m.t=="arena" then
 		ar.active=true ar.startAt=m.startAt ar.endsAt=m.endsAt ar.alive=m.alive ar.hCd=m.hCd or 2.5 ar.pCd=m.pCd or 1.5 ar.localReady=0 ar.pickReadyAt=0
 		top.Visible=true bar.Visible=true lastAmmo=nil refreshAmmo()
+		task.delay(1,clearFlash) -- the islands need a moment to draw after the jump
 		task.spawn(function()
 			task.wait(0.6)
 			for i=3,1,-1 do
@@ -326,7 +351,7 @@ GE.OnClientEvent:Connect(function(m)
 			end
 			local w=ar.startAt-now() if w>0 then task.wait(w) end
 			if not ar.active then return end
-			doShout("FIGHT!",T.Coral,92,1) sfx("rbxasset://sounds/electronicpingshort.wav",0.8,0.6)
+			doShout("Fight!",T.Coral,92,1) sfx("rbxasset://sounds/electronicpingshort.wav",0.8,0.6)
 			equipSlot(1)
 		end)
 	elseif m.t=="feed" then
@@ -337,7 +362,9 @@ GE.OnClientEvent:Connect(function(m)
 		elseif m.weapon=="pick" then addFeed(k.." smashed "..v.." <font color='#7FE3F0'>(+1 harpoon)</font>")
 		elseif m.weapon=="left" then addFeed(v.." left the arena")
 		else addFeed(k and (k.." knocked "..v.." into the abyss") or (v.." fell into the abyss")) end
-		if m.victim==player.DisplayName then doShout("ELIMINATED",RED,64,2) stopArena() end
+		if m.victim==player.DisplayName then doShout("Knocked out",RED,64,2) stopArena() task.spawn(goHome,Players.RespawnTime-0.6) end
+	elseif m.t=="home" then
+		goHome(0)
 	elseif m.t=="hit" then
 		showHit(m.kill) sfx(HIT_SFX,m.kill and 0.9 or 0.6,m.kill and 0.7 or 1.1)
 		if m.kill then doShout("KO!",RED,72,0.7) end
@@ -345,17 +372,17 @@ GE.OnClientEvent:Connect(function(m)
 		edgeSt.Color=RED edgeSt.Transparency=0.1 TS:Create(edgeSt,TweenInfo.new(0.6),{Transparency=1}):Play()
 		sfx(HIT_SFX,0.7,0.8)
 	elseif m.t=="bonus" then
-		doShout("+1 HARPOON",T.Aqua,56,1.1) sfx("rbxasset://sounds/electronicpingshort.wav",0.6,1.3)
+		doShout("+1 harpoon",T.Aqua,56,1.1) sfx("rbxasset://sounds/electronicpingshort.wav",0.6,1.3)
 	elseif m.t=="result" then
 		local wasIn=ar.active stopArena()
 		if m.winner then
-			resTitle.Text=wasIn and "CORAL ARENA WINNER" or "CORAL ARENA"
+			resTitle.Text="Coral Arena winner"
 			resName.Text=m.winner
-			resSub.Text=(m.winnerId==player.UserId) and ("+"..K.fmt(m.pearls).." pearls  ·  +"..m.xp.." XP  ·  "..m.kills.." KOs") or (m.kills.." KOs  ·  won "..K.fmt(m.pearls).." pearls")
+			resSub.Text=(m.winnerId==player.UserId) and ("+"..K.fmt(m.pearls).." pearls, +"..m.xp.." XP and "..m.kills..(m.kills==1 and " KO" or " KOs")) or (m.kills..(m.kills==1 and " KO" or " KOs")..", won "..K.fmt(m.pearls).." pearls")
 			resHead.Image=""
 			task.spawn(function() local ok,img=pcall(function() return Players:GetUserThumbnailAsync(m.winnerId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size150x150) end) if ok then resHead.Image=img end end)
 		else
-			resTitle.Text="CORAL ARENA" resName.Text="No winner" resSub.Text="Everyone sank. The arena keeps its gold." resHead.Image=""
+			resTitle.Text="Coral Arena" resName.Text="No winner" resSub.Text="Everyone sank. The arena keeps its gold." resHead.Image=""
 		end
 		res.Visible=true resSc.Scale=0.6 TS:Create(resSc,TweenInfo.new(0.45,Enum.EasingStyle.Back),{Scale=1}):Play()
 		if m.winnerId==player.UserId then sfx("rbxasset://sounds/electronicpingshort.wav",0.8,0.8) task.delay(0.18,function() sfx("rbxasset://sounds/electronicpingshort.wav",0.8,1.2) end) end

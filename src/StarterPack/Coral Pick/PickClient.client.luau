@@ -15,7 +15,11 @@ local reef = workspace:WaitForChild("Ocean"):WaitForChild("Reef")
 local equipped, holding, lastSwing, target = false, false, 0, nil
 
 -- ================= the card over the coral you're aiming at
+-- a new diver gets a new pick: clear what the last one left behind
+for _, g in plr:WaitForChild("PlayerGui"):GetChildren() do if g.Name == "CoralCard" then g:Destroy() end end
+for _, h in game:GetService("CollectionService"):GetTagged("PickOutline") do h:Destroy() end
 local outline = Instance.new("Highlight")
+outline:AddTag("PickOutline")
 outline.FillTransparency, outline.OutlineTransparency, outline.DepthMode, outline.Enabled = 1, 0.15, Enum.HighlightDepthMode.Occluded, false
 local card = K.new("BillboardGui", plr:WaitForChild("PlayerGui"), {Name = "CoralCard", ResetOnSpawn = false, AlwaysOnTop = true, LightInfluence = 0, Size = UDim2.fromOffset(260, 70), StudsOffsetWorldSpace = Vector3.new(0, 4.6, 0), Enabled = false})
 local name = K.text(card, "", 19, nil, {Size = UDim2.new(1, 0, 0, 26), TextXAlignment = K.MID}, K.H)
@@ -68,7 +72,7 @@ local function aim()
 	local m = hit and hit.Instance:IsDescendantOf(reef) and modelOf(hit.Instance)
 	if m and open(m) and (m:GetPivot().Position - hrp.Position).Magnitude <= C.PickRange then return m end
 	-- nothing under the pointer: the nearest coral in front of you
-	local best, bd = nil, C.PickRange * 0.8
+	local best, bd = nil, C.PickRange * 0.95
 	for _, c in reef:GetChildren() do
 		if open(c) then
 			local d = c:GetPivot().Position - hrp.Position
@@ -117,9 +121,3 @@ RunService.Heartbeat:Connect(function()
 end)
 tool.Destroying:Connect(function() card:Destroy() outline:Destroy() end)
 
-local function tint()
-	local it, tip = S.ById[plr:GetAttribute("Pick") or "coral"], tool:FindFirstChild("Tip")
-	if it and tip then tip.Color = it.color end
-end
-tint()
-plr:GetAttributeChangedSignal("Pick"):Connect(tint)

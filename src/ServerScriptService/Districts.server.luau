@@ -64,14 +64,13 @@ prompt(brew,"Brew potions","Cauldron","brew")
 prompt(primary(wheel),"Spin","Daily Wheel","spin")
 prompt(primary(ferry),"Board","Ferry to Reef II","ferry")
 
--- Reef II: a rowboat by the cay takes you home
+-- Reef II: the ferry at the cay's pier takes you home
 task.spawn(function()
 	local sp=workspace:WaitForChild("World",10) and workspace.World:WaitForChild("Reef2",10) and workspace.World.Reef2:WaitForChild("Reef2Spawn",10)
 	if not sp then return end
-	local post=sp.Parent:FindFirstChild("ReturnPost") or Instance.new("Part") post.Name="ReturnPost" post.Anchored=true post.Size=Vector3.new(1,5,1) post.Material=Enum.Material.Wood post.Color=Color3.fromRGB(96,64,38)
-	post.CFrame=sp.CFrame*CFrame.new(6,1.5,0) post.Parent=sp.Parent
+	local post=primary(sp.Parent:WaitForChild("Ferry"))
 	local pp=Instance.new("ProximityPrompt") pp.ActionText="Sail home" pp.ObjectText="Ferry to the island" pp.MaxActivationDistance=14 pp.RequiresLineOfSight=false pp.Parent=post
-	pp.Triggered:Connect(function(plr) Ev:FireClient(plr,"sail","home") task.delay(1.2,function() local c=plr.Character if c then c:PivotTo(ferry:GetPivot()*CFrame.new(0,8,-14)) end end) end)
+	pp.Triggered:Connect(function(plr) Ev:FireClient(plr,"sail","home") task.delay(1.2,function() local c=plr.Character if c then c:PivotTo(ferry:GetPivot()*CFrame.new(9.3,6.8,4)*CFrame.Angles(0,math.pi,0)) end end) end)
 end)
 
 -- Trading Plaza has no stall yet: build a small ledger desk with a sign in the middle of the plaza
@@ -117,14 +116,14 @@ local function bookOfRarity(r) local t={} for _,sp in ipairs(Cat.Book) do if sp.
 
 -- ================= Crafting & potions =================
 local CRAFT={
-	{id="net",name="Reinforced Net",desc="+10 bag space (forever). Up to 3.",max=3,attr="S_CraftBag",step=10,cost={reef_common=25,reef_uncommon=10},pearls=20000},
-	{id="valve",name="Brass Air Valve",desc="+10 air (forever). Up to 3.",max=3,attr="S_CraftAir",step=10,cost={reef_uncommon=15,tidepipe_organ=8},pearls=100000},
-	{id="lens",name="Book Lens",desc="+15% pearls from selling (forever).",max=1,attr="S_CraftLens",step=1,cost={tidepipe_organ=20,reef_epic=6},pearls=1000000},
+	{id="net",name="Reinforced Net",desc="+10 bag space",max=3,attr="S_CraftBag",step=10,cost={reef_common=25,reef_uncommon=10},pearls=20000},
+	{id="valve",name="Brass Air Valve",desc="+10 seconds of air",max=3,attr="S_CraftAir",step=10,cost={reef_uncommon=15,tidepipe_organ=8},pearls=100000},
+	{id="lens",name="Book Lens",desc="+15% pearls from selling",max=1,attr="S_CraftLens",step=1,cost={tidepipe_organ=20,reef_epic=6},pearls=1000000},
 }
 local POTIONS={
-	{id="pearl",name="Pearl Tonic",desc="2x pearls from selling for 10 min",attr="S_PotPearl",mins=10,cost={reef_common=20},minutes=MIN.Tonic},
-	{id="xp",name="Sage Draught",desc="2x XP for 10 min",attr="S_PotXP",mins=10,cost={reef_uncommon=12},minutes=MIN.Draught},
-	{id="air",name="Deep Lung",desc="+30 air for 10 min",attr="S_PotAir",mins=10,cost={tidepipe_organ=8},minutes=MIN.DeepLung},
+	{id="pearl",name="Pearl Tonic",desc="2x pearls from selling",attr="S_PotPearl",mins=10,cost={reef_common=20},minutes=MIN.Tonic},
+	{id="xp",name="Sage Draught",desc="2x XP",attr="S_PotXP",mins=10,cost={reef_uncommon=12},minutes=MIN.Draught},
+	{id="air",name="Deep Lung",desc="+30 seconds of air",attr="S_PotAir",mins=10,cost={tidepipe_organ=8},minutes=MIN.DeepLung},
 }
 local function priceOf(plr,r) return r.minutes and Eco.pearls(plr,r.minutes) or r.pearls or 0 end
 local function canPay(plr,r) if pearls(plr).Value<priceOf(plr,r) then return false,"Not enough pearls" end
@@ -165,12 +164,29 @@ local RUSH_LEN,RUSH_MIN=60,(game:GetService("RunService"):IsStudio() and 1 or 2)
 local function rushBroadcast() local names={} for p in pairs(rush.queue) do table.insert(names,p.DisplayName) end
 	for _,p in ipairs(Players:GetPlayers()) do Ev:FireClient(p,"rush_lobby",{state=rush.state,players=names,need=RUSH_MIN}) end end
 local orbFolder=Instance.new("Folder") orbFolder.Name="RushOrbs" orbFolder.Parent=workspace
+-- the corals to grab: small copies of the real ones, inside an unseen ball that is easy to touch
+local RUSH_CORALS={"mint_bubble","sand_finger","ember_fan","glowvein_lattice","starlit_crown","pebble_brain","plum_feather"}
+local rushKit={}
+for _,id in ipairs(RUSH_CORALS) do
+	local t=game.ReplicatedStorage:WaitForChild("CoralTemplates"):FindFirstChild(id)
+	if t then
+		local m=t:Clone() local s=m:GetExtentsSize() m:ScaleTo(m:GetScale()*2.9/math.max(s.X,s.Y,s.Z))
+		for _,d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then d.Anchored=true d.CanCollide=false d.CanTouch=false d.CanQuery=false d.CastShadow=false
+			elseif d:IsA("Light") or d:IsA("ParticleEmitter") or d:IsA("LuaSourceContainer") then d:Destroy() end
+		end
+		table.insert(rushKit,m)
+	end
+end
 local function spawnOrb()
 	local c=pad.Position local a=rng:NextNumber(0,math.pi*2) local r=rng:NextNumber(8,48)
 	local x,z=c.X+math.cos(a)*r,c.Z+math.sin(a)*r
-	local o=Instance.new("Part") o.Name="RushCoral" o.Shape=Enum.PartType.Ball o.Size=Vector3.new(2.4,2.4,2.4) o.Anchored=true o.CanCollide=false
-	o.Material=Enum.Material.Neon o.Color=Color3.fromRGB(255,120,90) o.Position=Vector3.new(x,groundY(x,z)+2.4,z)
-	local l=Instance.new("PointLight",o) l.Color=o.Color l.Range=10 l.Brightness=1.5 l.Shadows=false
+	local o=Instance.new("Part") o.Name="RushCoral" o.Shape=Enum.PartType.Ball o.Size=Vector3.new(3.6,3.6,3.6) o.Anchored=true o.CanCollide=false o.CanQuery=false o.CastShadow=false
+	o.Transparency=1 o.Color=Color3.fromRGB(255,150,110) o.Position=Vector3.new(x,groundY(x,z)+1.7,z)
+	local m=rushKit[rng:NextInteger(1,#rushKit)]:Clone() m.Parent=o
+	local cf,s=m:GetBoundingBox() m:PivotTo(CFrame.new(x,o.Position.Y-1.7+s.Y/2,z)*CFrame.Angles(0,rng:NextNumber(0,6.28),0)*cf:ToObjectSpace(m:GetPivot()))
+	local glint=Instance.new("ParticleEmitter",o) glint.Texture="rbxassetid://109857987178165" glint.Rate=9 glint.Lifetime=NumberRange.new(0.7,1.3) glint.Speed=NumberRange.new(0.6,1.6) glint.SpreadAngle=Vector2.new(180,180) glint.LightEmission=1 glint.Color=ColorSequence.new(Color3.fromRGB(255,232,170)) glint.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(0.3,0.42),NumberSequenceKeypoint.new(1,0)})
+	local l=Instance.new("PointLight",o) l.Color=o.Color l.Range=10 l.Brightness=1.2 l.Shadows=false
 	o.Parent=orbFolder
 	local taken=false
 	o.Touched:Connect(function(hit)
@@ -197,8 +213,8 @@ local function runRush()
 	table.sort(list,function(a,b) return a.s>b.s end)
 	local results={}
 	for i,e in ipairs(list) do
-		local prize=Eco.pearls(e.p,(i==1 and e.s>0) and MIN.RushWin or math.min(MIN.RushPlay+e.s*MIN.RushEach,MIN.RushWin*0.8))
-		pearls(e.p).Value+=prize Progression.Award(e.p,40+e.s*6)
+		local prize=e.s==0 and 0 or Eco.pearls(e.p,i==1 and MIN.RushWin or math.min(MIN.RushPlay+e.s*MIN.RushEach,MIN.RushWin*0.8)) -- standing on the pad without playing pays nothing
+		pearls(e.p).Value+=prize if e.s>0 then Progression.Award(e.p,40+e.s*6) end
 		if i==1 and e.s>0 then bump(e.p,"S_RushWins") end
 		table.insert(results,{name=e.p.DisplayName,score=e.s,prize=prize})
 	end
@@ -280,6 +296,7 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 		local roll,i=rng:NextNumber(0,tot),1
 		for k,p in ipairs(PRIZES) do roll-=p.w if roll<=0 then i=k break end end
 		plr:SetAttribute("S_SpinAt",now()+SPIN_COOLDOWN)
+		wheel:SetAttribute("SpinAt",workspace:GetServerTimeNow()) -- the big wheel on the beach whirls for everyone
 		local won=PRIZES[i].give(plr) won.index=i
 		return true,won
 	elseif action=="spin_info" then
@@ -358,9 +375,7 @@ local HEAVY=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight
 local INK,ROW,SOFT,GOLD=Color3.fromRGB(8,10,20),Color3.fromRGB(28,33,56),Color3.fromRGB(168,178,204),Color3.fromRGB(255,200,72)
 local HEAD={["Top Collectors"]=Color3.fromRGB(222,150,36),["Book Masters"]=Color3.fromRGB(222,84,92),["Deepest Divers"]=Color3.fromRGB(48,112,206),["Arena Champions"]=Color3.fromRGB(214,58,122),["Rarest Finds"]=Color3.fromRGB(112,78,228)}
 local fmt=require(RS:WaitForChild("PearlIcon")).fmt local drawn={}
-local function drawBoard(face,title,sub,rows)
-	local sg=face:FindFirstChildOfClass("SurfaceGui") if not sg then return end
-	local key=HttpService:JSONEncode(rows) if drawn[face]==key then return end drawn[face]=key -- nothing changed: leave the board alone
+local function paintBoard(sg,title,sub,rows)
 	sg:ClearAllChildren()
 	local function make(class,parent,props) local o=Instance.new(class) if o:IsA("GuiObject") then o.BorderSizePixel=0 end for k,v in props do o[k]=v end o.Parent=parent return o end
 	local function text(parent,s,font,color,x,y,w,h,align) return make("TextLabel",parent,{BackgroundTransparency=1,Text=s,FontFace=font,TextColor3=color,TextScaled=true,Position=UDim2.fromScale(x,y),Size=UDim2.fromScale(w,h),TextXAlignment=align or Enum.TextXAlignment.Left}) end
@@ -374,7 +389,12 @@ local function drawBoard(face,title,sub,rows)
 		if r then text(f,r.name,BOLD,first and GOLD or Color3.new(1,1,1),0.14,0.22,0.52,0.56).TextTruncate=Enum.TextTruncate.AtEnd text(f,fmt(r.value),HEAVY,first and GOLD or Color3.new(1,1,1),0.68,0.22,0.28,0.56,Enum.TextXAlignment.Right) else text(f,"Nobody yet",BOLD,Color3.fromRGB(92,102,136),0.14,0.26,0.52,0.48) end
 	end
 end
+local function drawBoard(face,title,sub,rows) -- every side that has a screen
+	local key=HttpService:JSONEncode(rows) if drawn[face]==key then return end drawn[face]=key -- nothing changed: leave the board alone
+	for _,sg in ipairs(face:GetChildren()) do if sg:IsA("SurfaceGui") then paintBoard(sg,title,sub,rows) end end
+end
 local wall=D.TradingPlaza.LeaderboardWall
+local BY_SPAWN={["Top Collectors"]=isl:FindFirstChild("Leaderboard_TOPCOLLECTORS"),["Deepest Divers"]=isl:FindFirstChild("Leaderboard_DEEPESTDIVES")} -- the two you see when you arrive
 local sent,names={},{} -- what was last written for each player, and names already looked up
 Players.PlayerRemoving:Connect(function(p) sent[p.UserId]=nil end)
 local function push(st,name,p,v) local s=sent[p.UserId] or {} sent[p.UserId]=s if v<=0 or s[name]==v then return end if pcall(function() st:SetAsync(tostring(p.UserId),v) end) then s[name]=v end end
@@ -397,6 +417,7 @@ local function refreshBoards()
 				table.sort(rows,function(x,y) return x.value>y.value end)
 			end
 			drawBoard(face,name,cfg.sub,rows)
+			local near=BY_SPAWN[name] if near and near:FindFirstChild("Board") then drawBoard(near.Board,name,cfg.sub,rows) end
 		end
 	end
 end

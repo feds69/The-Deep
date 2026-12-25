@@ -2,7 +2,8 @@
 --   * Small parts (under 1.6 studs) cast no shadow. Nobody sees those shadows, but the graphics card draws every one.
 --   * The battle arena's decoration only exists on your screen while you're in a battle.
 --   * Deep under water the island above is taken away in small steps, and put back before you surface.
---   * Corals too far away to matter are taken away too (closer on phones). There are about 280, each made of up to 83 parts.
+--   * Corals and rocks too far away to matter are taken away too (closer on phones). There are about 280 corals of up to 83 parts, and 1,000 rocks.
+--   * The same goes for the island's coral gardens, the pearl wall and the gear on the shop wall: 3,700 little parts together.
 local RunService = game:GetService("RunService")
 if not game:IsLoaded() then game.Loaded:Wait() end
 local plr, cam = game:GetService("Players").LocalPlayer, workspace.CurrentCamera
@@ -39,9 +40,29 @@ local battle = set(decor)
 battle.away = plr:GetAttribute("InArena") ~= true
 plr:GetAttributeChangedSignal("InArena"):Connect(function() if plr:GetAttribute("InArena") then battle.now(false) else battle.away = true end end)
 
+local UIS = game:GetService("UserInputService")
+local function low() return plr:GetAttribute("SetLowGfx") == true or UIS.TouchEnabled and not UIS.MouseEnabled end
+local detail, skip = {}, {} -- only here while you are close enough to make them out: how close on a computer, and on a phone
+local function only(o, desktop, phone)
+	local at, n = Vector3.zero, 0
+	for _, d in o:GetDescendants() do if d:IsA("BasePart") then at += d.Position n += 1 end end
+	if n == 0 then return end
+	skip[o] = true
+	detail[#detail + 1] = {o = o, home = o.Parent, at = at / n, far = desktop, farPhone = phone, here = true}
+end
+do
+	local shops, life = island:FindFirstChild("Shops"), island:FindFirstChild("Life")
+	local wall, gear = shops and shops:FindFirstChild("PearlWall", true), shops and shops:FindFirstChild("GearDisplay", true)
+	if wall then only(wall, 200, 110) end
+	if gear then only(gear, 200, 110) end
+	local gardens = life and life:FindFirstChild("CoralGardens")
+	for _, c in gardens and gardens:GetChildren() or {} do only(c, 280, 120) end
+end
+
 local KEEP = {MainDock = true, DiveWay = true, SpawnLocation = true} -- where you come back up
 local above = {}
 local function collect(c, depth) -- big groups are split up, so no single step moves thousands of parts
+	if skip[c] then return end
 	local split = false
 	if depth < 5 and #c:GetDescendants() > 300 then
 		for _, x in c:GetChildren() do if x:IsA("Model") or x:IsA("Folder") then split = true collect(x, depth + 1) end end
@@ -57,21 +78,45 @@ RunService.Heartbeat:Connect(function()
 	if y < -46 and plr:GetAttribute("InArena") ~= true then land.away = true elseif y > -38 then land.away = false end
 	land.step(land.away and 2 or 8)
 end)
+task.spawn(function()
+	task.wait(5) -- the scripts that bring the pearl wall and the gear to life must find them first
+	while true do
+		local here, phone, moved = cam.CFrame.Position, low(), 0
+		for _, e in detail do
+			local want = not land.away and (e.at - here).Magnitude < (phone and e.farPhone or e.far) * (e.here and 1.1 or 1)
+			if want ~= e.here then
+				e.here = want
+				e.o.Parent = want and e.home or nil
+				moved += 1
+				if moved >= 3 then break end
+			end
+		end
+		task.wait(0.08)
+	end
+end)
 
--- ================= far corals
-local UIS = game:GetService("UserInputService")
-local reef = workspace:WaitForChild("Ocean"):WaitForChild("Reef")
+-- ================= far corals and rocks: the haze hides them anyway
+local ocean = workspace:WaitForChild("Ocean")
+local reef = ocean:WaitForChild("Reef")
+local function reach() return low() and 120 or 190 end
+local function nearest(list, n) -- the n closest ones, so what's right in front of you never comes last
+	table.sort(list, function(x, y) return x[1] < y[1] end)
+	for i = #list, n + 1, -1 do list[i] = nil end
+	return list
+end
+
 local gone = {} -- corals that are away right now
 local list, at = {}, 0
-local function reach() return (plr:GetAttribute("SetLowGfx") == true or UIS.TouchEnabled and not UIS.MouseEnabled) and 130 or 240 end
 task.spawn(function()
 	while true do
-		local here, far = cam.CFrame.Position, reach()
-		for m in gone do -- first bring back what is near again
-			if (m:GetPivot().Position - here).Magnitude < far then
-				gone[m] = nil
-				pcall(function() m.Parent = reef end) -- fails only if the server has removed it meanwhile
-			end
+		local here, far, back = cam.CFrame.Position, reach(), {}
+		for m in gone do
+			local d = (m:GetPivot().Position - here).Magnitude
+			if d < far then back[#back + 1] = {d, m} end
+		end
+		for _, e in nearest(back, 14) do
+			gone[e[2]] = nil
+			pcall(function() e[2].Parent = reef end) -- fails only if the server has removed it meanwhile
 		end
 		for _ = 1, 40 do
 			at += 1
@@ -85,3 +130,34 @@ task.spawn(function()
 		task.wait(0.05)
 	end
 end)
+
+local rocks = ocean:WaitForChild("ReefRocks", 20)
+if rocks then
+	local SIZE = 40 -- rocks come and go in blocks this big
+	local cells = {}
+	for _, p in rocks:GetChildren() do
+		if p:IsA("BasePart") then
+			local k = (p.Position / SIZE):Floor()
+			local c = cells[tostring(k)]
+			if not c then c = {at = (k + Vector3.one * 0.5) * SIZE, away = false} cells[tostring(k)] = c end
+			c[#c + 1] = p
+		end
+	end
+	while true do
+		local here, far, back, out = cam.CFrame.Position, reach() + 25, {}, 0
+		for _, c in cells do
+			local d = (c.at - here).Magnitude
+			if c.away and d < far then back[#back + 1] = {d, c}
+			elseif not c.away and d > far + 20 and out < 4 then
+				out += 1
+				c.away = true
+				for _, p in c do if typeof(p) == "Instance" then p.Parent = nil end end
+			end
+		end
+		for _, e in nearest(back, 4) do
+			e[2].away = false
+			for _, p in e[2] do if typeof(p) == "Instance" then pcall(function() p.Parent = rocks end) end end -- fails only for a piece that no longer exists
+		end
+		task.wait(0.05)
+	end
+end

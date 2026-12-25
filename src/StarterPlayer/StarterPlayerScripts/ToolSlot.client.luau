@@ -26,6 +26,14 @@ if not K.isTouch() then K.tag(port,"1",K.WHITE,{Position=UDim2.fromOffset(5,5),Z
 local name=U.text(holder,"",17,U.SHELL,{FontFace=K.H,AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,-28),Size=UDim2.fromOffset(180,22),ZIndex=8,TextTransparency=1,TextXAlignment=Enum.TextXAlignment.Center})
 local ns=Instance.new("UIStroke",name) ns.Thickness=1.5 ns.Color=Color3.fromRGB(5,20,30) ns.Transparency=1
 
+local shownFor,nameId=nil,0
+local function showName(key) -- the name shows for two seconds, then gets out of the way
+	if key==shownFor then return end
+	shownFor=key nameId+=1 local my=nameId
+	local function fade(on) TS:Create(name,TweenInfo.new(0.2),{TextTransparency=on and 0 or 1}):Play() TS:Create(ns,TweenInfo.new(0.2),{Transparency=on and 0.3 or 1}):Play() end
+	fade(key~=nil)
+	if key then task.delay(2,function() if my==nameId then fade(false) end end) end
+end
 local function currentTool()
 	local c=player.Character
 	local eq=c and c:FindFirstChildOfClass("Tool")
@@ -39,8 +47,7 @@ local function refresh()
 	if not tool then return end
 	local it=S.ById and S.ById[player:GetAttribute("Pick") or "coral"] name.Text=it and it.name or tool.Name
 	TS:Create(sc,TweenInfo.new(0.18,Enum.EasingStyle.Back),{Scale=1}):Play()
-	for _,o in ipairs({name}) do TS:Create(o,TweenInfo.new(0.2),{TextTransparency=eq and 0 or 1}):Play() end
-	TS:Create(ns,TweenInfo.new(0.2),{Transparency=eq and 0.3 or 1}):Play()
+	showName(eq and name.Text or nil)
 	ring.Visible=eq
 end
 local function toggle()
@@ -71,7 +78,21 @@ do
 	-- Roblox's jump button is 70 px on phones and 120 px on tablets; this sits to its left
 	K.onView(function() task.wait() local v=K.view() local small=math.min(v.X,v.Y)<=500 local px,x,y=small and 78 or 120,small and 110 or 188,small and 16 or 84 local k=rootScale.Scale mine.Size=UDim2.fromOffset(px/k,px/k) mine.Position=UDim2.new(1,-x/k,1,-y/k) end)
 end
-game:GetService("RunService").Heartbeat:Connect(function() local h=player.Character and player.Character:FindFirstChild("HumanoidRootPart") mine.Visible=K.isTouch() and h~=nil and h.Position.Y<-1 and holder.Visible end)
+-- the pick comes out by itself when you dive, and when you click under water with empty hands (after a respawn it sits in the backpack)
+local wet,byMouse=false,false
+local function canMine() return wet and player:GetAttribute("IntroDone")==true and not player:GetAttribute("InArena") end
+local function takeOut()
+	local tool,eq=currentTool() local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if tool and not eq and hum and hum.Health>0 then hum:EquipTool(tool) end
+end
+UIS.InputBegan:Connect(function(i,gp) if gp or i.UserInputType~=Enum.UserInputType.MouseButton1 or not canMine() then return end local tool,eq=currentTool() if tool and not eq then byMouse=true hold:Fire(true) end end)
+UIS.InputEnded:Connect(function(i) if byMouse and i.UserInputType==Enum.UserInputType.MouseButton1 then byMouse=false hold:Fire(false) end end)
+game:GetService("RunService").Heartbeat:Connect(function()
+	local h=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	mine.Visible=K.isTouch() and h~=nil and h.Position.Y<-1 and holder.Visible
+	local now=h~=nil and h.Position.Y<-2
+	if now~=wet then wet=now if canMine() then takeOut() end end
+end)
 -- hide while the intro plays, and while in the Coral Arena (EventUI shows its own 2-slot bar)
 local introDone=false
 local function vis() gui.Enabled=introDone and not player:GetAttribute("InArena") end

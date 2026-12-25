@@ -21,7 +21,7 @@ local A=arena:GetAttribute("Center")
 
 local CFG={
 	Interval=900, Countdown=15, Radius=10,
-	StartDelay=3, RoundTime=150, SoloRoundTime=60,
+	StartDelay=3.5, RoundTime=150, SoloRoundTime=60,
 	HarpoonDamage=50, HarpoonCooldown=2.5, StartShots=2, MaxShots=5, HarpoonRange=220, HarpoonSpeed=210,
 	PickDamage=25, PickCooldown=1.5, PickRange=8,
 	WinPearls=500, WinXP=400, KillXP=80, PlayXP=60, SoloPearls=250, SoloXP=150,
@@ -218,7 +218,7 @@ local function finish()
 		if st.conn then st.conn:Disconnect() end
 		if plr.Parent then
 			plr:SetAttribute("Harpoons",nil)
-			if st.alive then st.alive=false plr:SetAttribute("InArena",false) task.spawn(function() pcall(function() plr:LoadCharacter() end) end) end
+			if st.alive then st.alive=false GE:FireClient(plr,{t="home"}) task.delay(0.45,function() plr:SetAttribute("InArena",false) pcall(function() plr:LoadCharacter() end) end) end
 		end
 	end
 	proj:ClearAllChildren()
@@ -292,8 +292,8 @@ HF.OnServerEvent:Connect(function(plr,aim)
 	params.FilterDescendantsInstances={ch,proj,arena:FindFirstChild("Decor"),arena:FindFirstChild("Ambience")}
 	local r=workspace:Spherecast(origin,0.75,dir*CFG.HarpoonRange,params)
 	local hitPos=r and r.Position or origin+dir*CFG.HarpoonRange
-	local vh=r and r.Instance:FindFirstAncestorWhichIsA("Model")
-	local vhum=vh and vh:FindFirstChildOfClass("Humanoid")
+	local vh=r and r.Instance -- climb to the diver: goggles, tanks and held tools are models of their own inside the character
+	local vhum repeat vh=vh and vh.Parent vhum=vh and vh:FindFirstChildOfClass("Humanoid") until vhum or not vh or vh==workspace
 	local muzzle=tool:FindFirstChild("Handle") and tool.Handle:FindFirstChild("MuzzleAtt")
 	local from=muzzle and muzzle.WorldPosition or origin
 	local travel=(hitPos-from).Magnitude/CFG.HarpoonSpeed
@@ -341,7 +341,9 @@ local function runEvent(mode)
 		local inside={}
 		for _,plr in ipairs(Players:GetPlayers()) do
 			local _,hrp,hum=parts(plr)
-			if hrp and hum and hum.Health>0 and (hrp.Position-center).Magnitude<=CFG.Radius+1 then table.insert(inside,plr) end
+			local ts=plr:GetAttribute("TutorialStep")
+			local learning=ts~=nil and ts~="done" -- never pull somebody out of their tutorial into a battle
+			if hrp and hum and hum.Health>0 and not learning and (hrp.Position-center).Magnitude<=CFG.Radius+1 then table.insert(inside,plr) end
 		end
 		if #inside>=2 or (mode=="solo" and #inside==1) then
 			GE:FireAllClients({t="claimed",n=#inside})

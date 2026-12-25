@@ -7,6 +7,17 @@ local function mine(bookOnly) local out={} local inv=plr:FindFirstChild("Invento
 	table.sort(out,function(a,b) local x,y=Cat.Rarities[a.sp.rarity].order,Cat.Rarities[b.sp.rarity].order if x~=y then return x>y end return a.sp.id<b.sp.id end) return out end
 local function strip(p,props) local s=K.scroll(p,props,"X") K.new("UIListLayout",s,{FillDirection=Enum.FillDirection.Horizontal,Padding=UDim.new(0,8),SortOrder=Enum.SortOrder.LayoutOrder}) K.new("UIPadding",s,{PaddingLeft=UDim.new(0,4),PaddingTop=UDim.new(0,4),PaddingRight=UDim.new(0,4)}) return s end
 local function coralCard(p,sp,order,w,h,cb) return K.card(p,sp.rarity,sp.name,function(b,pr) return K.coral(b,sp.id,pr,0.94) end,{ns=15,vy=0.38,vh=0.62,cb=cb,props={Name=sp.id,LayoutOrder=order,Size=UDim2.fromOffset(w,h),ZIndex=6}}) end
+-- shows a list of corals in a strip: {sp=, n=, act=, on=, off=, order=}. Cards stay when the list changes, so their pictures don't blink at every click
+local acts=setmetatable({},{__mode="k"})
+local function fill(s,list,w,h)
+	local keep={}
+	for i,e in list do local id=e.sp.id keep[id]=true
+		local c=s:FindFirstChild(id) if not c then c=coralCard(s,e.sp,i,w,h,function() local f=acts[s:FindFirstChild(id)] if f then f() end end) end
+		c.LayoutOrder=e.order or i acts[c]=e.act K.count(c,e.n) K.ring(c,e.on==true)
+		local off=c:FindFirstChild("Off") or K.box(c,K.INK,10,{Name="Off",Size=UDim2.fromScale(1,1),BackgroundTransparency=0.4,ZIndex=12}) off.Visible=e.off==true
+	end
+	for _,c in s:GetChildren() do if c:IsA("TextButton") and not keep[c.Name] then c:Destroy() end end
+end
 
 -- ================= BREED
 local TIME={Common=30,Uncommon=60,Rare=120,Epic=240,Legendary=480}
@@ -40,9 +51,10 @@ local Breed Breed=K.win("Breed","BreedUI","Breed coral","pink",1240,754,function
 			local ok=A and B K.button(stage,"Breed",ok and K.HEAD.pink[1] or K.QUIET,{Name="Go",Position=UDim2.fromOffset(1014,146-a/2),Size=UDim2.fromOffset(166,76),ZIndex=7},function() if not ok or busy then return end busy=true local good,res=Fn:InvokeServer("breed",picked[1],picked[2]) busy=false if good then K.sfx("Buy") picked={} task.wait(0.1) else K.toast(tostring(res),"",RED) end refresh() end,26) K.text(stage,"Uses both corals",14,K.SOFT,{Position=UDim2.fromOffset(1006,228-a/2),Size=UDim2.fromOffset(182,24),TextXAlignment=K.MID,ZIndex=7})
 		end
 		local growing=until_>0 local first=picked[1] and Cat.ById[picked[1] ] title.Text=growing and "Your corals" or "Pick two of the same rarity" note.Text=growing and "Wait for this pair before you start another" or first and "Only "..first.rarity.." can go with this one" or ""
-		K.wipe(bag) local list=mine(true) empty.Visible=#list==0
+		local list=mine(true) empty.Visible=#list==0
 		for i,e in list do local used=0 for _,id in picked do if id==e.sp.id then used+=1 end end local off=growing or (first and first.rarity~=e.sp.rarity) or e.n-used<=0
-			local c=coralCard(bag,e.sp,i,165,206-b2,function() if off then return end if #picked<2 then picked[#picked+1]=e.sp.id refresh() end end) K.count(c,e.n-used) if used>0 then K.ring(c,true) end if off then K.box(c,K.INK,10,{Size=UDim2.fromScale(1,1),BackgroundTransparency=0.4,ZIndex=12}) end end
+			list[i]={sp=e.sp,n=e.n-used,on=used>0,off=off,act=function() if off then return end if #picked<2 then picked[#picked+1]=e.sp.id refresh() end end} end
+		fill(bag,list,165,206-b2)
 	end
 	W.onClose=function() picked={} end
 	return refresh
@@ -56,7 +68,7 @@ local Trade Trade=K.win("Trade","TradeUI","Trade","teal",1240,754,function(W)
 	local p,a=W.panel,math.floor(W.cut*0.61) local b2=W.cut-a -- on phones both offers give up a, the bag strip b2
 	local lobby=K.new("Frame",p,{Name="Lobby",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)}) local deal=K.new("Frame",p,{Name="Deal",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),Visible=false})
 	local LZ=K.scene(lobby,2,{Position=UDim2.fromOffset(20,98),Size=UDim2.fromOffset(1200,636-W.cut)},{r=12,top=0.45,bottom=0.3,dust=30,seed=2}) K.edge(LZ,K.LINE,1.5,0.3) K.text(LZ,"Who do you want to trade with?",26,nil,{Position=UDim2.fromOffset(24,18),Size=UDim2.fromOffset(700,38),ZIndex=6},K.H)
-	local people=K.scroll(LZ,{Position=UDim2.fromOffset(20,70),Size=UDim2.new(1,-36,1,-90),ZIndex=6}) K.new("UIListLayout",people,{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder}) K.new("UIPadding",people,{PaddingTop=UDim.new(0,3),PaddingLeft=UDim.new(0,3),PaddingRight=UDim.new(0,12)}) local none=K.text(LZ,"Nobody else is at the Trade shop right now. Bring a friend here to swap corals and pearls.",20,nil,{Position=UDim2.fromScale(0.2,0),Size=UDim2.fromScale(0.6,1),TextWrapped=true,TextXAlignment=K.MID,Visible=false,ZIndex=7})
+	local people=K.scroll(LZ,{Position=UDim2.fromOffset(20,70),Size=UDim2.new(1,-36,1,-90),ZIndex=6}) K.new("UIListLayout",people,{Padding=UDim.new(0,10),SortOrder=Enum.SortOrder.LayoutOrder}) K.new("UIPadding",people,{PaddingTop=UDim.new(0,3),PaddingLeft=UDim.new(0,3),PaddingRight=UDim.new(0,12)}) local none=K.plate(LZ,{Name="Nobody",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.52),Size=UDim2.fromOffset(600,156),Visible=false,ZIndex=7}) K.text(none,"Nobody here to trade with yet",28,nil,{Position=UDim2.fromOffset(0,32),Size=UDim2.new(1,0,0,36),TextXAlignment=K.MID,ZIndex=8},K.H) K.text(none,"Bring a friend here to swap corals and pearls.",18,K.SOFT,{Position=UDim2.fromOffset(20,78),Size=UDim2.new(1,-40,0,48),TextWrapped=true,TextXAlignment=K.MID,ZIndex=8})
 	local sides={} for i=1,2 do local Z=K.scene(deal,i,{Position=UDim2.fromOffset(20+(i-1)*605,98),Size=UDim2.fromOffset(595,372-a)},{r=12,top=0.35,bottom=0.2,dust=16,seed=i+2}) K.edge(Z,K.LINE,1.5,0.3) local ok=K.new("Frame",Z,{BackgroundTransparency=1,Position=UDim2.fromOffset(3,3),Size=UDim2.new(1,-6,1,-6),Visible=false,ZIndex=8}) K.corner(ok,10) K.new("UIStroke",ok,{Color=K.GREEN,Thickness=3,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 		local h=K.text(Z,"",24,nil,{Position=UDim2.fromOffset(20,14),Size=UDim2.fromOffset(400,36),TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=6},K.H) local tag=K.tag(Z,"",K.SOFT,{AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-16,0,20),ZIndex=6}) local s=strip(Z,{Position=UDim2.fromOffset(14,58),Size=UDim2.new(1,-28,0,220-a),ZIndex=6})
 		local m=K.well(Z,{Position=UDim2.fromOffset(18,284-a),Size=UDim2.fromOffset(559,70),ZIndex=6}) K.pearl(m,40,{AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,16,0.5,0),ZIndex=7}) local money
@@ -75,10 +87,10 @@ local Trade Trade=K.win("Trade","TradeUI","Trade","teal",1240,754,function(W)
 			return end
 		local st=trade.state if not st then return end
 		for i,w in {st.me,st.them} do local s=sides[i] s.h.Text=i==1 and "You give" or w.name.." gives" s.ok.Visible=w.ready==true local l=s.tag:FindFirstChildOfClass("TextLabel") l.Text=w.ready and "Ready" or "Still choosing" l.TextColor3=w.ready and K.GREEN or K.SOFT
-			if i==2 or not s.money:IsFocused() then s.money.Text=K.fmt(w.pearls) end K.wipe(s.s) local n=0 for id,k in w.items do local sp=Cat.ById[id] if sp then n+=1 local c=coralCard(s.s,sp,Cat.Rarities[sp.rarity].order*-1,131,206-a,i==1 and function() setItem(id,(trade.offer.items[id] or 1)-1) end or nil) K.count(c,k) end end
+			if i==2 or not s.money:IsFocused() then s.money.Text=K.fmt(w.pearls) end K.wipe(s.s,"Frame") local n,list=0,{} for id,k in w.items do local sp=Cat.ById[id] if sp then n+=1 list[n]={sp=sp,n=k,order=Cat.Rarities[sp.rarity].order*-1,act=i==1 and function() setItem(id,(trade.offer.items[id] or 1)-1) end or nil} end end fill(s.s,list,131,206-a)
 			for k=n+1,4 do K.well(s.s,{Size=UDim2.fromOffset(131,206-a),LayoutOrder=50+k,ZIndex=6}) end end
 		K.set(ready,st.me.ready and "Waiting for "..st.them.name or "Ready",st.me.ready and K.QUIET or K.SEA_BTN)
-		K.wipe(bag) for i,e in mine() do local left=e.n-(trade.offer.items[e.sp.id] or 0) local c=coralCard(bag,e.sp,i,165,206-b2,function() if left>0 then setItem(e.sp.id,(trade.offer.items[e.sp.id] or 0)+1) end end) K.count(c,left) if left<=0 then K.box(c,K.INK,10,{Size=UDim2.fromScale(1,1),BackgroundTransparency=0.4,ZIndex=12}) end end
+		local have=mine() for i,e in have do local left=e.n-(trade.offer.items[e.sp.id] or 0) have[i]={sp=e.sp,n=left,off=left<=0,act=function() if left>0 then setItem(e.sp.id,(trade.offer.items[e.sp.id] or 0)+1) end end} end fill(bag,have,165,206-b2)
 	end
 end,180)
 Ev.OnClientEvent:Connect(function(kind,data)

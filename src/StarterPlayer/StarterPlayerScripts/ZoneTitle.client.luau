@@ -44,17 +44,17 @@ local function show(z)
 end
 
 -- only inside the reef area, and only after you've been in a zone for a moment
-local districts={} do local life=workspace:WaitForChild("Island"):WaitForChild("Life",20) for _,m in life and life:GetChildren() or {} do if m:GetAttribute("District") then table.insert(districts,{id="land_"..m.Name,name=m:GetAttribute("District"),sub=m:GetAttribute("Sub"),at=Vector3.new(m:GetAttribute("X"),0,m:GetAttribute("Z"))}) end end end
+local districts={} do local life=workspace:WaitForChild("Island"):WaitForChild("Life",20) for _,m in life and life:GetChildren() or {} do if m:GetAttribute("District") then table.insert(districts,{id="land_"..m.Name,name=m:GetAttribute("District"),sub=m:GetAttribute("Sub"),at=Vector3.new(m:GetAttribute("X"),0,m:GetAttribute("Z")),r=m:GetAttribute("R") or 38}) end end end
 local seen={} -- district -> when it was last shown
 local pending,since=nil,0
 while true do
 	task.wait(0.4)
 	local h=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if h and not player:GetAttribute("InArena") then
+	if h and not player:GetAttribute("InArena") and not player:GetAttribute("TutorialStep") and not player:GetAttribute("EventPanel") then -- the tutorial card and the Golden Coral timer sit in the same place
 		local p=h.Position
 		local inReef=p.X>-80 and p.X<75 and p.Z>155 and p.Z<315 and p.Y<-3
 		local z=inReef and Cat.zoneOf(-p.Y) or nil
-		if p.Y>2 then local flat=Vector3.new(p.X,0,p.Z) for _,d in districts do if (flat-d.at).Magnitude<38 and os.clock()-(seen[d.id] or -999)>180 then z=d end end end
+		if p.Y>2 then local flat=Vector3.new(p.X,0,p.Z) for _,d in districts do if (flat-d.at).Magnitude<d.r and os.clock()-(seen[d.id] or -999)>180 then z=d end end end
 		local id=z and z.id or nil
 		if id~=pending then pending,since=id,os.clock() end
 		if id and id~=shownId and os.clock()-since>0.8 then shownId=id seen[id]=os.clock() show(z) end

@@ -92,12 +92,12 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
 ### ☐ 12. Breeding + Book pages 2+ *(~1.5)*
 - Breeding tank, recipes, Randomise option, new species to discover.
 ### ☐ 13. Crafting + potions → coral pets *(~1.5)*
-### ☐ 14. Boat + Reef 2 + ??? map + trading hub placeholder *(~1.5)*
+### ◐ 14. Boat + Reef 2 + ??? map + trading hub  *(boat, Reef 2 and trading work, art done 25 Dec 2026; the ??? map is left)*
 
 ## Phase D: Retention
-### ☐ 15. Daily spin wheel + 15-min streak *(~0.5)*
-### ☐ 16. Friend boost (+10/12/14%) *(~0.25)*
-### ☐ 17. Five leaderboards *(~0.5)*
+### ✅ 15. Daily spin wheel + 15-min streak  *(wheel 30 Nov, streak and goals 25 Dec 2026)*
+### ✅ 16. Friend boost (+10/12/14%)  *(done 25 Dec 2026)*
+### ✅ 17. Five leaderboards  *(done 30 Nov, spawn boards filled 25 Dec 2026)*
 
 ## Phase E: Monetisation + launch prep
 ### ☐ 18. Skins, pets, passes, packs + real Robux IDs *(~1)*
@@ -107,7 +107,7 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
 - ☐ 20. Page-1 coral models (5 at a time)
 - ☐ 21. Remaining picks + goggles + bags
 - ☐ 22. Book art polish + custom book sound
-- ☐ 23. Pets, Reef 2, boat
+- ◐ 23. Pets, Reef 2, boat *(Reef 2 and the boat done 25 Dec 2026, pets left)*
 - ☐ 24. Final VFX/UI polish + AI-tell audit
 
 **Total ≈ 21 builds. Starter game (Phase A) ≈ 6.5 builds.**

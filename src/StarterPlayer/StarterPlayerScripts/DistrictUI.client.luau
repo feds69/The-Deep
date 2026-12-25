@@ -150,6 +150,17 @@ local function wheelDisc(p, n) -- the coloured disc: thin wedges in a viewport, 
 	local cam = new("Camera", v, {FieldOfView = 20})
 	cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, (RADIUS + 0.4) / math.tan(math.rad(10))), Vector3.zero)
 	v.CurrentCamera = cam
+	local function ring(d, t, a, b, z)
+		local r = K.box(p, K.WHITE, 999, {AnchorPoint = MID, Position = UDim2.fromScale(0.5, 0.5), Size = off(d, d), BackgroundTransparency = 1, ZIndex = z})
+		local s = new("UIStroke", r, {Color = K.WHITE, Thickness = t, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+		new("UIGradient", s, {Rotation = 90, Color = ColorSequence.new(a, b)})
+	end
+	ring(432, 18, Color3.fromRGB(255, 226, 140), Color3.fromRGB(196, 112, 28), 4)
+	ring(424, 4, Color3.fromRGB(110, 58, 18), Color3.fromRGB(74, 36, 12), 4)
+	for i = 0, n * 3 - 1 do -- little lights
+		local a = (i + 0.5) / (n * 3) * math.pi * 2
+		K.box(p, i % 3 == 1 and Color3.fromRGB(255, 250, 226) or Color3.fromRGB(255, 176, 120), 99, {AnchorPoint = MID, Position = UDim2.new(0.5, math.sin(a) * 225, 0.5, -math.cos(a) * 225), Size = off(8, 8), ZIndex = 5})
+	end
 end
 
 K.win("Wheel", "WheelUI", "Daily wheel", "violet", 960, 600, function(W)
@@ -269,7 +280,7 @@ K.win("Ferry", "FerryUI", "Ferry", "blue", 960, 600, function(W)
 	local p = W.panel
 	local Z = K.scene(p, 1, {Position = off(20, 98), Size = off(540, 486)}, {r = 12, top = 0.75, bottom = 0.05, dust = 26, seed = 21})
 	K.edge(Z, K.HEAD.blue[1], 2, 0.4)
-	K.text(Z, "Reef II", 18, K.SOFT, {Position = UDim2.new(0, 24, 1, -128), Size = off(300, 24), ZIndex = 6}, K.H)
+	K.text(Z, "Reef II", 18, K.SOFT, {Position = UDim2.new(0, 24, 1, -131), Size = off(300, 30), ZIndex = 6}, K.H)
 	K.text(Z, "The Lagoon", 42, nil, {Position = UDim2.new(0, 24, 1, -106), Size = off(480, 50), ZIndex = 6}, K.H)
 	K.text(Z, "A ring of islands with Reef Coral of every colour.", 17, K.SOFT, {Position = UDim2.new(0, 24, 1, -54), Size = off(490, 28), ZIndex = 6})
 	local side = new("Frame", p, {BackgroundTransparency = 1, Position = off(576, 98), Size = off(364, 486)})
@@ -300,7 +311,8 @@ end)
 -- ================= CORAL RUSH and trade invites (on the HUD)
 local gui = new("ScreenGui", plr:WaitForChild("PlayerGui"), {Name = "DistrictUI", ResetOnSpawn = false, DisplayOrder = 8, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
 local root = K.layer(gui)
-local rush = K.plate(root, {Name = "Rush", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 150), Size = off(420, 84), Visible = false}, K.HEAD.coral[1])
+local LOW = K.isPhone() and 232 or K.isTouch() and 266 or 196 -- where cards drop in: below the menu, the goal and the Golden Coral panel
+local rush = K.plate(root, {Name = "Rush", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, LOW), Size = off(420, 84), Visible = false}, K.HEAD.coral[1])
 local rushTop = K.text(rush, "Coral Rush", 24, nil, {Position = off(20, 10), Size = off(260, 32)}, K.H)
 local rushSub = K.text(rush, "", 17, K.SOFT, {Position = off(20, 44), Size = off(300, 26)})
 local rushBig = K.text(rush, "", 40, K.GOLD, {AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 0), Size = UDim2.new(0, 120, 1, 0), TextXAlignment = K.RIGHT}, K.H)
@@ -332,23 +344,23 @@ local function invite(from)
 	K.edge(face, K.LINE, 1.5, 0.3)
 	K.text(f, from.name, 22, nil, {Position = off(128, 12), Size = off(356, 28), TextTruncate = Enum.TextTruncate.AtEnd}, K.H)
 	K.text(f, "wants to trade with you", 16, K.SOFT, {Position = off(128, 38), Size = off(356, 24)})
-	local function gone() if f.Parent then tw(f, 0.2, {Position = UDim2.new(0.5, 0, 0, -140)}).Completed:Wait() f:Destroy() end end
+	local function gone() if f.Parent then tw(f, 0.2, {Position = UDim2.new(0.5, 0, 0, -140)}) task.wait(0.2) f:Destroy() end end
 	K.button(f, "Trade", K.HEAD.teal[1], {Position = off(128, 66), Size = off(190, 50)}, function()
 		task.spawn(gone)
 		local ok, err = Fn:InvokeServer("trade_accept", from.uid)
 		if not ok then K.toast("Can't trade", tostring(err), RED) end
 	end, 20)
 	K.button(f, "No thanks", K.QUIET, {Position = off(328, 66), Size = off(156, 50)}, function() task.spawn(gone) end, 18)
-	tw(f, 0.35, {Position = UDim2.new(0.5, 0, 0, 150)}, Enum.EasingStyle.Back)
+	tw(f, 0.35, {Position = UDim2.new(0.5, 0, 0, LOW)}, Enum.EasingStyle.Back)
 	task.delay(20, gone)
 end
 
 local OPEN = {craft = "Craft", brew = "Brew", spin = "Wheel", ferry = "Ferry"}
-Ev.OnClientEvent:Connect(function(kind, data)
+Ev.OnClientEvent:Connect(function(kind, data, extra)
 	if kind == "open" then
 		if OPEN[data] then K.open(OPEN[data]) end
 	elseif kind == "window" then
-		K.open(data)
+		K.open(data, extra)
 	elseif kind == "sail" then
 		sail(data == "home" and "Home" or "The Lagoon")
 	elseif kind == "trade_invite" then

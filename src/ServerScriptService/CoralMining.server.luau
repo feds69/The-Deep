@@ -55,8 +55,9 @@ local function addCoral(plr,id,n)
 	v.Value+=n v.Parent=inv
 	refreshBag(plr)
 end
-local function nearFinn(plr) -- (Dec 4) now: near the SELL shop pad
+local function nearFinn(plr) -- near the Sell shop's pad, or the Fishmonger's counter in Harbour Town
 	local char=plr.Character if not char then return false end
+	for _,p in ipairs(game:GetService("CollectionService"):GetTagged("SellSpot")) do if (char:GetPivot().Position-p.Position).Magnitude<=20 then return true end end
 	for _,p in ipairs(game:GetService("CollectionService"):GetTagged("ShopPad")) do
 		if p:GetAttribute("Kind")=="sell" and (char:GetPivot().Position-p.Position).Magnitude<=30 then return true end
 	end
@@ -309,7 +310,8 @@ CA.OnServerInvoke=function(plr,action,id,n)
 end
 
 -- ===== shop: buy & equip =====
-R.Buy.OnServerInvoke=function(plr,id)
+local function helmet(plr,id,look) if id=="abyssal" and look then plr:SetAttribute("S_Helmet",look=="abyssal2" and 2 or 1) end end -- the Abyssal Helmet comes in two shapes
+R.Buy.OnServerInvoke=function(plr,id,look)
 	if not ready(plr) then return false,"Still loading" end
 	local it=type(id)=="string" and S.ById[id] if not it then return false,"Unknown item" end
 	if it.robux and not it.pearlsOk then return false,"Only in the Store" end
@@ -319,11 +321,11 @@ R.Buy.OnServerInvoke=function(plr,id)
 	pv.Value-=it.price
 	local b=Instance.new("BoolValue",plr.Owned) b.Name=id b.Value=true
 	if it.category=="Bags" then refreshBag(plr) return true,"Purchased" end
-	plr:SetAttribute(it.category=="Picks" and "Pick" or "Goggles",id)
+	helmet(plr,id,look) plr:SetAttribute(it.category=="Picks" and "Pick" or "Goggles",id)
 	return true,"Purchased"
 end
-R.Equip.OnServerInvoke=function(plr,id)
+R.Equip.OnServerInvoke=function(plr,id,look)
 	if not ready(plr) then return false end
 	local it=type(id)=="string" and S.ById[id] if not it or not plr.Owned:FindFirstChild(id) or it.category=="Bags" then return false end
-	plr:SetAttribute(it.category=="Picks" and "Pick" or "Goggles",id) return true
+	helmet(plr,id,look) plr:SetAttribute(it.category=="Picks" and "Pick" or "Goggles",id) return true
 end

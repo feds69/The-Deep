@@ -19,7 +19,6 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | DoorPrompts | server | The spots inside buildings and the treasure chest. |
 | FriendBoost | server | +10% pearls on every sale while one Roblox friend is in the same server, +12% with two, +14% with three or more. |
 | Goals | server | Checks and pays lifetime goals and the daily 15 minutes. |
-| GoggleVisuals | server | Wears the equipped goggles (Goggles attribute) on the character's head |
 | GoldenCoralEvent | server | GOLDEN CORAL EVENT Every 15 minutes a golden coral appears somewhere random on the reef floor. |
 | IntroSpawn | server | Everyone joins on the Welcome Reef and watches the island rise. |
 | IslandAmbience | server | The Song: every 40-70s the fountain pearl glows (sound removed - too loud) |
@@ -32,6 +31,7 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | SharkAI | server | Hostile shark: patrols the trench, hunts nearby swimmers, bites, retreats. |
 | ShopPads | server | Shop pads (Dec 4): standing in a shop's glowing box opens that shop. |
 | Tutorial | server | IntroSpawn starts it by setting TutorialStep="mine" when the player presses PLAY. |
+| WornGear | server | The goggles or helmet on your head and the bag on your back, for everybody to see. |
 
 ## Player scripts (`StarterPlayerScripts`)
 | Script | Kind | What it does |
@@ -64,18 +64,20 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | PassedOut | client | When you go down it says why, that you lost nothing, and how to avoid it next time. |
 | PearlWallClient | client | Sell shop pearl wall: soft pearl rainbow that drifts slowly, with the odd pearl catching the light. |
 | RayToggle | client | Light rays only show while the camera is under water |
+| ReefLife | client | Sunbeams in the shallows and small schools of fish. |
 | SceneryClient | client | Keeps the scene light without changing the map. |
 | SeaCreatures | client | Draws the shark and the seagulls on each player's own device, so they glide smoothly and cost the server nothing. |
 | SeaLookClient | client | Starts the sea's look (foam, glowing shallows, sun glints, horizon). |
 | SellShopUI | client | Sell window (E on the Sell pad): one row per coral with - / + (hold to go faster, or type a number), Max, Add to Book, and one Sell button for everything you picked. |
 | SharkAlert | client | The shark warning, the red edge when it is close, and the bite. |
 | ShopPadsClient | client | Shop pads: walk onto a shop's glowing pad, the glow drops to its edge and an E prompt appears. |
-| SpawnView | client | When you arrive on the island (after the film, or after dying) the camera looks down the boardwalk to the sea. |
+| SpawnView | client | When you arrive (after the film, or after passing out) the camera is turned the way you should look: on the island down the boardwalk to the sea, in the tutorial at the first coral. |
 | Toasts | client | Short messages. Computers: bottom right, above the level. |
 | ToolSlot | client | Themed tool slot (replaces the stock Roblox hotbar) |
 | TutorialClient | client | Shows the first-time tutorial. |
 | UISoundClient | client | Gives every button in the interface its hover and press sound, including buttons made later. |
 | Underwater | client | Underwater look: rich colour grade by depth, distance haze, bloom, marine snow, caustic shimmer |
+| Underwater_New | client | Underwater look. Everything follows the depth of the camera: colour, light and how far you can see. |
 | WaterFX | client | A splash whenever a diver breaks the surface, going in or coming out. |
 | ZoneTitle | client | Shows the name of the part of the reef you swim into, or of the island district you walk into |
 
@@ -88,8 +90,8 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | Script | Kind | What it does |
 |---|---|---|
 | PickClient | client | Aiming and swinging. Hold the mouse (or the pick button on a touch screen) to keep mining. |
-| PickFX | server | Swing trail and head glow, so other players see your swing too. |
-| PickVisuals | server | Swaps the tool's look to match the player's equipped pick (Pick attribute) |
+| PickFX | server | The swing's trail and flash, so other players see your swing too. |
+| PickVisuals | server | The pick in your hand is the same model as in the shop (fitted by GearFit). |
 
 ## Shared modules (`ReplicatedStorage`)
 | Script | Kind | What it does |
@@ -98,6 +100,7 @@ Made by `tools/build_scripts_index.py` from the first comment of each script. Do
 | CoralConfig | module | PLACEHOLDER balance: rarities / progression to be decided. |
 | DeepUI | module | Small helpers under ReefKit (make an instance, tween it, play a sound) and the list of gear models used as pictures. |
 | Economy | module | Rewards and costs that should grow with the player are measured in minutes of mining with their own pick. |
+| GearFit | module | Puts the shop's own models (RS.GearModels) on a diver, so what you buy is what everybody sees. |
 | GoalConfig | module | The lifetime goals and the daily 15 minutes. |
 | LevelConfig | module | Levels, XP curve and the diver titles (a new title every 10 levels) |
 | PearlIcon | module | Shared pearl currency look: iridescent coral pearl (slowly shimmering) + heavy gold number font. |
