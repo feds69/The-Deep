@@ -161,7 +161,9 @@ local SPIN_COOLDOWN=24*3600
 -- ================= Coral Rush (Shipwreck Cove) =================
 local rush={state="idle",queue={},score={}}
 local RUSH_LEN,RUSH_MIN=60,(game:GetService("RunService"):IsStudio() and 1 or 2)
-local function rushBroadcast() local names={} for p in pairs(rush.queue) do table.insert(names,p.DisplayName) end
+local rushTag -- the words over the pad
+local function rushLabel() if rushTag then rushTag.Text="Coral Rush\n"..(rush.state=="idle" and "Stand here to join" or rush.state=="countdown" and "Starting! Stand here" or "Grab the corals!") end end
+local function rushBroadcast() rushLabel() local names={} for p in pairs(rush.queue) do table.insert(names,p.DisplayName) end
 	for _,p in ipairs(Players:GetPlayers()) do Ev:FireClient(p,"rush_lobby",{state=rush.state,players=names,need=RUSH_MIN}) end end
 local orbFolder=Instance.new("Folder") orbFolder.Name="RushOrbs" orbFolder.Parent=workspace
 -- the corals to grab: small copies of the real ones, inside an unseen ball that is easy to touch
@@ -203,7 +205,7 @@ local function runRush()
 	local n=0 for p in pairs(rush.queue) do if p.Parent then n+=1 end end
 	if n<(rush.force and 1 or RUSH_MIN) then rush.state="idle" rush.force=nil rushBroadcast() return end
 	rush.force=nil
-	rush.state="live" rush.score={} for p in pairs(rush.queue) do rush.score[p]=0 end
+	rush.state="live" rushLabel() rush.score={} for p in pairs(rush.queue) do rush.score[p]=0 end
 	for i=1,24 do spawnOrb() end
 	for p in pairs(rush.queue) do Ev:FireClient(p,"rush_start",RUSH_LEN) end
 	Notify:FireAllClients("Coral Rush!","A Coral Rush started at Shipwreck Cove.")
@@ -236,7 +238,7 @@ do -- pad label
 	local bb=pad:FindFirstChild("RushTag") or Instance.new("BillboardGui") bb.Name="RushTag" bb.Size=UDim2.fromOffset(240,60) bb.StudsOffset=Vector3.new(0,6,0) bb.MaxDistance=90 bb.Parent=pad
 	local t=bb:FindFirstChild("T") or Instance.new("TextLabel",bb) t.Name="T" t.Size=UDim2.fromScale(1,1) t.BackgroundTransparency=1 t.TextScaled=true
 	t.FontFace=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Heavy) t.TextColor3=Color3.new(1,1,1)
-	t.Text="Coral Rush\nStand here to join" local s=t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke",t) s.Thickness=2.5 s.Color=Color3.fromRGB(8,10,20)
+	rushTag=t rushLabel() local s=t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke",t) s.Thickness=2.5 s.Color=Color3.fromRGB(8,10,20)
 end
 
 -- ================= Remote handler =================

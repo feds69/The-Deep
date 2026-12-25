@@ -109,8 +109,11 @@ local function paintGoal()
 		local have = K.pearls()
 		if have >= it.price and not told[it.id] and gui.Enabled then -- the moment you can afford it
 			told[it.id] = true
-			K.toast("You can buy the " .. it.name, "It's waiting at the Gear shop.", K.GREEN)
-			K.guide(gearPad(), "Gear shop")
+			local shop = plr.PlayerGui:FindFirstChild("GearShopUI")
+			if not (shop and shop.Enabled) then -- somebody who is looking at the Gear window can see it already
+				K.toast("You can buy the " .. it.name, "It's waiting at the Gear shop.", K.GREEN)
+				K.guide(gearPad(), "Gear shop")
+			end
 		end
 		setGoal(have / it.price, have >= it.price and "Ready to buy" or K.fmt(have) .. " / " .. K.fmt(it.price), have >= it.price and K.GREEN or K.GOLD, 0.4)
 	else

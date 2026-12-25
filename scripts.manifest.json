@@ -363,7 +363,7 @@
   "disabled": false,
   "file": "src/ServerScriptService/Districts.server.luau",
   "attributes": [],
-  "lines": 449
+  "lines": 451
  },
  {
   "studioPath": "ServerScriptService.DoorPrompts",
@@ -435,7 +435,7 @@
   "disabled": false,
   "file": "src/ServerScriptService/Progression.luau",
   "attributes": [],
-  "lines": 54
+  "lines": 55
  },
  {
   "studioPath": "ServerScriptService.RuinRelics",
@@ -595,7 +595,7 @@
   "disabled": false,
   "file": "src/StarterPlayer/StarterPlayerScripts/DistrictUI.client.luau",
   "attributes": [],
-  "lines": 392
+  "lines": 397
  },
  {
   "studioPath": "StarterPlayer.StarterPlayerScripts.DiveCutscene",
@@ -611,7 +611,7 @@
   "disabled": false,
   "file": "src/StarterPlayer/StarterPlayerScripts/EventUI.client.luau",
   "attributes": [],
-  "lines": 443
+  "lines": 449
  },
  {
   "studioPath": "StarterPlayer.StarterPlayerScripts.GearDisplayClient",
@@ -651,7 +651,7 @@
   "disabled": false,
   "file": "src/StarterPlayer/StarterPlayerScripts/HUDReef.client.luau",
   "attributes": [],
-  "lines": 338
+  "lines": 341
  },
  {
   "studioPath": "StarterPlayer.StarterPlayerScripts.IntroCinematic",
@@ -819,7 +819,7 @@
   "disabled": false,
   "file": "src/StarterPlayer/StarterPlayerScripts/Toasts.client.luau",
   "attributes": [],
-  "lines": 52
+  "lines": 66
  },
  {
   "studioPath": "StarterPlayer.StarterPlayerScripts.ToolSlot",

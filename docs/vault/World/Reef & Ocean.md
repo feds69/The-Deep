@@ -44,7 +44,7 @@ A title card ("TWILIGHT WALLS", plus a one-line subtitle) shows when you swim in
 - Light and colour: `StarterPlayerScripts.Underwater_New`. Fish and sunbeams: `ReefLife`. What is drawn at what distance: `SceneryClient`.
 - The first coral stands at (-6, -22.5, 181) in The Shallows.
 - Stones are swapped by name from `ServerStorage.DeepMeshes.Rocks`; the generator is `~/Pictures/TheDeepIcons/deep25dec/gen.py`.
-- Wall life is swapped by name from `ServerStorage.DeepMeshes.Wall` (`Plate1` lettuce, `Plate2` shelves, `Plate3` fan, `Barrel1/2` sponges); generator `~/Pictures/TheDeepIcons/props25dec/wall.py`.
+- Wall life is swapped by name from `ServerStorage.DeepMeshes.Wall` (`Plate1` lettuce, `Plate2` shelves, `Plate3` fan, `Barrel1/2` sponges); generator `~/Pictures/TheDeepIcons/props25dec/wall.py`. The shelves from before 25 Dec 17:00 are in `ServerStorage.OldProps_25Dec.OldShelfCorals`.
 
 ## The Lagoon (Reef II), rebuilt 25 Dec 2026
 - Cay centre (0, -713), about 86 x 52 studs, top at 10. Boardwalk along x = 0 from the ferry pier (z -678) to the lagoon pier (z -751). You arrive at `World.Reef2.Reef2Spawn` (0, -706).

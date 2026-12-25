@@ -33,5 +33,5 @@ Each milestone pays **level × 60 pearls** and shows a big "NEW TITLE" banner.
 ## UI
 - Level card under the pearl counter: coral ring with the level, title, gradient XP bar.
 - "+N XP" popups; level-up banners queue up so several at once don't overlap.
-- Overhead tag "Lv N · Title" (gold for VIP). Level also shows in the player list.
+- Overhead tag "Lv N · Title" (gold for VIP), seen by everyone except the player it belongs to: their own title is in the level card at the bottom right. Level also shows in the player list.
 - Hidden during the intro.

@@ -21,7 +21,8 @@ Back to [[00 The Deep - Home]] · Arena: [[Coral Arena]] · Server: `ServerScrip
 - 3-second spawn protection, then "3, 2, 1, FIGHT!".
 - Falling off the island kills you; whoever hit you in the last 8 s gets the KO.
 - The last diver standing wins. After 2:30 the survivor with the most KOs (then most health) wins.
-- **Rewards:** winner +500 pearls, +400 XP · each KO +80 XP · everyone else +60 XP.
+- If the last two knock each other out at the same moment it's a draw: nobody wins, both get the second prize.
+- **Rewards:** pearls by the table below. Winner +400 XP · each KO +80 XP · everyone else +60 XP.
 - Losers respawn on the island as normal; the winner is sent back after the results banner.
 
 ## Controls
@@ -31,18 +32,18 @@ Back to [[00 The Deep - Home]] · Arena: [[Coral Arena]] · Server: `ServerScrip
 Everything is checked on the server: cooldowns, ammo, round start, that you're holding the right tool, harpoon raycast, and the pickaxe range (8 studs, in front of you).
 
 ## Testing
-Admin Panel → Tools → **Spawn Golden Coral** or **Golden Coral (solo arena test)**. Tested solo in Studio on 18 Nov: 2-hit kill, ammo cap, pickaxe 4-hit kill + bonus harpoon, fall death, rewards and returning to the island all worked. Still needs a real 2+ player test.
+Admin Panel → Tools → **Spawn Golden Coral** or **Golden Coral (solo arena test)**. Tested solo in Studio on 18 Nov: 2-hit kill, ammo cap, pickaxe 4-hit kill + bonus harpoon, fall death, rewards and returning to the island all worked. **25 Dec: tested with two real players** (`ServerStorage.Dev_TwoPlayers`): countdown, both pulled in, two hits, KO, prizes, both home again, and a second battle that ends in a draw.
 
-## Rewards (rescaled 30 Nov)
-Pearls are paid as **minutes of your own income**, set by your pick tier: Coral = Shallows, Shell = Twilight, Pearl = Trench, Abyss/Song = Glow.
-| | Minutes | Shallows | Twilight | Trench | Glow |
-|---|---|---|---|---|---|
-| Golden coral cash-in (alone) | 8 | 130 | 370 | 840 | 1,900 |
-| Arena win | 6 | 100 | 280 | 630 | 1,425 |
-| 2nd | 3.5 | 55 | 160 | 370 | 830 |
-| 3rd | 2 | 35 | 95 | 210 | 475 |
-| Taking part | 1 | 15 | 45 | 105 | 240 |
-| Each KO | 1 | 15 | 45 | 105 | 240 |
+## Rewards (since 25 Dec)
+Pearls are paid as **minutes of your own income**, set by the pick you have equipped (`ReplicatedStorage.Economy`).
+| | Minutes | Coral Pick | Shell | Pearl | Abyss | Song or Trident |
+|---|---|---|---|---|---|---|
+| Golden coral cash-in (alone) | 8 | 20K | 92K | 1.3M | 15M | 40M |
+| Arena win | 6 | 15K | 69K | 950K | 11M | 30M |
+| 2nd, or a draw | 3.5 | 8,800 | 40K | 550K | 6.4M | 18M |
+| 3rd | 2 | 5,000 | 23K | 320K | 3.6M | 10M |
+| Taking part | 1 | 2,500 | 12K | 160K | 1.8M | 5M |
+| Each KO | 1 | 2,500 | 12K | 160K | 1.8M | 5M |
 
 XP is unchanged. The result message also sends each player their own pearl amount (`you`).
 

@@ -337,7 +337,9 @@ local Rush = K.win("Rush", "RushUI", "Coral Rush results", "coral", 760, 560, fu
 	end
 end)
 
+local closeInvite -- takes the card on the screen away
 local function invite(from)
+	if closeInvite then task.spawn(closeInvite) end
 	local f = K.plate(root, {Name = "Invite", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -140), Size = off(500, 128)}, K.HEAD.teal[1])
 	local face = K.box(f, K.INK, 10, {Position = off(16, 16), Size = off(96, 96)})
 	K.img(face, "rbxthumb://type=AvatarHeadShot&id=" .. from.uid .. "&w=150&h=150", {Size = UDim2.fromScale(1, 1)})
@@ -345,6 +347,7 @@ local function invite(from)
 	K.text(f, from.name, 22, nil, {Position = off(128, 12), Size = off(356, 28), TextTruncate = Enum.TextTruncate.AtEnd}, K.H)
 	K.text(f, "wants to trade with you", 16, K.SOFT, {Position = off(128, 38), Size = off(356, 24)})
 	local function gone() if f.Parent then tw(f, 0.2, {Position = UDim2.new(0.5, 0, 0, -140)}) task.wait(0.2) f:Destroy() end end
+	closeInvite = gone
 	K.button(f, "Trade", K.HEAD.teal[1], {Position = off(128, 66), Size = off(190, 50)}, function()
 		task.spawn(gone)
 		local ok, err = Fn:InvokeServer("trade_accept", from.uid)
@@ -365,6 +368,8 @@ Ev.OnClientEvent:Connect(function(kind, data, extra)
 		sail(data == "home" and "Home" or "The Lagoon")
 	elseif kind == "trade_invite" then
 		invite(data)
+	elseif kind == "trade_open" then
+		if closeInvite then task.spawn(closeInvite) end
 	elseif kind == "rush_lobby" then
 		queued = table.find(data.players, plr.DisplayName) ~= nil
 		if data.state == "idle" then

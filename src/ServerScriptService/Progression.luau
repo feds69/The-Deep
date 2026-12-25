@@ -8,6 +8,7 @@ local function tag(plr)
 	local bb=head:FindFirstChild("LevelTag")
 	if not bb then
 		bb=Instance.new("BillboardGui") bb.Name="LevelTag" bb.Size=UDim2.fromOffset(220,26) bb.StudsOffsetWorldSpace=Vector3.new(0,2.6,0) bb.MaxDistance=80 bb.LightInfluence=0 bb.AlwaysOnTop=false
+		bb.PlayerToHideFrom=plr -- your own title is in your level card; over your head it only covered signs and messages. Everybody else sees it
 		local t=Instance.new("TextLabel",bb) t.Name="T" t.BackgroundTransparency=1 t.Size=UDim2.fromScale(1,1) t.FontFace=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Heavy) t.TextSize=15
 		local s=Instance.new("UIStroke",t) s.Thickness=2 s.Color=Color3.fromRGB(8,10,20)
 		bb.Parent=head

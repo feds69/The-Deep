@@ -89,4 +89,5 @@ Finn shirt 107412378739064 · Finn pants 136247849929888 · Leilani shirt 114990
 | Six reef fish (Blender) | 102515396805407 |
 | Flag, stripe and pennant (Blender) | 97836916886886 |
 | Reef wall life: fan, lettuce coral, sponges (Blender) | 124588063266773 |
-| Shelf coral, final (Blender) | 78229948728951 |
+| Shelf coral, final (Blender, version 2 of the asset) | 73841992389500 |
+| Shelf coral, two older tries (not used) | 140595982589542, 78229948728951 |

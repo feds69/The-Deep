@@ -52,9 +52,9 @@ local flash=Instance.new("Frame",gui) flash.Size=UDim2.fromScale(1,1) flash.Back
 -- center shout (FIGHT!, bonuses, eliminated)
 local shout=label(root,"",64,T.Cream,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.36),Size=UDim2.fromOffset(700,80),ZIndex=50,TextTransparency=1})
 local shoutSc=Instance.new("UIScale",shout)
-local shoutId=0
+local shoutId,shoutEnds=0,0
 local function doShout(text,col,size,hold)
-	shoutId+=1 local id=shoutId
+	shoutId+=1 local id=shoutId shoutEnds=os.clock()+(hold or 0.9)+0.3
 	shout.Text=text shout.TextColor3=col or T.Cream shout.TextSize=size or 64
 	shout.TextTransparency=0 shout.UIStroke.Transparency=0 shoutSc.Scale=1.5
 	TS:Create(shoutSc,TweenInfo.new(0.25,Enum.EasingStyle.Back),{Scale=1}):Play()
@@ -178,8 +178,9 @@ local fl=Instance.new("UIListLayout",feed) fl.Padding=UDim.new(0,6) fl.Horizonta
 local feedN=0
 local function addFeed(rich)
 	feedN+=1
-	local f,st=panel(feed,UDim2.fromOffset(330,42),UDim2.new(),Vector2.zero,K.LINE) f.LayoutOrder=feedN st.Thickness=2
-	local l=label(f,rich,15,T.Cream,{Size=UDim2.new(1,-16,1,0),Position=UDim2.fromOffset(8,0),RichText=true,TextXAlignment=Enum.TextXAlignment.Right})
+	local f,st=panel(feed,UDim2.fromOffset(0,42),UDim2.new(),Vector2.zero,K.LINE) f.LayoutOrder=feedN st.Thickness=2 f.AutomaticSize=Enum.AutomaticSize.X -- as wide as its words
+	local side=Instance.new("UIPadding",f) side.PaddingLeft=UDim.new(0,16) side.PaddingRight=UDim.new(0,16)
+	local l=label(f,rich,15,T.Cream,{Size=UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,RichText=true})
 	local kids={} for _,c in ipairs(feed:GetChildren()) do if c:IsA("Frame") then table.insert(kids,c) end end
 	if #kids>5 then table.sort(kids,function(a,b) return a.LayoutOrder<b.LayoutOrder end) kids[1]:Destroy() end
 	task.delay(6,function() if f.Parent then TS:Create(f,TweenInfo.new(0.4),{BackgroundTransparency=1}):Play() TS:Create(l,TweenInfo.new(0.4),{TextTransparency=1}):Play() TS:Create(st,TweenInfo.new(0.4),{Transparency=1}):Play() Debris:AddItem(f,0.5) end end)
@@ -200,12 +201,14 @@ local function showHit(kill)
 end
 
 -- results banner
-local res,resSt=panel(root,UDim2.fromOffset(420,150),UDim2.fromScale(0.5,0.3),Vector2.new(0.5,0.5),GOLD) res.Visible=false res.ZIndex=45
+local big=K.isPhone() -- the words are bigger on a phone, so they get more room
+local res,resSt=panel(root,UDim2.fromOffset(big and 530 or 420,big and 166 or 150),UDim2.fromScale(0.5,0.3),Vector2.new(0.5,0.5),GOLD) res.Visible=false res.ZIndex=45
 local resSc=Instance.new("UIScale",res)
 local resHead=Instance.new("ImageLabel",res) resHead.BackgroundColor3=Color3.fromRGB(12,30,64) resHead.Size=UDim2.fromOffset(96,96) resHead.Position=UDim2.fromOffset(22,27) resHead.ZIndex=46 T.corner(resHead,48) local rhs=Instance.new("UIStroke",resHead) rhs.Color=GOLD rhs.Thickness=3
+local resCoral -- a coral in the frame when nobody won
 local resTitle=label(res,"Winner",18,GOLD,{Size=UDim2.new(1,-140,0,22),Position=UDim2.fromOffset(130,24),TextXAlignment=Enum.TextXAlignment.Left,ZIndex=46})
 local resName=label(res,"",32,T.Cream,{Size=UDim2.new(1,-140,0,40),Position=UDim2.fromOffset(130,46),TextXAlignment=Enum.TextXAlignment.Left,TextScaled=true,ZIndex=46})
-local resSub=label(res,"",16,T.Muted,{Size=UDim2.new(1,-140,0,40),Position=UDim2.fromOffset(130,90),TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,ZIndex=46})
+local resSub=label(res,"",16,T.Muted,{Size=UDim2.new(1,-140,0,big and 60 or 42),Position=UDim2.fromOffset(130,90),TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,ZIndex=46})
 
 ------------------------------------------------------------------ arena state
 local function equipped() local c=player.Character return c and c:FindFirstChildOfClass("Tool") end
@@ -375,18 +378,21 @@ GE.OnClientEvent:Connect(function(m)
 		doShout("+1 harpoon",T.Aqua,56,1.1) sfx("rbxasset://sounds/electronicpingshort.wav",0.6,1.3)
 	elseif m.t=="result" then
 		local wasIn=ar.active stopArena()
+		if not m.winner and not resCoral then resCoral=K.coral(resHead,"reef_legendary",{Size=UDim2.fromScale(1,1),ZIndex=47},0.86) end
+		if resCoral then resCoral.Visible=m.winner==nil end
 		if m.winner then
 			resTitle.Text="Coral Arena winner"
 			resName.Text=m.winner
-			resSub.Text=(m.winnerId==player.UserId) and ("+"..K.fmt(m.pearls).." pearls, +"..m.xp.." XP and "..m.kills..(m.kills==1 and " KO" or " KOs")) or (m.kills..(m.kills==1 and " KO" or " KOs")..", won "..K.fmt(m.pearls).." pearls")
+			resSub.Text=(m.winnerId==player.UserId) and ("+"..K.fmt(m.pearls).." pearls, +"..m.xp.." XP and "..m.kills..(m.kills==1 and " KO" or " KOs")) or m.you and "You get +"..K.fmt(m.you).." pearls" or (m.kills..(m.kills==1 and " KO" or " KOs")..", won "..K.fmt(m.pearls).." pearls")
 			resHead.Image=""
 			task.spawn(function() local ok,img=pcall(function() return Players:GetUserThumbnailAsync(m.winnerId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size150x150) end) if ok then resHead.Image=img end end)
 		else
-			resTitle.Text="Coral Arena" resName.Text="No winner" resSub.Text="Everyone sank. The arena keeps its gold." resHead.Image=""
+			resTitle.Text="Coral Arena" resName.Text="It's a draw" resSub.Text="The last divers fell together."..(m.you and " You get +"..K.fmt(m.you).." pearls" or "") resHead.Image=""
 		end
+		local waits=math.clamp(shoutEnds-os.clock(),0,1.5) if waits>0 then task.wait(waits) if shoutEnds>os.clock() then shoutId+=1 shout.TextTransparency=1 shout.UIStroke.Transparency=1 end end -- "Knocked out" first, then the result: they share the middle of the screen
 		res.Visible=true resSc.Scale=0.6 TS:Create(resSc,TweenInfo.new(0.45,Enum.EasingStyle.Back),{Scale=1}):Play()
 		if m.winnerId==player.UserId then sfx("rbxasset://sounds/electronicpingshort.wav",0.8,0.8) task.delay(0.18,function() sfx("rbxasset://sounds/electronicpingshort.wav",0.8,1.2) end) end
-		task.delay(wasIn and 4.5 or 3.5,function() res.Visible=false end)
+		task.delay((wasIn and 4.5 or 3.8)-waits,function() res.Visible=false end)
 	end
 end)
 

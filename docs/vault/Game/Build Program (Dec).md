@@ -330,7 +330,7 @@ Blender files and pictures: `~/Pictures/TheDeepIcons/deep25dec/` (`gen.py` build
 
 Still not checked: a real phone or tablet, saving on live servers, sounds, a controller, the three deepest zones in the new light.
 
-## 25 Dec - Full game overhaul sprint, part 3 (LIVE in the place, saved as version 393, NOT published)
+## 25 Dec - Full game overhaul sprint, part 3 (LIVE in the place, saved as version 402, NOT published)
 Everything below was looked at in a running test with real pictures, real mouse and real keys, unless it says otherwise.
 
 Bugs fixed
@@ -344,19 +344,26 @@ Bugs fixed
 - Corals at the Bottom and in the Lagoon washed the picture out with their own light. Dimmed in `CoralSpawner`.
 - A 40-stud blue lamp over the reef (`Ocean.MineHere`) bleached divers near the surface. 3 to 0.6.
 - The arena no longer flashes the respawn on the way home (`ArenaVeil`).
+- **A draw in the arena paid the first diver less than the second.** When the last two knock each other out, both now get the second prize and read "It's a draw".
+- "Knocked out" covered the result card. Now it goes first and the card follows. The card also tells everyone what they won, not only the winner.
+- Messages covered cards and prices while a window was open. They now drop into the empty middle of the window's header.
+- A trade invite stayed on the screen after the trade had opened.
+- Your own title no longer floats over your head on your own screen (it covered signs and messages). Everyone else still sees it.
 
 New looks (Blender)
 - **Gear on the diver:** `ReplicatedStorage.GearFit` says how every pick, goggle, helmet and bag sits; `ServerScriptService.WornGear` puts it on. Same models as the shop.
 - **Island props:** daily wheel (whirls when anyone spins), workbench, cauldron, potion shelf, Coral Book stand, Shipwreck Cove with a wreck you can walk on, Coral Rush stage, ferry and pier, path boards, sail flags and real triangular bunting. District signs now stand on tall posts above the path.
 - **Six kinds of reef fish** in thirteen schools. They swim away from the diver (`ReefLife`). The same fish jump off the shore.
-- **Reef walls:** sea fans, shelf coral, lettuce coral and sponges replaced 247 flat discs.
+- **Reef walls:** sea fans, shelf coral, lettuce coral and sponges replaced 247 flat discs. The shelf coral was modelled twice: the first one looked like loose slates from the front, the final one grows out of one body.
 - **The Lagoon (Reef II):** sandy island with palms, a boardwalk between two piers, its own ferry, a pale sand floor with eleven patch reefs, and an uneven reef wall round it. 220 coral places put back on the new ground, none higher than 8 studs under the surface.
 
 Tested in this part
 - The whole tutorial with real clicks and keys, from Play to the Gear shop.
 - Ferry: E on the boat, Set sail, land on the boardwalk, walk to the pier, E to sail home. Walking up and down both piers.
 - Wheel, buying a pick and the helmet, breeding, mining in the Lagoon, Coral Rush alone, arena and the way home.
-- Not tested: saving on live servers, sounds, a controller, a real phone or tablet, Coral Rush with two players.
+- **Two players again** (`Dev_TwoPlayers`, now with more checks): trade with changed offers and a cancel, invite card, a Golden Coral battle with two hits and a winner, a second battle that ends in a draw, Coral Rush from the pad to the results. All correct, no script errors.
+- Bag: choosing a coral, selling one, the Gear tab, adding to the Coral Book. Breeding from choosing the pair to collecting the new coral.
+- Not tested: saving on live servers, sounds, a controller, a real phone or tablet, more than two players.
 
 How to look at the running game: `ServerStorage.Dev_Stage`. Move it to ServerScriptService, then in Edit run `StudioTestService:ExecuteMultiplayerTestAsync(1, {stage = 600})`. `Dev_TestHelp` gives the client a `TestHelp` remote (goto, give, own, pearls, attr, player, solo). Move Dev_Stage back to ServerStorage before saving.
 

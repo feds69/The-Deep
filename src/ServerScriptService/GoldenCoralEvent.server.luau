@@ -206,7 +206,7 @@ local function finish()
 	local got={}
 	for i,plr in ipairs(ranked) do
 		if plr.Parent then
-			got[plr]=pay(plr,(i==1 and winner==plr) and "Win" or (i==2 and "Second") or (i==3 and "Third") or "Play")
+			got[plr]=pay(plr,(i==1 and winner==plr) and "Win" or (i<=2 and "Second") or (i==3 and "Third") or "Play") -- nobody left standing is a draw: two second prizes
 			Progression.Award(plr,(i==1 and winner==plr) and CFG.WinXP or CFG.PlayXP)
 		end
 	end
