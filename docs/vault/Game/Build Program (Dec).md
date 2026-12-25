@@ -330,7 +330,7 @@ Blender files and pictures: `~/Pictures/TheDeepIcons/deep25dec/` (`gen.py` build
 
 Still not checked: a real phone or tablet, saving on live servers, sounds, a controller, the three deepest zones in the new light.
 
-## 25 Dec - Full game overhaul sprint, part 3 (LIVE in the place, saved as version 402, NOT published)
+## 25 Dec - Full game overhaul sprint, part 3 (LIVE in the place, saved as version 405, NOT published)
 Everything below was looked at in a running test with real pictures, real mouse and real keys, unless it says otherwise.
 
 Bugs fixed
@@ -348,6 +348,7 @@ Bugs fixed
 - "Knocked out" covered the result card. Now it goes first and the card follows. The card also tells everyone what they won, not only the winner.
 - Messages covered cards and prices while a window was open. They now drop into the empty middle of the window's header.
 - A trade invite stayed on the screen after the trade had opened.
+- Right after the film the menu buttons could be empty for a moment. The loading screen now fetches their models and pictures while the title and the film play.
 - Your own title no longer floats over your head on your own screen (it covered signs and messages). Everyone else still sees it.
 
 New looks (Blender)

@@ -195,7 +195,7 @@
   "disabled": false,
   "file": "src/ReplicatedFirst/LoadingScreen.client.luau",
   "attributes": [],
-  "lines": 107
+  "lines": 115
  },
  {
   "studioPath": "ReplicatedStorage.CoralCatalog",

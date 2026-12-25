@@ -104,3 +104,11 @@ task.wait(1.1)
 running = false
 plr:SetAttribute("LoadingDone", true)
 gui:Destroy()
+
+-- while the title and the film play: fetch the models and pictures of the menus, so nothing in them is empty at first sight
+local RS = game.ReplicatedStorage
+local list, ids = {}, {require(RS:WaitForChild("UIAssets")).UI}
+for _, id in require(RS:WaitForChild("UITheme")).Images do ids[#ids + 1] = id end
+for _, id in ids do list[#list + 1] = new("ImageLabel", nil, {Image = id}) end -- plain ids are not enough, PreloadAsync wants the label
+for _, n in {"GearModels", "CoralTemplates"} do list[#list + 1] = RS:WaitForChild(n, 30) end
+ContentProvider:PreloadAsync(list)
