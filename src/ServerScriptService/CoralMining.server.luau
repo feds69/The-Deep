@@ -1,3 +1,4 @@
+-- CoralMining: player data (load, save, bag, gear), mining, selling, the Coral Book and the pearl shop. The server decides everything here.
 local Progression=require(game.ServerScriptService:WaitForChild("Progression"))
 local Players=game:GetService("Players")
 local RS=game.ReplicatedStorage
@@ -7,6 +8,11 @@ local S=require(RS.ShopConfig)
 local R=RS.Remotes
 local reef=workspace:WaitForChild("Ocean"):WaitForChild("Reef")
 local store do local ok,s=pcall(function() return DSS:GetDataStore("DeepSong_v1") end) if ok then store=s end end
+local Save=require(script.Parent:WaitForChild("SaveStore"))
+local STUDIO=game:GetService("RunService"):IsStudio()
+local ME=game.JobId~="" and game.JobId or "studio" -- this server's name on the save lock
+local function num(v,d) v=tonumber(v) if not v or v~=v or math.abs(v)==math.huge then return d end return v end
+local function ready(plr) return plr:GetAttribute("Loaded")==true and plr:FindFirstChild("Inventory")~=nil end
 local Cat=require(RS:WaitForChild("CoralCatalog"))
 local L=require(RS:WaitForChild("LevelConfig"))
 
@@ -58,6 +64,9 @@ local function nearFinn(plr) -- (Dec 4) now: near the SELL shop pad
 end
 
 -- ===== player data =====
+local receipts={} -- [player]={purchase ids already granted}
+local MSG_LOAD="The Deep couldn't load your save just now. Nothing is lost. Please rejoin in a minute."
+local MSG_LOST="Your save is open on another server. Please rejoin."
 local function setup(plr)
 	local ls=Instance.new("Folder") ls.Name="leaderstats" ls.Parent=plr
 	local pearls=Instance.new("IntValue",ls) pearls.Name="Pearls"
@@ -68,11 +77,19 @@ local function setup(plr)
 	own("coral") own("basic")
 	plr:SetAttribute("Pick","coral") plr:SetAttribute("Goggles","basic")
 	local lvl,xp=1,0
-	if store then
-		local ok,data=pcall(function() return store:GetAsync("p"..plr.UserId) end)
-		if ok and type(data)=="table" then
-			lvl=data.level or 1 xp=data.xp or 0
-			pearls.Value=data.pearls or 0
+	do
+		local state,data="failed","no data store"
+		if store then state,data=Save.load(store,"p"..plr.UserId,ME,STUDIO and 1 or 6,task.wait) end
+		if not plr.Parent then if state~="failed" then Save.save(store,"p"..plr.UserId,ME,{},{},true,3,task.wait) end return end -- left while loading: only let go of the lock
+		if state=="failed" then
+			-- never carry on with an empty save: it would overwrite the real one
+			if not STUDIO then warn("[Save] could not load "..plr.Name..": "..tostring(data)) plr:Kick(MSG_LOAD) return end
+			plr:SetAttribute("NoSave",true)
+		end
+		receipts[plr]=state=="ok" and type(data.receipts)=="table" and data.receipts or {}
+		if state=="ok" then
+			lvl=num(data.level,1) xp=num(data.xp,0)
+			pearls.Value=math.max(0,math.floor(num(data.pearls,0)))
 			for _,id in ipairs(data.owned or {}) do if S.ById[id] and not owned:FindFirstChild(id) then local b=Instance.new("BoolValue",owned) b.Name=id b.Value=true end end
 			if data.pick and owned:FindFirstChild(data.pick) then plr:SetAttribute("Pick",data.pick) end
 			if data.goggles and owned:FindFirstChild(data.goggles) then plr:SetAttribute("Goggles",data.goggles) end
@@ -103,12 +120,15 @@ local function setup(plr)
 	plr:GetAttributeChangedSignal("BonusBag"):Connect(function() refreshBag(plr) end)
 	plr:GetAttributeChangedSignal("ExtraBag"):Connect(function() refreshBag(plr) end) plr:GetAttributeChangedSignal("ExtraAir"):Connect(applyGear)
 	plr:GetAttributeChangedSignal("Pick"):Connect(applyGear) plr:GetAttributeChangedSignal("Goggles"):Connect(applyGear) plr:GetAttributeChangedSignal("BonusAir"):Connect(applyGear)
+	-- anything that adds or takes coral (mining, trades, prizes, breeding) keeps the bag count right by itself
+	for _,v in ipairs(inv:GetChildren()) do v.Changed:Connect(function() refreshBag(plr) end) end
+	inv.ChildAdded:Connect(function(v) if v:IsA("IntValue") then v.Changed:Connect(function() refreshBag(plr) end) refreshBag(plr) end end)
 	Progression.Init(plr,lvl,xp)
 	plr:SetAttribute("Loaded",true)
 	task.delay(6,checkPage1,plr) -- old saves that already hold all 20
 end
-local function save(plr)
-	if not store or not plr:GetAttribute("Loaded") then return end
+local KNOWN={} for _,k in {"pearls","inv","owned","pick","goggles","level","xp","book","page1","tut","ext","receipts"} do KNOWN[k]=true end
+local function snapshot(plr)
 	local data={pearls=plr.leaderstats.Pearls.Value,inv={},owned={},pick=plr:GetAttribute("Pick"),goggles=plr:GetAttribute("Goggles"),level=plr:GetAttribute("Level"),xp=plr:GetAttribute("XP")}
 	for _,b in ipairs(plr.Owned:GetChildren()) do table.insert(data.owned,b.Name) end
 	for _,v in ipairs(plr.Inventory:GetChildren()) do if v.Value>0 then data.inv[v.Name]=v.Value end end
@@ -116,13 +136,43 @@ local function save(plr)
 	data.page1=plr:GetAttribute("Page1Done") or nil
 	data.tut=plr:GetAttribute("TutorialDone") or nil
 	data.ext={} for k,v in pairs(plr:GetAttributes()) do if k:sub(1,2)=="S_" then data.ext[k]=v end end
-	pcall(function() store:SetAsync("p"..plr.UserId,data) end)
+	local rc=receipts[plr] or {} while #rc>50 do table.remove(rc,1) end if #rc>0 then data.receipts=rc end
+	return data
+end
+-- one save at a time per player. leaving=true also lets go of the lock. Returns true once the save is really stored.
+local busy,gone,inflight={},{},0
+local function save(plr,leaving)
+	if not store or not plr:GetAttribute("Loaded") or plr:GetAttribute("NoSave") then return false end
+	inflight+=1
+	while busy[plr] do task.wait(0.1) end
+	if gone[plr] then inflight-=1 return true end
+	busy[plr]=true
+	local ok,why=Save.save(store,"p"..plr.UserId,ME,snapshot(plr),KNOWN,leaving,leaving and 6 or 3,task.wait)
+	busy[plr]=nil inflight-=1
+	if ok and leaving then gone[plr]=true end
+	if not ok then
+		warn("[Save] "..plr.Name..": "..tostring(why))
+		if why=="another server has this save" and plr.Parent then plr:SetAttribute("NoSave",true) plr:Kick(MSG_LOST) end
+	end
+	return ok
 end
 Players.PlayerAdded:Connect(setup)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
-Players.PlayerRemoving:Connect(save)
-game:BindToClose(function() for _,p in ipairs(Players:GetPlayers()) do save(p) end end)
-task.spawn(function() while true do task.wait(120) for _,p in ipairs(Players:GetPlayers()) do task.spawn(save,p) end end end)
+Players.PlayerRemoving:Connect(function(p) save(p,true) receipts[p]=nil task.delay(30,function() gone[p]=nil end) end)
+game:BindToClose(function()
+	if STUDIO then return end
+	for _,p in ipairs(Players:GetPlayers()) do task.spawn(save,p,true) end
+	local t0=os.clock() task.wait(0.5) while inflight>0 and os.clock()-t0<26 do task.wait(0.1) end
+end)
+task.spawn(function() while true do task.wait(120) for _,p in ipairs(Players:GetPlayers()) do task.spawn(save,p) task.wait(0.15) end end end)
+-- other server scripts: SaveApi:Invoke(player,"save") saves now, ("has",id) and ("add",id) remember Robux purchases
+do local f=game.ServerStorage:FindFirstChild("SaveApi") or Instance.new("BindableFunction") f.Name="SaveApi" f.Parent=game.ServerStorage
+	f.OnInvoke=function(plr,what,id)
+		if what=="save" then return STUDIO or save(plr) end
+		local rc=receipts[plr] if not rc then return false end
+		if what=="has" then return table.find(rc,id)~=nil elseif what=="add" then table.insert(rc,id) return true end
+	end
+end
 
 -- ===== coral state =====
 local Spawner=require(script.Parent:WaitForChild("CoralSpawner"))
@@ -148,7 +198,15 @@ local function setVisible(m,on)
 	end
 end
 local last={}
+Players.PlayerRemoving:Connect(function(p) last[p]=nil end)
+-- effects go only to players close enough to see them
+local function fxNear(m,kind,who)
+	local at=m:GetPivot().Position
+	for _,p in ipairs(Players:GetPlayers()) do local c=p.Character local h=c and c:FindFirstChild("HumanoidRootPart") if p==who or h and (h.Position-at).Magnitude<150 then R.MineFX:FireClient(p,m,kind,who) end end
+end
+local function count(plr,key,n) plr:SetAttribute(key,(plr:GetAttribute(key) or 0)+n) end -- lifetime totals for Goals; S_ attributes are saved
 R.Mine.OnServerEvent:Connect(function(plr,m)
+	if not ready(plr) then return end
 	if typeof(m)~="Instance" or m.Parent~=reef or not m:GetAttribute("Mineable") or m:GetAttribute("Broken") then return end
 	local char=plr.Character local hrp=char and char:FindFirstChild("HumanoidRootPart")
 	local hum=char and char:FindFirstChildOfClass("Humanoid")
@@ -166,14 +224,14 @@ R.Mine.OnServerEvent:Connect(function(plr,m)
 	m:SetAttribute("HP",math.max(0,hp))
 	local LC=require(game.ReplicatedStorage.LevelConfig) local tierN=m:GetAttribute("Tier") or 1
 	local rar=sp and Cat.Rarities[sp.rarity]
-	if hp>0 then R.MineFX:FireAllClients(m,"hit",plr) Progression.Award(plr,sp and sp.xpHit or LC.HitXP[tierN] or 1) return end
+	if hp>0 then fxNear(m,"hit",plr) Progression.Award(plr,sp and sp.xpHit or LC.HitXP[tierN] or 1) return end
 	Progression.Award(plr,sp and sp.xpBreak or LC.BreakXP[tierN] or 10)
 	-- break
 	local tier=C.Tiers[m:GetAttribute("Tier") or 1]
 	m:SetAttribute("Broken",true)
-	R.MineFX:FireAllClients(m,"break",plr)
+	fxNear(m,"break",plr)
 	if sp then
-		addCoral(plr,sp.id,1)
+		addCoral(plr,sp.id,1) count(plr,"S_Mined",1) if rar and rar.order>(plr:GetAttribute("S_BestRarity") or 0) then plr:SetAttribute("S_BestRarity",rar.order) end
 		R.ShardGain:FireClient(plr,sp.id,1,m:GetPivot().Position)
 	end
 	setVisible(m,false)
@@ -183,29 +241,29 @@ R.Mine.OnServerEvent:Connect(function(plr,m)
 		task.delay(rar and rar.respawn or tier.respawn,function()
 			if not m.Parent then return end
 			m:SetAttribute("HP",maxHP(m)) m:SetAttribute("Broken",false)
-			setVisible(m,true) R.MineFX:FireAllClients(m,"regrow")
+			setVisible(m,true) fxNear(m,"regrow")
 		end)
 	end
 end)
 Spawner.Start()
 
--- ===== selling (to Finn) =====
--- Finn's "Sell" sells all PLAIN coral. Book corals are only ever sold one type at a time from the bag.
+-- ===== selling at the Sell shop pad =====
 local function sellOf(plr,id,n)
 	local sp=Cat.ById[id] local v=plr.Inventory:FindFirstChild(id)
 	if not sp or not v or v.Value<=0 then return 0,0 end
-	n=math.clamp(math.floor(n or v.Value),1,v.Value)
+	n=math.clamp(math.floor(num(n,v.Value)),1,v.Value)
 	v.Value-=n
-	local total=math.floor(n*sp.value*(plr:GetAttribute("PearlMult") or 1)*(plr:GetAttribute("PotionPearlMult") or 1))
+	local total=math.floor(n*sp.value*(plr:GetAttribute("PearlMult") or 1)*(plr:GetAttribute("PotionPearlMult") or 1)*(plr:GetAttribute("FriendMult") or 1))
 	plr.leaderstats.Pearls.Value+=total
+	count(plr,"S_Sold",n) count(plr,"S_Earned",total)
 	return total,n
 end
 R.Sell.OnServerInvoke=function(plr)
-	if not nearFinn(plr) then return 0,0 end
+	if not ready(plr) or not nearFinn(plr) then return 0,0 end
 	local total,count=0,0
 	for _,v in ipairs(plr.Inventory:GetChildren()) do
 		local sp=Cat.ById[v.Name]
-		if sp and not sp.book and v.Value>0 then local t,n=sellOf(plr,v.Name) total+=t count+=n end
+		if sp and v.Value>0 then local t,n=sellOf(plr,v.Name) total+=t count+=n end
 	end
 	refreshBag(plr)
 	return total,count
@@ -213,12 +271,26 @@ end
 -- Bag window actions: ("sell", id, n) needs Finn nearby; ("book", id) works anywhere
 local CA=R:FindFirstChild("CoralAction") or Instance.new("RemoteFunction") CA.Name="CoralAction" CA.Parent=R
 CA.OnServerInvoke=function(plr,action,id,n)
+	if not ready(plr) then return false,"Still loading" end
+	-- Sell window: ("sellcount", n) sells n coral, cheapest first so rarer coral is kept
+	if action=="sellcount" then
+		if not nearFinn(plr) then return false,"Stand on the Sell pad" end
+		local want=tonumber(id) if not want or want~=want then return false,"Pick an amount" end
+		want=math.floor(want) if want<1 then return false,"Pick an amount" end
+		local list={}
+		for _,v in ipairs(plr.Inventory:GetChildren()) do local sp=Cat.ById[v.Name] if sp and v.Value>0 then list[#list+1]={v.Name,sp.value,v.Value} end end
+		table.sort(list,function(a,b) return a[2]<b[2] end)
+		local total,count=0,0
+		for _,e in ipairs(list) do if want<=0 then break end local k=math.min(want,e[3]) local t,c=sellOf(plr,e[1],k) total+=t count+=c want-=c end
+		refreshBag(plr)
+		if count==0 then return false,"No coral to sell" end
+		return true,total,count
+	end
 	if type(id)~="string" or not Cat.ById[id] then return false,"Unknown coral" end
 	local v=plr.Inventory:FindFirstChild(id)
 	if not v or v.Value<=0 then return false,"You don't have that coral" end
 	if action=="sell" then
-		if not nearFinn(plr) then return false,"Sell at Finn's stall on the island" end
-		if type(n)~="number" then n=v.Value end
+		if not nearFinn(plr) then return false,"Stand on the pad at the Sell shop" end
 		local t,c=sellOf(plr,id,n) refreshBag(plr)
 		return true,t,c
 	elseif action=="book" then
@@ -230,6 +302,7 @@ CA.OnServerInvoke=function(plr,action,id,n)
 		refreshBag(plr)
 		plr:SetAttribute("BookCount",#plr.Book:GetChildren())
 		task.delay(1.6,checkPage1,plr) -- after the stamp-in animation
+		if Cat.Rarities[sp.rarity].order>=5 then Notify:FireAllClients("New discovery",plr.DisplayName.." added a Legendary "..sp.name.." to their Book.") end
 		return true,sp.name
 	end
 	return false,"Unknown action"
@@ -237,8 +310,9 @@ end
 
 -- ===== shop: buy & equip =====
 R.Buy.OnServerInvoke=function(plr,id)
-	local it=S.ById[id] if type(id)~="string" or not it then return false,"Unknown item" end
-	if it.robux then return false,"Only in the Store" end
+	if not ready(plr) then return false,"Still loading" end
+	local it=type(id)=="string" and S.ById[id] if not it then return false,"Unknown item" end
+	if it.robux and not it.pearlsOk then return false,"Only in the Store" end
 	if plr.Owned:FindFirstChild(id) then return false,"Already owned" end
 	local pv=plr.leaderstats.Pearls
 	if pv.Value<it.price then return false,"Not enough pearls" end
@@ -249,6 +323,7 @@ R.Buy.OnServerInvoke=function(plr,id)
 	return true,"Purchased"
 end
 R.Equip.OnServerInvoke=function(plr,id)
-	local it=S.ById[id] if type(id)~="string" or not it or not plr.Owned:FindFirstChild(id) or it.category=="Bags" then return false end
+	if not ready(plr) then return false end
+	local it=type(id)=="string" and S.ById[id] if not it or not plr.Owned:FindFirstChild(id) or it.category=="Bags" then return false end
 	plr:SetAttribute(it.category=="Picks" and "Pick" or "Goggles",id) return true
 end

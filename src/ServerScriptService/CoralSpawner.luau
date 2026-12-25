@@ -20,6 +20,8 @@ local rng=Random.new()
 
 local spots={} -- zone -> list of {cf,cave,shark,used}
 for _,v in ipairs(game.ServerStorage:WaitForChild("CoralSpots"):GetChildren()) do
+	-- the first coral a new player sees must be the only one in view: no other coral grows near the tutorial ledge
+	local TL=workspace.Ocean:FindFirstChild("TutorialLedge") if TL and (v.Value.Position-TL.Position).Magnitude<34 then continue end
 	local z=v:GetAttribute("Zone")
 	spots[z]=spots[z] or {}
 	table.insert(spots[z],{cf=v.Value,cave=v:GetAttribute("Cave")==true,shark=v:GetAttribute("Shark")==true,used=false})
@@ -39,8 +41,11 @@ local function allowed(s,spot)
 	return true
 end
 
+-- Reef II (the Lagoon): Reef Coral of every colour, richer than Reef I. It is the prize for page 1 and level 25.
+local LAGOON={{"reef_common",3},{"reef_uncommon",4},{"reef_rare",6},{"reef_epic",5},{"reef_legendary",2}}
 local function pickSpecies(zid,spot,forceId)
 	if forceId then return Cat.ById[forceId] end
+	if zid=="Reef2" then local r=rng:NextNumber()*20 for _,e in LAGOON do r-=e[2] if r<=0 then return Cat.ById[e[1] ] end end return Cat.ById.reef_rare end
 	local czid=(zid=="PitCaves") and "GlowCaves" or zid -- pit caves use the Glow Caves species
 	local plain,special=Cat.forZone(czid)
 	local chance=1 -- (Dec 4) no Plain coral: every coral that spawns is a Book species
@@ -90,12 +95,16 @@ function S.Spawn(zid,forceId,need)
 	active[m]={zone=zid,spot=spot}
 	m.Parent=reef
 	m.AncestryChanged:Connect(function(_,parent) if not parent and active[m] then active[m].spot.used=false active[m]=nil end end)
-	if Cat.Rarities[sp.rarity].order>=4 then alertNearby(m,sp) end
+	if Cat.Rarities[sp.rarity].order>=4 and zid~="Reef2" then alertNearby(m,sp) end
 	return m
 end
 
 local function count(zid) local n=0 for _,a in pairs(active) do if a.zone==zid then n+=1 end end return n end
 
+local function grew(m) -- the little growth burst, only for players close enough to see it
+	local pos=m:GetPivot().Position
+	for _,p in ipairs(Players:GetPlayers()) do local h=p.Character and p.Character:FindFirstChild("HumanoidRootPart") if h and (h.Position-pos).Magnitude<150 then R.MineFX:FireClient(p,m,"regrow") end end
+end
 -- called by CoralMining when a coral breaks
 function S.Broken(m)
 	local a=active[m] if not a then return end
@@ -106,7 +115,7 @@ function S.Broken(m)
 		-- one in, one out (the start-up guarantee can leave a zone a few over its cap)
 		if count(a.zone)<(S.Caps[a.zone] or 30)+4 then
 			local nm=S.Spawn(a.zone)
-			if nm then R.MineFX:FireAllClients(nm,"regrow") end
+			if nm then grew(nm) end
 		end
 	end)
 end
@@ -123,7 +132,7 @@ end
 local function doTide()
 		if workspace:GetAttribute("NightTide") then return end
 		workspace:SetAttribute("NightTide",true)
-		Notify:FireAllClients("Night Tide","The Trench is glowing. Ember Fans are out!")
+		Notify:FireAllClients("Night Tide","Blue Sand Bubbles are glowing in the Deep Trench.")
 		-- swap a few Trench Tidepipe Organs for Ember Fans
 		local swapped=0
 		for m,a in pairs(active) do
@@ -132,12 +141,12 @@ local function doTide()
 				local spot=a.spot
 				active[m]=nil spot.used=false fadeAway(m)
 				local nm=S.Spawn("Trench","ember_fan",function(s) return s==spot end) or S.Spawn("Trench","ember_fan")
-				if nm then R.MineFX:FireAllClients(nm,"regrow") swapped+=1 end
+				if nm then grew(nm) swapped+=1 end
 			end
 		end
 		task.wait(NIGHT_LENGTH)
 		workspace:SetAttribute("NightTide",false) workspace:SetAttribute("NightEndedAt",workspace:GetServerTimeNow())
-		Notify:FireAllClients("Night Tide over","The Ember Fans have gone dark.")
+		Notify:FireAllClients("Night Tide over","The blue Sand Bubbles have gone dark.")
 		for m in pairs(active) do
 			if m:GetAttribute("Species")=="ember_fan" and not m:GetAttribute("Broken") then
 				active[m]=nil fadeAway(m)

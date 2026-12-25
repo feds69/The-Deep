@@ -1,6 +1,6 @@
 -- Server-side XP + levels. Call Progression.Award(player, amount) from anywhere on the server.
 local RS=game.ReplicatedStorage
-local L=require(RS:WaitForChild("LevelConfig"))
+local L=require(RS:WaitForChild("LevelConfig")) local Eco=require(RS:WaitForChild("Economy"))
 local R=RS:WaitForChild("Remotes")
 local P={}
 local function tag(plr)
@@ -8,8 +8,8 @@ local function tag(plr)
 	local bb=head:FindFirstChild("LevelTag")
 	if not bb then
 		bb=Instance.new("BillboardGui") bb.Name="LevelTag" bb.Size=UDim2.fromOffset(220,26) bb.StudsOffsetWorldSpace=Vector3.new(0,2.6,0) bb.MaxDistance=80 bb.LightInfluence=0 bb.AlwaysOnTop=false
-		local t=Instance.new("TextLabel",bb) t.Name="T" t.BackgroundTransparency=1 t.Size=UDim2.fromScale(1,1) t.Font=Enum.Font.FredokaOne t.TextSize=16
-		local s=Instance.new("UIStroke",t) s.Thickness=2 s.Color=Color3.fromRGB(8,20,44)
+		local t=Instance.new("TextLabel",bb) t.Name="T" t.BackgroundTransparency=1 t.Size=UDim2.fromScale(1,1) t.FontFace=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Heavy) t.TextSize=15
+		local s=Instance.new("UIStroke",t) s.Thickness=2 s.Color=Color3.fromRGB(8,10,20)
 		bb.Parent=head
 	end
 	local lv=plr:GetAttribute("Level") or 1 local ti=L.titleFor(lv)
@@ -26,7 +26,7 @@ function P.Init(plr,level,xp)
 	if plr.Character then tag(plr) end
 end
 function P.Award(plr,amount)
-	if not plr or not plr.Parent or not plr:GetAttribute("Level") then return end
+	if not plr or not plr.Parent or not plr:GetAttribute("Level") or type(amount)~="number" or amount~=amount then return end
 	amount=math.floor(amount*(plr:GetAttribute("XPMult") or 1)*(plr:GetAttribute("PotionXPMult") or 1))
 	if amount<=0 then return end
 	local lv=plr:GetAttribute("Level") local xp=plr:GetAttribute("XP")+amount
@@ -42,7 +42,7 @@ function P.Award(plr,amount)
 	-- every new title gets its own banner; plain level-ups collapse into the final level
 	for _,newLv in ipairs(gained) do
 		if L.isMilestone(newLv) then
-			local reward=L.milestoneReward(newLv) local pe=ls and ls:FindFirstChild("Pearls") if pe then pe.Value+=reward end
+			local reward=Eco.pearls(plr,Eco.Minutes.Title) local pe=ls and ls:FindFirstChild("Pearls") if pe then pe.Value+=reward end
 			R.LevelUp:FireClient(plr,newLv,true,reward)
 		end
 	end

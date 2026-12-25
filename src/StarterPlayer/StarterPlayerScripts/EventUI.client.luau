@@ -11,7 +11,8 @@ local GE=R:WaitForChild("GoldenEvent") local HF=R:WaitForChild("HarpoonFire") lo
 local GUN=RS:WaitForChild("ArenaAssets"):WaitForChild("HarpoonGun")
 local player=Players.LocalPlayer
 local cam=workspace.CurrentCamera
-local GOLD=Color3.fromRGB(255,206,92)
+local K=require(RS:WaitForChild("ReefKit"))
+local GOLD=K.GOLD
 local RED=Color3.fromRGB(255,96,96)
 local HIT_SFX="rbxassetid://9118612665"
 local function now() return workspace:GetServerTimeNow() end
@@ -20,7 +21,7 @@ local gui=Instance.new("ScreenGui") gui.Name="EventUI" gui.ResetOnSpawn=false gu
 -- same scaling rule as the HUD so phones and big monitors match
 local root=Instance.new("Frame",gui) root.BackgroundTransparency=1 root.Size=UDim2.fromScale(1,1) root.ZIndex=2
 local rootScale=Instance.new("UIScale",root)
-local function rescale() local v=cam.ViewportSize rootScale.Scale=math.clamp(math.min(v.X/1280,v.Y/720),0.62,1.15) end
+local function rescale() local v=cam.ViewportSize local k=math.clamp(math.min(v.X/1500,v.Y/790),0.6,1.25) rootScale.Scale=k root.Size=UDim2.fromScale(1/k,1/k) end -- full size again after scaling, or everything drifts right and down
 rescale() cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 -- stay hidden while the intro cinematic plays
 task.spawn(function() gui.Enabled=false player.PlayerGui:WaitForChild("IntroGui",4) while player.PlayerGui:FindFirstChild("IntroGui") do task.wait(0.25) end gui.Enabled=true end)
@@ -29,15 +30,15 @@ local function sfx(id,vol,pitch,parent)
 	local s=Instance.new("Sound") s.SoundId=id s.Volume=vol or 0.5 s.PlaybackSpeed=pitch or 1 s.Parent=parent or gui s:Play() Debris:AddItem(s,4) return s
 end
 local function label(parent,text,size,col,props)
-	local l=Instance.new("TextLabel") l.BackgroundTransparency=1 l.FontFace=T.Font l.Text=text l.TextSize=size l.TextColor3=col or T.Cream l.Parent=parent
-	local st=Instance.new("UIStroke",l) st.Thickness=math.max(2,math.floor(size/9)) st.Color=T.Ink
+	local l=Instance.new("TextLabel") l.BackgroundTransparency=1 l.FontFace=K.H l.Text=text l.TextSize=size l.TextColor3=col or T.Cream l.Parent=parent
+	local st=Instance.new("UIStroke",l) st.Thickness=math.clamp(size/12,1.3,4) st.Color=K.INK
 	if props then for k,v in pairs(props) do l[k]=v end end
 	return l
 end
 local function panel(parent,size,pos,anchor,accent)
 	local p=Instance.new("Frame") p.Size=size p.Position=pos p.AnchorPoint=anchor or Vector2.new(0.5,0) p.BackgroundColor3=Color3.new(1,1,1) p.BorderSizePixel=0 p.Parent=parent
-	T.corner(p,14) T.gradient(p,Color3.fromRGB(30,64,120),Color3.fromRGB(12,30,64))
-	local st=Instance.new("UIStroke",p) st.Thickness=3 st.Color=accent or T.Brass st.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+	T.corner(p,12) T.gradient(p,Color3.fromRGB(28,33,56),K.INK)
+	local st=Instance.new("UIStroke",p) st.Thickness=2.5 st.Color=accent or K.LINE st.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 	return p,st
 end
 local function fmt(s) s=math.max(0,math.ceil(s)) return string.format("%d:%02d",s//60,s%60) end
@@ -118,62 +119,59 @@ end
 
 ------------------------------------------------------------------ ARENA HUD
 local ar={active=false,startAt=0,endsAt=0,hCd=2.5,pCd=1.5,maxShots=5,localReady=0,pickReadyAt=0,alive=0}
-local top,topSt=panel(root,UDim2.fromOffset(300,66),UDim2.new(0.5,0,0,14),Vector2.new(0.5,0),T.Coral) top.Visible=false top.ZIndex=20
-label(top,"CORAL ARENA",16,T.Coral,{Size=UDim2.new(1,0,0,20),Position=UDim2.fromOffset(0,6),ZIndex=21})
-local topLine=label(top,"",24,T.Cream,{Size=UDim2.new(1,0,0,30),Position=UDim2.fromOffset(0,28),ZIndex=21})
+local top,topSt=panel(root,UDim2.fromOffset(360,84),UDim2.new(0.5,0,0,16),Vector2.new(0.5,0),GOLD) top.Visible=false top.ZIndex=20
+local topLine=label(top,"",44,K.WHITE,{Size=UDim2.new(1,0,0,54),Position=UDim2.fromOffset(0,2),ZIndex=21})
+local topSub=label(top,"",16,GOLD,{Size=UDim2.new(1,0,0,22),Position=UDim2.fromOffset(0,53),ZIndex=21,FontFace=K.F})
 
-local bar=Instance.new("Frame",root) bar.BackgroundTransparency=1 bar.AnchorPoint=Vector2.new(0.5,1) bar.Position=UDim2.new(0.5,0,1,-22) bar.Size=UDim2.fromOffset(220,130) bar.Visible=false
+local bar=Instance.new("Frame",root) bar.BackgroundTransparency=1 bar.AnchorPoint=Vector2.new(0.5,1) bar.Position=UDim2.new(0.5,0,1,-24) bar.Size=UDim2.fromOffset(240,110) bar.Visible=false
 local slots={}
 local function makeSlot(i,x,name)
-	local b=Instance.new("TextButton",bar) b.Text="" b.AutoButtonColor=false b.BackgroundTransparency=1 b.AnchorPoint=Vector2.new(0.5,1) b.Position=UDim2.new(0.5,x,1,-24) b.Size=UDim2.fromOffset(84,84)
+	local b=Instance.new("TextButton",bar) b.Text="" b.AutoButtonColor=false b.BackgroundTransparency=1 b.AnchorPoint=Vector2.new(0.5,1) b.Position=UDim2.new(0.5,x,1,0) b.Size=UDim2.fromOffset(110,110)
 	local sc=Instance.new("UIScale",b)
-	local port=T.porthole(b,i==1 and T.Coral or T.Aqua,84)
-	local key=label(b,tostring(i),16,T.Cream,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(8,8),Size=UDim2.fromOffset(26,26),BackgroundTransparency=0,BackgroundColor3=Color3.fromRGB(12,30,64),ZIndex=12})
-	T.corner(key,13) local ks=Instance.new("UIStroke",key) ks.Color=T.Brass ks.Thickness=2 ks.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+	local port=K.plate(b,{Size=UDim2.fromScale(1,1)}) port.ClipsDescendants=true K.sprite(port,"glow",i==1 and K.RAR.Legendary[1] or K.RAR.Rare[1],0.35,{Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromScale(1.2,1.2)}) K.ring(b,false)
+	local key=label(b,tostring(i),16,T.Cream,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(18,18),Size=UDim2.fromOffset(24,24),BackgroundTransparency=0.25,BackgroundColor3=K.INK,ZIndex=12})
+	T.corner(key,6) key.TextSize=13
 	local nm=label(b,name,15,T.Cream,{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,0,-4),Size=UDim2.fromOffset(150,18),ZIndex=12,TextTransparency=1})
-	local cool=Instance.new("Frame",b) cool.AnchorPoint=Vector2.new(0.5,0.5) cool.Position=UDim2.fromScale(0.5,0.5) cool.Size=UDim2.fromOffset(68,68) cool.BackgroundColor3=Color3.fromRGB(6,16,34) cool.BackgroundTransparency=0.35 cool.BorderSizePixel=0 cool.ZIndex=10 cool.Visible=false T.corner(cool,34)
+	local cool=Instance.new("Frame",b) cool.AnchorPoint=Vector2.new(0.5,0.5) cool.Position=UDim2.fromScale(0.5,0.5) cool.Size=UDim2.fromScale(1,1) cool.BackgroundColor3=Color3.fromRGB(6,16,34) cool.BackgroundTransparency=0.35 cool.BorderSizePixel=0 cool.ZIndex=10 cool.Visible=false T.corner(cool,34)
 	local coolT=label(cool,"",22,T.Cream,{Size=UDim2.fromScale(1,1),ZIndex=11})
-	slots[i]={btn=b,sc=sc,port=port,nm=nm,cool=cool,coolT=coolT}
+	nm.Visible=false slots[i]={btn=b,sc=sc,port=port,nm=nm,cool=cool,coolT=coolT}
 	return slots[i]
 end
-local s1=makeSlot(1,-50,"HARPOON GUN")
-local s2=makeSlot(2,50,"PICKAXE")
+local s1=makeSlot(1,-63,"Harpoon")
+local s2=makeSlot(2,63,"Pickaxe")
 -- harpoon gun icon (rendered from the Blender model, same style as the other item icons)
-do local ic=T.icon(s1.port,"harpoon",62) ic.AnchorPoint=Vector2.new(0.5,0.5) ic.Position=UDim2.fromScale(0.5,0.5) for _,d in ipairs(ic:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex=7 end end ic.ZIndex=7 end
+do local ic=T.icon(s1.port,"harpoon",84) ic.AnchorPoint=Vector2.new(0.5,0.5) ic.Position=UDim2.new(0.5,0,0.5,-6) for _,d in ipairs(ic:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex=7 end end ic.ZIndex=7 end
 local pickIcon
 local function setPickIcon()
 	if pickIcon then pickIcon:Destroy() end
 	local id=player:GetAttribute("Pick") or "coral"
-	local kind=T.Images["pick_"..id] and ("pick_"..id) or "pick"
-	pickIcon=T.icon(s2.port,kind,58) pickIcon.AnchorPoint=Vector2.new(0.5,0.5) pickIcon.Position=UDim2.fromScale(0.5,0.5)
-	for _,d in ipairs(pickIcon:GetDescendants()) do if d:IsA("GuiObject") then d.ZIndex=7 end end pickIcon.ZIndex=7
+	pickIcon=K.gear(s2.port,id,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(94,94),ZIndex=7},0.94,-35)
 end
 setPickIcon() player:GetAttributeChangedSignal("Pick"):Connect(setPickIcon)
 -- ammo pips under the harpoon slot
-local pipRow=Instance.new("Frame",bar) pipRow.BackgroundTransparency=1 pipRow.AnchorPoint=Vector2.new(0.5,1) pipRow.Position=UDim2.new(0.5,-50,1,-2) pipRow.Size=UDim2.fromOffset(100,16)
+local pipRow=Instance.new("Frame",s1.port) pipRow.BackgroundTransparency=1 pipRow.AnchorPoint=Vector2.new(0.5,1) pipRow.Position=UDim2.new(0.5,0,1,-7) pipRow.Size=UDim2.fromOffset(100,8) pipRow.ZIndex=9
 local pl=Instance.new("UIListLayout",pipRow) pl.FillDirection=Enum.FillDirection.Horizontal pl.HorizontalAlignment=Enum.HorizontalAlignment.Center pl.Padding=UDim.new(0,4)
 local pips={}
-for i=1,5 do local p=Instance.new("Frame",pipRow) p.Size=UDim2.fromOffset(14,14) p.BorderSizePixel=0 p.BackgroundColor3=T.Coral T.corner(p,7) local st=Instance.new("UIStroke",p) st.Color=T.Ink st.Thickness=2 pips[i]=p end
-local hint=label(bar,"",14,T.Muted,{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,0,-6),Size=UDim2.fromOffset(320,18)})
+for i=1,5 do local p=Instance.new("Frame",pipRow) p.Size=UDim2.fromOffset(14,8) p.BorderSizePixel=0 p.BackgroundColor3=GOLD p.ZIndex=9 T.corner(p,3) local st=Instance.new("UIStroke",p) st.Color=K.INK st.Thickness=1.5 pips[i]=p end
+local hint=label(bar,"",16,K.WHITE,{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,0,-74),Size=UDim2.fromOffset(460,22),FontFace=K.F})
 local lastAmmo=nil
 local function refreshAmmo()
 	local n=player:GetAttribute("Harpoons") or 0
 	for i,p in ipairs(pips) do
-		p.BackgroundColor3=i<=n and T.Coral or Color3.fromRGB(26,44,74)
-		p.UIStroke.Color=i<=n and T.Ink or Color3.fromRGB(70,92,128)
+		p.BackgroundColor3=i<=n and GOLD or Color3.fromRGB(46,52,80)
 	end
-	if lastAmmo and n>lastAmmo then for i=lastAmmo+1,n do local p=pips[i] if p then p.Size=UDim2.fromOffset(22,22) TS:Create(p,TweenInfo.new(0.35,Enum.EasingStyle.Back),{Size=UDim2.fromOffset(14,14)}):Play() end end end
+	if lastAmmo and n>lastAmmo then for i=lastAmmo+1,n do local p=pips[i] if p then p.Size=UDim2.fromOffset(18,14) TS:Create(p,TweenInfo.new(0.35,Enum.EasingStyle.Back),{Size=UDim2.fromOffset(14,8)}):Play() end end end
 	lastAmmo=n
 end
 player:GetAttributeChangedSignal("Harpoons"):Connect(refreshAmmo)
 
 -- kill feed
-local feed=Instance.new("Frame",root) feed.BackgroundTransparency=1 feed.AnchorPoint=Vector2.new(1,0) feed.Position=UDim2.new(1,-16,0,150) feed.Size=UDim2.fromOffset(330,200)
+local feed=Instance.new("Frame",root) feed.BackgroundTransparency=1 feed.AnchorPoint=Vector2.new(1,0) feed.Position=UDim2.new(1,-24,0,62) feed.Size=UDim2.fromOffset(330,200)
 local fl=Instance.new("UIListLayout",feed) fl.Padding=UDim.new(0,6) fl.HorizontalAlignment=Enum.HorizontalAlignment.Right fl.SortOrder=Enum.SortOrder.LayoutOrder
 local feedN=0
 local function addFeed(rich)
 	feedN+=1
-	local f,st=panel(feed,UDim2.fromOffset(330,32),UDim2.new(),Vector2.zero,T.Brass) f.LayoutOrder=feedN st.Thickness=2
+	local f,st=panel(feed,UDim2.fromOffset(330,42),UDim2.new(),Vector2.zero,K.LINE) f.LayoutOrder=feedN st.Thickness=2
 	local l=label(f,rich,15,T.Cream,{Size=UDim2.new(1,-16,1,0),Position=UDim2.fromOffset(8,0),RichText=true,TextXAlignment=Enum.TextXAlignment.Right})
 	local kids={} for _,c in ipairs(feed:GetChildren()) do if c:IsA("Frame") then table.insert(kids,c) end end
 	if #kids>5 then table.sort(kids,function(a,b) return a.LayoutOrder<b.LayoutOrder end) kids[1]:Destroy() end
@@ -246,7 +244,7 @@ local function hookTool(tool)
 		if now()<ar.startAt then return end
 		if tool.Name=="HarpoonGun" then
 			local ammo=player:GetAttribute("Harpoons") or 0
-			if ammo<=0 then sfx("rbxasset://sounds/clickfast.wav",0.6,0.5) hint.Text="OUT OF HARPOONS  ·  press 2 for your pickaxe" hint.TextColor3=RED return end
+			if ammo<=0 then sfx("rbxasset://sounds/clickfast.wav",0.6,0.5) hint.Text=K.isTouch() and "Out of harpoons. Tap your pickaxe" or "Out of harpoons. Press 2 for your pickaxe" hint.TextColor3=RED return end
 			local ready=math.max(player:GetAttribute("HarpoonReadyAt") or 0,ar.localReady)
 			if now()<ready-0.05 then return end
 			ar.localReady=now()+ar.hCd
@@ -279,21 +277,20 @@ RunService.RenderStepped:Connect(function()
 	if not ar.active then return end
 	if not player:GetAttribute("InArena") and now()>ar.startAt+1 then stopArena() return end
 	local t=now()
-	if t<ar.startAt then topLine.Text="GET READY" else topLine.Text=fmt(ar.endsAt-t).."   ·   "..ar.alive..(ar.alive==1 and " DIVER LEFT" or " DIVERS LEFT") end
+	topLine.Text=t<ar.startAt and "Get ready" or fmt(ar.endsAt-t) topSub.Text=ar.alive..(ar.alive==1 and " diver left" or " divers left")
 	local e=equipped()
 	local gunEq=e and e.Name=="HarpoonGun" local pickEq=e and not gunEq
 	for i,s in ipairs(slots) do local on=(i==1 and gunEq) or (i==2 and pickEq)
-		s.sc.Scale=s.sc.Scale+((on and 1.1 or 1)-s.sc.Scale)*0.25
-		s.nm.TextTransparency=on and 0 or 1 s.nm.UIStroke.Transparency=on and 0 or 1
+		s.btn.Ring.Visible=on==true
 	end
 	local ammo=player:GetAttribute("Harpoons") or 0
 	local hLeft=math.max(player:GetAttribute("HarpoonReadyAt") or 0,ar.localReady)-t
 	s1.cool.Visible=hLeft>0 or ammo<=0
-	s1.coolT.Text=ammo<=0 and "EMPTY" or string.format("%.1f",math.max(hLeft,0)) s1.coolT.TextSize=ammo<=0 and 15 or 22
+	s1.coolT.Text=ammo<=0 and "Empty" or string.format("%.1f",math.max(hLeft,0)) s1.coolT.TextSize=ammo<=0 and 15 or 22
 	local pLeft=ar.pickReadyAt-t
 	s2.cool.Visible=pLeft>0 s2.coolT.Text=string.format("%.1f",math.max(pLeft,0))
 	if gunEq then mouse.Icon=(hLeft>0 or ammo<=0) and "rbxasset://textures/GunWaitCursor.png" or "rbxasset://textures/GunCursor.png" else mouse.Icon="" end
-	if ammo>0 then hint.Text=gunEq and "Click to fire  ·  2 hits kill" or (pickEq and "Pickaxe kill = +1 harpoon" or "Press 1 for harpoon, 2 for pickaxe") hint.TextColor3=T.Muted end
+	if ammo>0 then hint.Text=gunEq and "Click to fire. 2 hits knock a diver out" or (pickEq and "Knock someone out to win a harpoon" or "Press 1 for harpoon, 2 for pickaxe") hint.TextColor3=K.WHITE end
 end)
 
 ------------------------------------------------------------------ messages
@@ -313,7 +310,7 @@ GE.OnClientEvent:Connect(function(m)
 		task.delay(1.1,function() TS:Create(flash,TweenInfo.new(0.8),{BackgroundTransparency=1}):Play() end)
 	elseif m.t=="solo" then
 		local me=m.userId==player.UserId
-		endGold(me and ("It's yours! +"..m.pearls.." pearls, +"..m.xp.." XP") or (m.name.." claimed the Golden Coral alone"),3.5)
+		endGold(me and ("It's yours! +"..K.fmt(m.pearls).." pearls, +"..m.xp.." XP") or (m.name.." claimed the Golden Coral alone"),3.5)
 		if me then sfx("rbxasset://sounds/electronicpingshort.wav",0.7,1) end
 	elseif m.t=="fade" then
 		endGold("Nobody reached it. The Golden Coral sank away...",2.5)
@@ -354,7 +351,7 @@ GE.OnClientEvent:Connect(function(m)
 		if m.winner then
 			resTitle.Text=wasIn and "CORAL ARENA WINNER" or "CORAL ARENA"
 			resName.Text=m.winner
-			resSub.Text=(m.winnerId==player.UserId) and ("+"..m.pearls.." pearls  ·  +"..m.xp.." XP  ·  "..m.kills.." KOs") or (m.kills.." KOs  ·  won "..m.pearls.." pearls")
+			resSub.Text=(m.winnerId==player.UserId) and ("+"..K.fmt(m.pearls).." pearls  ·  +"..m.xp.." XP  ·  "..m.kills.." KOs") or (m.kills.." KOs  ·  won "..K.fmt(m.pearls).." pearls")
 			resHead.Image=""
 			task.spawn(function() local ok,img=pcall(function() return Players:GetUserThumbnailAsync(m.winnerId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size150x150) end) if ok then resHead.Image=img end end)
 		else

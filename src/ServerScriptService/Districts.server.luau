@@ -8,6 +8,7 @@ local DSS=game:GetService("DataStoreService")
 local HttpService=game:GetService("HttpService")
 local Cat=require(RS:WaitForChild("CoralCatalog"))
 local Progression=require(game.ServerScriptService:WaitForChild("Progression"))
+local Eco=require(RS:WaitForChild("Economy")) local MIN=Eco.Minutes
 local R=RS:WaitForChild("Remotes")
 local Notify=RS:WaitForChild("Notify")
 local isl=workspace:WaitForChild("Island")
@@ -33,8 +34,8 @@ local function near(plr,pos,r)
 	local c=plr.Character local h=c and c:FindFirstChild("HumanoidRootPart")
 	return h and (Vector3.new(h.Position.X,0,h.Position.Z)-Vector3.new(pos.X,0,pos.Z)).Magnitude<=r
 end
--- reward scale: same idea as the Golden event (rewards grow with your pick tier)
-local function tier(plr) local p=plr:GetAttribute("PickPower") or 1 return ({[1]=1,[2]=2,[3]=4,[5]=8,[8]=15})[p] or math.max(1,p) end
+local function num(v) v=tonumber(v) if not v or v~=v or math.abs(v)==math.huge then return 0 end return v end -- no NaN or infinity from a client
+local function saveNow(plr) local f=game.ServerStorage:FindFirstChild("SaveApi") if f and plr.Parent then task.spawn(function() f:Invoke(plr,"save") end) end end
 local function bump(plr,key,n) plr:SetAttribute(key,(plr:GetAttribute(key) or 0)+(n or 1)) end
 
 local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Include rp.FilterDescendantsInstances={workspace.Terrain} rp.IgnoreWater=true
@@ -56,6 +57,7 @@ local brew=D.CraftingWorkshop.Brew
 local pad=D.ShipwreckCove.BattlePad
 local wheel=D.SpinWheel
 local ferry=D.BoatDock.Ferry
+local breedSpot=desk or isl:WaitForChild("Shops"):WaitForChild("Shop_Breed"):WaitForChild("GlowBox"):WaitForChild("Pad") -- the old desk is gone; breeding opens from the Breed shop pad
 if desk then prompt(desk,"Breed corals","Breeding Lab","breed") end
 prompt(bench,"Craft","Workbench","craft")
 prompt(brew,"Brew potions","Cauldron","brew")
@@ -77,6 +79,8 @@ end)
 
 
 -- ================= Trading =================
+local TRADE_POS=isl:WaitForChild("Shops"):WaitForChild("Shop_Trade"):WaitForChild("GlowBox"):WaitForChild("Pad").Position -- both players must be near the Trade shop
+local TRADE_R=45
 -- sessions[plr]=session; session={a=,b=,offer={[plr]={pearls=,items={}}},ready={}}
 local sessions,invites={},{}
 local function tradeState(s)
@@ -102,6 +106,7 @@ local function doTrade(s)
 	move(s.a,s.b) move(s.b,s.a)
 	bump(s.a,"S_Trades") bump(s.b,"S_Trades")
 	endTrade(s,"Trade complete!")
+	saveNow(s.a) saveNow(s.b) -- both sides are stored together, so nothing can be doubled or lost
 end
 Players.PlayerRemoving:Connect(function(p) local s=sessions[p] if s then endTrade(s,"The other player left.") end invites[p]=nil end)
 
@@ -112,18 +117,19 @@ local function bookOfRarity(r) local t={} for _,sp in ipairs(Cat.Book) do if sp.
 
 -- ================= Crafting & potions =================
 local CRAFT={
-	{id="net",name="Reinforced Net",desc="+10 bag space (forever). Up to 3.",max=3,attr="S_CraftBag",step=10,cost={reef_common=25,reef_uncommon=10},pearls=500},
-	{id="valve",name="Brass Air Valve",desc="+10 air (forever). Up to 3.",max=3,attr="S_CraftAir",step=10,cost={reef_uncommon=15,tidepipe_organ=8},pearls=1500},
-	{id="lens",name="Book Lens",desc="+15% pearls from selling (forever).",max=1,attr="S_CraftLens",step=1,cost={tidepipe_organ=20,reef_epic=6},pearls=6000},
+	{id="net",name="Reinforced Net",desc="+10 bag space (forever). Up to 3.",max=3,attr="S_CraftBag",step=10,cost={reef_common=25,reef_uncommon=10},pearls=20000},
+	{id="valve",name="Brass Air Valve",desc="+10 air (forever). Up to 3.",max=3,attr="S_CraftAir",step=10,cost={reef_uncommon=15,tidepipe_organ=8},pearls=100000},
+	{id="lens",name="Book Lens",desc="+15% pearls from selling (forever).",max=1,attr="S_CraftLens",step=1,cost={tidepipe_organ=20,reef_epic=6},pearls=1000000},
 }
 local POTIONS={
-	{id="pearl",name="Pearl Tonic",desc="2x pearls from selling for 10 min",attr="S_PotPearl",mins=10,cost={reef_common=20},pearls=150},
-	{id="xp",name="Sage Draught",desc="2x XP for 10 min",attr="S_PotXP",mins=10,cost={reef_uncommon=12},pearls=300},
-	{id="air",name="Deep Lung",desc="+30 air for 10 min",attr="S_PotAir",mins=10,cost={tidepipe_organ=8},pearls=600},
+	{id="pearl",name="Pearl Tonic",desc="2x pearls from selling for 10 min",attr="S_PotPearl",mins=10,cost={reef_common=20},minutes=MIN.Tonic},
+	{id="xp",name="Sage Draught",desc="2x XP for 10 min",attr="S_PotXP",mins=10,cost={reef_uncommon=12},minutes=MIN.Draught},
+	{id="air",name="Deep Lung",desc="+30 air for 10 min",attr="S_PotAir",mins=10,cost={tidepipe_organ=8},minutes=MIN.DeepLung},
 }
-local function canPay(plr,r) if pearls(plr).Value<(r.pearls or 0) then return false,"Not enough pearls" end
+local function priceOf(plr,r) return r.minutes and Eco.pearls(plr,r.minutes) or r.pearls or 0 end
+local function canPay(plr,r) if pearls(plr).Value<priceOf(plr,r) then return false,"Not enough pearls" end
 	for id,n in pairs(r.cost) do if count(plr,id)<n then return false,"Need "..n.." "..Cat.ById[id].name end end return true end
-local function pay(plr,r) pearls(plr).Value-=(r.pearls or 0) for id,n in pairs(r.cost) do take(plr,id,n) end end
+local function pay(plr,r) pearls(plr).Value-=priceOf(plr,r) for id,n in pairs(r.cost) do take(plr,id,n) end end
 -- live effects: other scripts read PotionPearlMult / PotionXPMult / CraftAirBonus etc.
 local function applyEffects(plr)
 	local t=now()
@@ -139,14 +145,17 @@ end
 task.spawn(function() while true do for _,p in ipairs(Players:GetPlayers()) do if p:GetAttribute("Loaded") then applyEffects(p) end end task.wait(1) end end)
 
 -- ================= Daily spin =================
-local PRIZES={ -- weights; label shown on the wheel
-	{label="Pearls",w=30,give=function(p) local n=60*tier(p) pearls(p).Value+=n return n.." pearls" end},
-	{label="Big Pearls",w=8,give=function(p) local n=300*tier(p) pearls(p).Value+=n return n.." pearls!" end},
-	{label="XP",w=22,give=function(p) local n=150*tier(p) Progression.Award(p,n) return n.." XP" end},
-	{label="Pearl Tonic",w=12,give=function(p) p:SetAttribute("S_PotPearl",math.max(now(),p:GetAttribute("S_PotPearl") or 0)+600) return "Pearl Tonic (10 min)" end},
-	{label="Sage Draught",w=12,give=function(p) p:SetAttribute("S_PotXP",math.max(now(),p:GetAttribute("S_PotXP") or 0)+600) return "Sage Draught (10 min)" end},
-	{label="Reef Coral",w=12,give=function(p) local r=({"reef_common","reef_uncommon","reef_rare"})[rng:NextInteger(1,3)] give(p,r,1) return "a "..Cat.ById[r].rarity.." Reef Coral" end},
-	{label="Jackpot",w=4,give=function(p) local n=1500*tier(p) pearls(p).Value+=n give(p,"reef_epic",1) return "JACKPOT! "..n.." pearls + Epic Reef Coral" end},
+-- w = chance out of the total. show = what the wheel says for this player, give = hands it over and returns what was won
+local function giveReef(p) local up=rng:NextNumber()<0.3 local id=Eco.coral(p,up) local n=up and 1 or 3 give(p,id,n) return {kind="coral",id=id,n=n} end
+local function givePearls(m) return function(p) local n=Eco.pearls(p,m) pearls(p).Value+=n return {kind="pearls",n=n} end end
+local PRIZES={
+	{label="Pearls",kind="pearls",w=30,show=function(p) return Eco.pearls(p,MIN.WheelPearls) end,give=givePearls(MIN.WheelPearls)},
+	{label="Big Pearls",kind="pearls",w=8,show=function(p) return Eco.pearls(p,MIN.WheelBig) end,give=givePearls(MIN.WheelBig)},
+	{label="XP",kind="xp",w=22,show=function(p) return Eco.xp(p,150) end,give=function(p) local n=Eco.xp(p,150) Progression.Award(p,n) return {kind="xp",n=n} end},
+	{label="Pearl Tonic",kind="tonic",w=12,give=function(p) p:SetAttribute("S_PotPearl",math.max(now(),p:GetAttribute("S_PotPearl") or 0)+600) return {kind="tonic",n=10} end},
+	{label="Sage Draught",kind="draught",w=12,give=function(p) p:SetAttribute("S_PotXP",math.max(now(),p:GetAttribute("S_PotXP") or 0)+600) return {kind="draught",n=10} end},
+	{label="Reef Coral",kind="coral",w=12,show=function(p) return Eco.coral(p) end,give=giveReef},
+	{label="Jackpot",kind="jackpot",w=4,show=function(p) return Eco.pearls(p,MIN.WheelJackpot) end,give=function(p) local n=Eco.pearls(p,MIN.WheelJackpot) pearls(p).Value+=n local id=Eco.coral(p,true) give(p,id,1) return {kind="jackpot",n=n,id=id} end},
 }
 local SPIN_COOLDOWN=24*3600
 
@@ -188,7 +197,7 @@ local function runRush()
 	table.sort(list,function(a,b) return a.s>b.s end)
 	local results={}
 	for i,e in ipairs(list) do
-		local prize=(i==1 and e.s>0) and 250*tier(e.p) or 40*tier(e.p)+e.s*5*tier(e.p)
+		local prize=Eco.pearls(e.p,(i==1 and e.s>0) and MIN.RushWin or math.min(MIN.RushPlay+e.s*MIN.RushEach,MIN.RushWin*0.8))
 		pearls(e.p).Value+=prize Progression.Award(e.p,40+e.s*6)
 		if i==1 and e.s>0 then bump(e.p,"S_RushWins") end
 		table.insert(results,{name=e.p.DisplayName,score=e.s,prize=prize})
@@ -205,19 +214,23 @@ pad.Touched:Connect(function(hit)
 	if rush.state=="idle" and n>=RUSH_MIN then task.spawn(runRush) end
 end)
 Players.PlayerRemoving:Connect(function(p) rush.queue[p]=nil rush.score[p]=nil end)
+task.spawn(function() while true do task.wait(1) if rush.state=="idle" and not rush.force then local left=false -- walked off the pad: leave the queue
+	for p in pairs(rush.queue) do if not near(p,pad.Position,math.max(pad.Size.X,pad.Size.Z)/2+8) then rush.queue[p]=nil left=true end end if left then rushBroadcast() end end end end)
 do -- pad label
 	local bb=pad:FindFirstChild("RushTag") or Instance.new("BillboardGui") bb.Name="RushTag" bb.Size=UDim2.fromOffset(240,60) bb.StudsOffset=Vector3.new(0,6,0) bb.MaxDistance=90 bb.Parent=pad
 	local t=bb:FindFirstChild("T") or Instance.new("TextLabel",bb) t.Name="T" t.Size=UDim2.fromScale(1,1) t.BackgroundTransparency=1 t.TextScaled=true
-	t.FontFace=Font.new("rbxasset://fonts/families/Fondamento.json",Enum.FontWeight.Bold) t.TextColor3=Color3.fromRGB(255,214,150)
-	t.Text="CORAL RUSH\nStand here to join" local s=t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke",t) s.Thickness=2 s.Color=Color3.fromRGB(40,20,10)
+	t.FontFace=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Heavy) t.TextColor3=Color3.new(1,1,1)
+	t.Text="Coral Rush\nStand here to join" local s=t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke",t) s.Thickness=2.5 s.Color=Color3.fromRGB(8,10,20)
 end
 
 -- ================= Remote handler =================
+local calls={} Players.PlayerRemoving:Connect(function(p) calls[p]=nil end)
 Fn.OnServerInvoke=function(plr,action,a,b)
 	if not plr:GetAttribute("Loaded") then return false,"Still loading" end
+	local c=calls[plr] local t=os.clock() if not c or t-c.t>1 then c={t=t,n=0} calls[plr]=c end c.n+=1 if c.n>20 then return false,"Slow down" end
 	-- ---- breeding
 	if action=="breed" then
-		if not near(plr,desk.Position,20) then return false,"Go to the Breeding Lab" end
+		if not near(plr,breedSpot.Position,24) then return false,"Go to the Breed shop" end
 		if (plr:GetAttribute("S_BreedUntil") or 0)>0 then return false,"A tank is already busy" end
 		local A,B=Cat.ById[a],Cat.ById[b]
 		if type(a)~="string" or type(b)~="string" or not A or not B or A.book==false or B.book==false then return false,"Pick two Book corals" end
@@ -254,7 +267,7 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 	elseif action=="recipes" then
 		local function pack(list,craft) local out={} for _,r in ipairs(list) do
 			local c={} for id,n in pairs(r.cost) do table.insert(c,{id=id,name=Cat.ById[id].name,n=n,have=count(plr,id)}) end
-			table.insert(out,{id=r.id,name=r.name,desc=r.desc,pearls=r.pearls,cost=c,
+			table.insert(out,{id=r.id,name=r.name,desc=r.desc,pearls=priceOf(plr,r),cost=c,
 				level=craft and math.floor((plr:GetAttribute(r.attr) or 0)/r.step) or nil,max=r.max,
 				left=not craft and math.max(0,(plr:GetAttribute(r.attr) or 0)-now()) or nil}) end return out end
 		return true,{craft=pack(CRAFT,true),brew=pack(POTIONS,false)}
@@ -267,11 +280,11 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 		local roll,i=rng:NextNumber(0,tot),1
 		for k,p in ipairs(PRIZES) do roll-=p.w if roll<=0 then i=k break end end
 		plr:SetAttribute("S_SpinAt",now()+SPIN_COOLDOWN)
-		local text=PRIZES[i].give(plr)
-		return true,{index=i,text=text}
+		local won=PRIZES[i].give(plr) won.index=i
+		return true,won
 	elseif action=="spin_info" then
-		local labels={} for _,p in ipairs(PRIZES) do table.insert(labels,p.label) end
-		return true,{labels=labels,wait=math.max(0,(plr:GetAttribute("S_SpinAt") or 0)-now())}
+		local list={} for _,p in ipairs(PRIZES) do table.insert(list,{label=p.label,kind=p.kind,w=p.w,show=p.show and p.show(plr) or nil}) end
+		return true,{prizes=list,wait=math.max(0,(plr:GetAttribute("S_SpinAt") or 0)-now())}
 	-- ---- ferry
 	elseif action=="ferry" then
 		return true,{level=plr:GetAttribute("Level") or 1,page1=plr:GetAttribute("Page1Done")==true}
@@ -284,12 +297,12 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 		return true
 	-- ---- trading
 	elseif action=="trade_list" then
-		local out={} for _,p in ipairs(Players:GetPlayers()) do if p~=plr and near(p,TRADE_POS,70) then table.insert(out,{uid=p.UserId,name=p.DisplayName,busy=sessions[p]~=nil}) end end
+		local out={} for _,p in ipairs(Players:GetPlayers()) do if p~=plr and near(p,TRADE_POS,TRADE_R) then table.insert(out,{uid=p.UserId,name=p.DisplayName,busy=sessions[p]~=nil}) end end
 		return true,out
 	elseif action=="trade_req" then
-		local t=Players:GetPlayerByUserId(tonumber(a) or 0)
-		if not t or t==plr then return false,"Player not found" end
-		if not near(plr,TRADE_POS,70) or not near(t,TRADE_POS,70) then return false,"Both players must be in the Trading Plaza" end
+		local t=Players:GetPlayerByUserId(num(a))
+		if not t or t==plr or not t:GetAttribute("Loaded") then return false,"Player not found" end
+		if not near(plr,TRADE_POS,TRADE_R) or not near(t,TRADE_POS,TRADE_R) then return false,"Both players must be at the Trade shop" end
 		if sessions[plr] or sessions[t] then return false,"Already trading" end
 		invites[t]=plr Ev:FireClient(t,"trade_invite",{uid=plr.UserId,name=plr.DisplayName})
 		return true
@@ -302,13 +315,14 @@ Fn.OnServerInvoke=function(plr,action,a,b)
 		return true
 	elseif action=="trade_set" then
 		local s=sessions[plr] if not s or type(a)~="table" then return false end
-		local o={pearls=math.clamp(math.floor(tonumber(a.pearls) or 0),0,pearls(plr).Value),items={}}
+		local o={pearls=math.clamp(math.floor(num(a.pearls)),0,pearls(plr).Value),items={}}
 		if type(a.items)=="table" then for id,n in pairs(a.items) do
-			if type(id)=="string" and Cat.ById[id] and type(n)=="number" then n=math.clamp(math.floor(n),0,count(plr,id)) if n>0 then o.items[id]=n end end end end
-		s.offer[plr]=o s.ready={} tradeState(s)
+			if type(id)=="string" and Cat.ById[id] then n=math.clamp(math.floor(num(n)),0,count(plr,id)) if n>0 then o.items[id]=n end end end end
+		s.offer[plr]=o s.ready={} s.changed=os.clock() tradeState(s)
 		return true
 	elseif action=="trade_ready" then
 		local s=sessions[plr] if not s then return false end
+		if os.clock()-(s.changed or 0)<1.5 then return false,"The offer just changed. Check it first." end -- no last-second swaps
 		s.ready[plr]=true tradeState(s)
 		if s.ready[s.a] and s.ready[s.b] then doTrade(s) end
 		return true
@@ -335,28 +349,36 @@ local BOARDS={
 	["Top Collectors"]={sub="Pearls",stat=function(p) return p.leaderstats.Pearls.Value end},
 	["Book Masters"]={sub="Corals charted",stat=function(p) return p:GetAttribute("BookCount") or 0 end},
 	["Deepest Divers"]={sub="Metres reached",stat=function(p) return p:GetAttribute("S_Deepest") or 0 end},
-	["Arena Champions"]={sub="Coral Rush wins",stat=function(p) return p:GetAttribute("S_RushWins") or 0 end},
+	["Arena Champions"]={sub="Battles won",stat=function(p) return (p:GetAttribute("S_RushWins") or 0)+(p:GetAttribute("S_ArenaWins") or 0) end},
 	["Rarest Finds"]={sub="Rarity score of your Book",stat=function(p) local s=0 for _,b in ipairs(p.Book:GetChildren()) do local sp=Cat.ById[b.Name] if sp then s+=(Cat.Rarities[sp.rarity] and Cat.Rarities[sp.rarity].order or 0)^2 end end return s end},
 }
 local ods={} for name in pairs(BOARDS) do local ok,s=pcall(function() return DSS:GetOrderedDataStore("Board_"..name:gsub(" ","")) end) if ok then ods[name]=s end end
+-- same look as the menus: near-black board, one colour per list, the leader in gold
+local HEAVY=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Heavy) local BOLD=Font.new("rbxasset://fonts/families/Montserrat.json",Enum.FontWeight.Bold)
+local INK,ROW,SOFT,GOLD=Color3.fromRGB(8,10,20),Color3.fromRGB(28,33,56),Color3.fromRGB(168,178,204),Color3.fromRGB(255,200,72)
+local HEAD={["Top Collectors"]=Color3.fromRGB(222,150,36),["Book Masters"]=Color3.fromRGB(222,84,92),["Deepest Divers"]=Color3.fromRGB(48,112,206),["Arena Champions"]=Color3.fromRGB(214,58,122),["Rarest Finds"]=Color3.fromRGB(112,78,228)}
+local fmt=require(RS:WaitForChild("PearlIcon")).fmt local drawn={}
 local function drawBoard(face,title,sub,rows)
 	local sg=face:FindFirstChildOfClass("SurfaceGui") if not sg then return end
+	local key=HttpService:JSONEncode(rows) if drawn[face]==key then return end drawn[face]=key -- nothing changed: leave the board alone
 	sg:ClearAllChildren()
-	local bg=Instance.new("Frame",sg) bg.Size=UDim2.fromScale(1,1) bg.BackgroundColor3=Color3.fromRGB(236,214,170) bg.BorderSizePixel=0
-	local st=Instance.new("UIStroke",bg) st.Color=Color3.fromRGB(96,62,30) st.Thickness=10
-	local t=Instance.new("TextLabel",bg) t.BackgroundTransparency=1 t.Size=UDim2.new(1,0,0.16,0) t.Position=UDim2.fromScale(0,0.03) t.TextScaled=true t.Text=title
-	t.FontFace=Font.new("rbxasset://fonts/families/Fondamento.json",Enum.FontWeight.Bold) t.TextColor3=Color3.fromRGB(60,34,16)
-	local s=t:Clone() s.Parent=bg s.Text=sub s.Size=UDim2.new(1,0,0.07,0) s.Position=UDim2.fromScale(0,0.19) s.FontFace=Font.new("rbxasset://fonts/families/Merriweather.json") s.TextColor3=Color3.fromRGB(120,84,50)
+	local function make(class,parent,props) local o=Instance.new(class) if o:IsA("GuiObject") then o.BorderSizePixel=0 end for k,v in props do o[k]=v end o.Parent=parent return o end
+	local function text(parent,s,font,color,x,y,w,h,align) return make("TextLabel",parent,{BackgroundTransparency=1,Text=s,FontFace=font,TextColor3=color,TextScaled=true,Position=UDim2.fromScale(x,y),Size=UDim2.fromScale(w,h),TextXAlignment=align or Enum.TextXAlignment.Left}) end
+	local bg=make("Frame",sg,{Size=UDim2.fromScale(1,1),BackgroundColor3=INK})
+	local top=make("Frame",bg,{Size=UDim2.fromScale(1,0.2),BackgroundColor3=HEAD[title] or ROW}) make("UIGradient",top,{Rotation=90,Color=ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(150,150,170))})
+	text(top,title,HEAVY,Color3.new(1,1,1),0.06,0.14,0.88,0.44) text(top,sub,BOLD,Color3.fromRGB(236,240,250),0.06,0.62,0.88,0.22)
 	for i=1,8 do
-		local r=rows[i]
-		local l=Instance.new("TextLabel",bg) l.BackgroundTransparency=1 l.Size=UDim2.new(0.84,0,0.075,0) l.Position=UDim2.new(0.08,0,0.28+(i-1)*0.085,0)
-		l.TextScaled=true l.TextXAlignment=Enum.TextXAlignment.Left l.FontFace=Font.new("rbxasset://fonts/families/SpecialElite.json")
-		l.TextColor3=i==1 and Color3.fromRGB(168,42,40) or Color3.fromRGB(52,32,16)
-		l.Text=r and (i..".  "..r.name) or (i..".  —")
-		if r then local v=l:Clone() v.Parent=bg v.TextXAlignment=Enum.TextXAlignment.Right v.Text=tostring(r.value) end
+		local r=rows[i] local first=i==1 and r~=nil
+		local f=make("Frame",bg,{Position=UDim2.fromScale(0.04,0.222+(i-1)*0.0955),Size=UDim2.fromScale(0.92,0.0855),BackgroundColor3=ROW,BackgroundTransparency=first and 0 or i%2==0 and 0.55 or 0.25}) make("UICorner",f,{CornerRadius=UDim.new(0.18,0)})
+		text(f,tostring(i),HEAVY,first and GOLD or SOFT,0.03,0.22,0.08,0.56,Enum.TextXAlignment.Center)
+		if r then text(f,r.name,BOLD,first and GOLD or Color3.new(1,1,1),0.14,0.22,0.52,0.56).TextTruncate=Enum.TextTruncate.AtEnd text(f,fmt(r.value),HEAVY,first and GOLD or Color3.new(1,1,1),0.68,0.22,0.28,0.56,Enum.TextXAlignment.Right) else text(f,"Nobody yet",BOLD,Color3.fromRGB(92,102,136),0.14,0.26,0.52,0.48) end
 	end
 end
 local wall=D.TradingPlaza.LeaderboardWall
+local sent,names={},{} -- what was last written for each player, and names already looked up
+Players.PlayerRemoving:Connect(function(p) sent[p.UserId]=nil end)
+local function push(st,name,p,v) local s=sent[p.UserId] or {} sent[p.UserId]=s if v<=0 or s[name]==v then return end if pcall(function() st:SetAsync(tostring(p.UserId),v) end) then s[name]=v end end
+local function nameOf(id) if not names[id] then local ok,n=pcall(function() return Players:GetNameFromUserIdAsync(id) end) if ok then names[id]=n end end return names[id] or "Diver" end
 local function refreshBoards()
 	for _,board in ipairs(wall:GetChildren()) do
 		local face=board:FindFirstChild("Face") local name=face and face:GetAttribute("Leaderboard") local cfg=name and BOARDS[name]
@@ -364,11 +386,11 @@ local function refreshBoards()
 			local rows={}
 			-- push live players, then read the global top list; fall back to this server only
 			local st=ods[name]
-			if st then for _,p in ipairs(Players:GetPlayers()) do if p:GetAttribute("Loaded") then pcall(function() st:SetAsync(tostring(p.UserId),math.floor(cfg.stat(p))) end) end end end
+			if st then for _,p in ipairs(Players:GetPlayers()) do if p:GetAttribute("Loaded") and not p:GetAttribute("NoSave") then push(st,name,p,math.floor(cfg.stat(p))) end end end
 			local ok=false
 			if st then ok=pcall(function()
 				local page=st:GetSortedAsync(false,8):GetCurrentPage()
-				for _,e in ipairs(page) do local nm="Diver" pcall(function() nm=Players:GetNameFromUserIdAsync(tonumber(e.key)) end) table.insert(rows,{name=nm,value=e.value}) end
+				for _,e in ipairs(page) do table.insert(rows,{name=nameOf(tonumber(e.key)),value=e.value}) end
 			end) end
 			if not ok or #rows==0 then rows={}
 				for _,p in ipairs(Players:GetPlayers()) do if p:GetAttribute("Loaded") then table.insert(rows,{name=p.DisplayName,value=math.floor(cfg.stat(p))}) end end

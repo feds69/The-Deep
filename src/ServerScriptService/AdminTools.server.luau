@@ -18,8 +18,9 @@ R.AdminEquip.OnServerInvoke=function(plr,id)
 end
 R.AdminAction.OnServerInvoke=function(plr,action)
 	if not isAdmin(plr) then return false,"Not allowed" end
-	if action=="pearls" then local ls=plr:FindFirstChild("leaderstats") if ls and ls:FindFirstChild("Pearls") then ls.Pearls.Value+=10000 return true,"+10,000 pearls" end
+	if action=="pearls" then local ls=plr:FindFirstChild("leaderstats") if ls and ls:FindFirstChild("Pearls") then local n=require(RS:WaitForChild("Economy")).pearls(plr,60) ls.Pearls.Value+=n return true,"+"..require(RS:WaitForChild("PearlIcon")).fmt(n).." pearls" end
 	elseif action=="air" then plr:SetAttribute("Breath",plr:GetAttribute("MaxBreath") or 40) local h=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid") if h then h.Health=h.MaxHealth end return true,"Air and health refilled" end
+	if action=="dayready" then local G=require(RS:WaitForChild("GoalConfig")) plr:SetAttribute("S_Day",G.today()) plr:SetAttribute("S_DayT",G.DaySeconds) return true,"Today's 15 minutes are done" end
 	if action=="page1" then -- test: fill the Book with all 20 Page-1 corals, then run the Page-complete moment
 		local Cat=require(RS:WaitForChild("CoralCatalog"))
 		local book=plr:FindFirstChild("Book") if not book then return false,"No Book yet" end

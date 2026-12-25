@@ -25,6 +25,4 @@ function L.titleFor(level)
 	return t
 end
 function L.isMilestone(level) for _,x in ipairs(L.Titles) do if x.level==level and level>1 then return true end end return false end
--- pearls given when you reach a new title
-function L.milestoneReward(level) return level*60 end
 return L

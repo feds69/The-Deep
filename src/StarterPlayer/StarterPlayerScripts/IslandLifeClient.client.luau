@@ -1,5 +1,5 @@
--- IslandLifeClient: waving flags and pennants, fish jumping off the shore, bobbing boats, chimney smoke,
--- and a small district compass that tells you what's nearby while you walk around the island.
+-- IslandLifeClient: waving flags and pennants, fish jumping off the shore, bobbing boats and chimney smoke.
+-- Nothing here runs while the camera is under water.
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
 local TS=game:GetService("TweenService")
@@ -61,37 +61,11 @@ local function jump()
 	task.delay(0.9,function() sp.Position=start+dir*7 pe:Emit(10) end) game.Debris:AddItem(sp,2)
 end
 
--- ===== district compass (small parchment tag under the depth readout, only on land)
-local A=require(game.ReplicatedStorage:WaitForChild("UIAssets"))
-local gui=Instance.new("ScreenGui") gui.Name="DistrictCompass" gui.ResetOnSpawn=false gui.DisplayOrder=4 gui.IgnoreGuiInset=true gui.Parent=player:WaitForChild("PlayerGui")
-local tag=Instance.new("ImageLabel",gui) tag.BackgroundTransparency=1 tag.Image=A.BookPaper tag.ImageRectOffset=A.PaperRect.page[1] tag.ImageRectSize=A.PaperRect.page[2]
-tag.AnchorPoint=Vector2.new(0.5,0) tag.Position=UDim2.new(0.5,0,0,96) tag.Size=UDim2.fromOffset(300,46) tag.ImageTransparency=0.05
-local dot=Instance.new("Frame",tag) dot.AnchorPoint=Vector2.new(0,0.5) dot.Position=UDim2.new(0,22,0.5,0) dot.Size=UDim2.fromOffset(12,12) dot.BorderSizePixel=0
-Instance.new("UICorner",dot).CornerRadius=UDim.new(1,0)
-local nameL=Instance.new("TextLabel",tag) nameL.BackgroundTransparency=1 nameL.Position=UDim2.fromOffset(42,4) nameL.Size=UDim2.new(1,-60,0,22) nameL.TextXAlignment=Enum.TextXAlignment.Left
-nameL.FontFace=Font.new("rbxasset://fonts/families/Fondamento.json") nameL.TextSize=19 nameL.TextColor3=Color3.fromRGB(52,32,16)
-local subL=nameL:Clone() subL.Parent=tag subL.Position=UDim2.fromOffset(42,24) subL.Size=UDim2.new(1,-60,0,16) subL.TextSize=12 subL.FontFace=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Bold) subL.TextColor3=Color3.fromRGB(110,84,56)
-local sc=Instance.new("UIScale",tag)
-local function rescale() local v=cam.ViewportSize sc.Scale=math.clamp(math.min(v.X/1280,v.Y/720),0.7,1.15) end rescale() cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
-local districts={}
-if life then for _,m in ipairs(life:GetChildren()) do if m:GetAttribute("District") then table.insert(districts,{n=m:GetAttribute("District"),s=m:GetAttribute("Sub"),p=Vector3.new(m:GetAttribute("X"),0,m:GetAttribute("Z")),c=m:GetAttribute("Color")}) end end end
-
 local t,nextFish=0,3
 RunService.RenderStepped:Connect(function(dt)
 	t+=dt
+	if cam.CFrame.Position.Y<-4 then return end
 	for _,w in ipairs(wavers) do if w.p.Parent then w.p.CFrame=w.cf*CFrame.Angles(0,math.sin(t*2.2+w.ph)*0.12,math.sin(t*3.1+w.ph)*0.04) end end
 	for _,b in ipairs(bobbers) do if b.m.Parent then b.m:PivotTo(b.cf*CFrame.new(0,math.sin(t*1.1+b.ph)*0.35,0)*CFrame.Angles(math.sin(t*0.9)*0.03,0,math.sin(t*0.7+1)*0.05)) end end
 	nextFish-=dt if nextFish<=0 then nextFish=2+math.random()*4 jump() end
-	-- compass
-	local hrp=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local show=false
-	if hrp and hrp.Position.Y>-2 and #districts>0 and not player.PlayerGui:FindFirstChild("IntroGui") then
-		local best,bd
-		for _,d in ipairs(districts) do local dd=(Vector3.new(hrp.Position.X,0,hrp.Position.Z)-d.p).Magnitude if not bd or dd<bd then best,bd=d,dd end end
-		if best then show=true
-			nameL.Text=bd<35 and best.n or (best.n.."  ·  "..math.floor(bd).." m")
-			subL.Text=best.s dot.BackgroundColor3=best.c
-		end
-	end
-	tag.Visible=false
 end)

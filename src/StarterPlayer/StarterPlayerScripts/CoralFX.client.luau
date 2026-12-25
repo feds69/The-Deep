@@ -1,3 +1,4 @@
+-- CoralFX: what a pick hit looks, sounds and feels like. Sparks, shakes, damage numbers, and the piece of coral that flies into your bag.
 local RS=game.ReplicatedStorage local R=RS:WaitForChild("Remotes") local SFX=RS:WaitForChild("SFX")
 local C=require(RS:WaitForChild("CoralConfig"))
 local TweenService=game:GetService("TweenService") local RunService=game:GetService("RunService")
@@ -45,7 +46,7 @@ local function tridentImpact(pos,big,mine)
 	game.Debris:AddItem(ring,0.6) game.Debris:AddItem(inner,0.7)
 	burst(pos,Color3.fromRGB(255,214,120),big and 26 or 14,big and 26 or 18)
 	play("Break",pos,big and 0.55 or 0.7)
-	if mine and player:GetAttribute("CamShake")~=false then
+	if mine and player:GetAttribute("SetShake")~=false then
 		local cam=workspace.CurrentCamera local t0=os.clock()
 		local c c=RunService.RenderStepped:Connect(function()
 			local t=os.clock()-t0 if t>0.18 then c:Disconnect() return end
@@ -84,12 +85,23 @@ local function beam(pos,col,h,t)
 	game.Debris:AddItem(b,t+0.1)
 end
 local function camKick(k)
-	if player:GetAttribute("CamShake")==false then return end
+	if player:GetAttribute("SetShake")==false then return end
 	local cam=workspace.CurrentCamera local t0=os.clock()
 	local c c=RunService.RenderStepped:Connect(function()
 		local t=os.clock()-t0 if t>0.25 then c:Disconnect() return end
 		local a=(1-t/0.25)*k cam.CFrame=cam.CFrame*CFrame.new(math.sin(t*110)*a,math.cos(t*90)*a,0)
 	end)
+end
+-- words that jump out of a coral and fade: how hard you hit, or what you got
+local K=require(RS:WaitForChild("ReefKit")) local popRnd=Random.new()
+local function pop(pos,text,color,size)
+	local p=Instance.new("Part") p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false p.Transparency=1 p.Size=Vector3.one p.Position=pos p.Parent=workspace
+	local from=Vector3.new(popRnd:NextNumber(-1.1,1.1),popRnd:NextNumber(0.4,1.2),0)
+	local bb=K.new("BillboardGui",p,{AlwaysOnTop=true,LightInfluence=0,Size=UDim2.fromOffset(320,60),StudsOffset=from})
+	local t=K.text(bb,text,size,color,{Size=UDim2.fromScale(1,1),TextXAlignment=K.MID},K.H) local sc=K.new("UIScale",t,{Scale=1.55})
+	K.D.tw(sc,0.16,{Scale=1}) K.D.tw(bb,0.75,{StudsOffset=from+Vector3.new(0,2.6,0)})
+	task.delay(0.4,function() K.D.tw(t,0.35,{TextTransparency=1}) K.D.tw(t:FindFirstChildOfClass("UIStroke"),0.35,{Transparency=1}) end)
+	game.Debris:AddItem(p,0.9)
 end
 local lockedT=0
 local rareT=0
@@ -112,7 +124,7 @@ R.MineFX.OnClientEvent:Connect(function(m,kind,who)
 	if kind=="bagfull" then
 		shake(m) play("Hit",pos,0.5)
 		if os.clock()-lockedT>3 then lockedT=os.clock()
-			local t=RS:FindFirstChild("LocalToast") if t then t:Fire("Bag full","Sell at Finn, or add corals to your Book.",Color3.fromRGB(255,118,88)) end
+			local t=RS:FindFirstChild("LocalToast") if t then t:Fire("Bag full","Sell it on the island, or add some to your Book.",Color3.fromRGB(255,118,88)) end
 			local be=RS:FindFirstChild("BagFullPulse") if be then be:Fire() end
 		end
 		return
@@ -129,10 +141,14 @@ R.MineFX.OnClientEvent:Connect(function(m,kind,who)
 	end
 	if who and who:GetAttribute("Pick")=="trident" and (kind=="hit" or kind=="break") then tridentImpact(pos,kind=="break",mine) end
 	if kind=="hit" then
-		shake(m) burst(pos,colorOf(m),10,10) play("Hit",pos,1.4+math.random()*0.3)
+		-- every hit sounds a little higher as the coral gets closer to breaking
+		local left=math.clamp((m:GetAttribute("HP") or 1)/(m:GetAttribute("MaxHP") or 1),0,1)
+		shake(m) burst(pos,colorOf(m),10,10) play("Hit",pos,1.15+(1-left)*0.6+math.random()*0.08)
+		if mine then pop(pos,tostring(player:GetAttribute("PickPower") or 1),K.WHITE,20+ord*2) camKick(0.035) end
 		if ord>=2 then glints(pos,r.glow,2+ord*2,8,0.25+ord*0.05) end
 		if ord>=4 then flash(pos,r.glow,10,1.5,0.25) end
 	elseif kind=="break" then
+		if mine and sp then pop(pos,"+1 "..sp.name,r.color:Lerp(K.WHITE,0.25),22+ord*2) if ord<4 then camKick(0.08) end end
 		burst(pos,colorOf(m),30,16) play(m:GetAttribute("Kind")=="Crystal" and "CrystalBreak" or "Break",pos,1.1)
 		if ord>=2 then glints(pos,r.glow,8+ord*6,10+ord*2,0.3+ord*0.07) end
 		if ord>=3 then ring(pos,r.glow,4+ord*2,0.45) flash(pos,r.glow,14,2,0.5) end
@@ -165,11 +181,10 @@ R.ShardGain.OnClientEvent:Connect(function(name,n,from)
 			end)
 		end)
 	end
-	-- only Book corals get a toast (plain coral would spam it)
-	if sp and sp.book then
-		local fresh=not (player:FindFirstChild("Book") and player.Book:FindFirstChild(sp.id))
+	-- only a coral your Book is missing gets a message
+	if sp and sp.book and not (player:FindFirstChild("Book") and player.Book:FindFirstChild(sp.id)) then
 		local toast=RS:FindFirstChild("LocalToast")
-		if toast then toast:Fire("+1 "..sp.name,fresh and (sp.rarity.." · new! Add it to your Book") or sp.rarity,col) end
+		if toast then toast:Fire("New: "..sp.rarity.." "..sp.name,"Add it to your Coral Book.",col) end
 	end
 end)
 -- gentle anemone sway (client only)

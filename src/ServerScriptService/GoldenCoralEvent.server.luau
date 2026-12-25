@@ -31,12 +31,10 @@ local CFG={
 local function now() return workspace:GetServerTimeNow() end
 
 -- ===== rewards scale with the player's own income (Reef 1 Balance: "minutes of your income") =====
--- pearls per minute by deepest zone your pick unlocks: Shallows / Twilight / Trench / Glow+Bottom
-local PER_MIN={130/8,370/8,840/8,1900/8}
+local Eco=require(RS:WaitForChild("Economy"))
 local MINUTES={Golden=8,Win=6,Second=3.5,Third=2,Play=1,KO=1}
-local function tierOf(plr) local p=plr:GetAttribute("PickPower") or 1 if p>=5 then return 4 elseif p>=3 then return 3 elseif p>=2 then return 2 end return 1 end
 local function pay(plr,kind)
-	local n=math.floor(PER_MIN[tierOf(plr)]*MINUTES[kind]/5+0.5)*5
+	local n=Eco.pearls(plr,MINUTES[kind])
 	local ls=plr:FindFirstChild("leaderstats") if ls and ls:FindFirstChild("Pearls") then ls.Pearls.Value+=n end
 	return n
 end
@@ -50,23 +48,32 @@ local pending=nil -- active countdown message (for players who join mid-countdow
 local GOLD={a=Color3.fromRGB(170,112,20),b=Color3.fromRGB(255,198,60),tip=Color3.fromRGB(255,246,196),glow=true}
 local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude rp.IgnoreWater=true
 
+-- depth from, depth to, chance. Most rise in the Shallows, where every player can reach them.
+local DEPTHS={{14,39,60},{44,98,25},{104,236,15}}
 local function findSpot()
 	local ex={proj} for _,p in ipairs(Players:GetPlayers()) do if p.Character then table.insert(ex,p.Character) end end
 	local reef=workspace:FindFirstChild("Ocean") and workspace.Ocean:FindFirstChild("Reef") if reef then table.insert(ex,reef) end
 	rp.FilterDescendantsInstances=ex
 	local rng=Random.new()
-	for _=1,80 do
+	local found={{},{},{}}
+	for try=1,1500 do
+		if #found[1]>=3 and #found[2]>=1 and #found[3]>=1 then break end
+		if try%250==0 then task.wait() end
 		local x=rng:NextNumber(CFG.ReefMin.X,CFG.ReefMax.X) local z=rng:NextNumber(CFG.ReefMin.Z,CFG.ReefMax.Z)
 		local r=workspace:Raycast(Vector3.new(x,-2,z),Vector3.new(0,-270,0),rp)
-		if r and r.Position.Y<-14 and r.Normal.Y>0.55 then
+		local k if r and r.Normal.Y>0.55 then for i,d in DEPTHS do if -r.Position.Y>=d[1] and -r.Position.Y<=d[2] and #found[i]<3 then k=i end end end
+		if k then
 			local p=r.Position
 			local c=p+Vector3.new(0,4,0)
 			local reg=Region3.new(c-Vector3.new(2,2,2),c+Vector3.new(2,2,2)):ExpandToGrid(4)
 			local ok,mats=pcall(function() return workspace.Terrain:ReadVoxels(reg,4) end)
 			local water=ok and mats[1] and mats[1][1] and mats[1][1][1]==Enum.Material.Water
-			if water and not workspace:Raycast(p+Vector3.new(0,1,0),Vector3.new(0,12,0),rp) then return p end
+			if water and not workspace:Raycast(p+Vector3.new(0,1,0),Vector3.new(0,12,0),rp) then table.insert(found[k],p) end
 		end
 	end
+	local roll=rng:NextNumber(0,100)
+	for i,d in DEPTHS do roll-=d[3] if roll<=0 and #found[i]>0 then return found[i][rng:NextInteger(1,#found[i])] end end
+	for i=1,3 do if #found[i]>0 then return found[i][1] end end
 end
 
 local function buildGolden(pos)
@@ -190,6 +197,7 @@ local function finish()
 		return (ha and ha.Health or 0)>(hb and hb.Health or 0)
 	end)
 	local winner=alive[1]
+	if winner and not round.solo then winner:SetAttribute("S_ArenaWins",(winner:GetAttribute("S_ArenaWins") or 0)+1) end
 	-- full ranking: survivors first (as sorted above), then knocked-out players by KOs
 	local ranked={} for _,p in ipairs(alive) do table.insert(ranked,p) end
 	local out={} for plr,st in pairs(round.players) do if not table.find(alive,plr) and plr.Parent then table.insert(out,plr) end end
@@ -371,7 +379,8 @@ task.spawn(function()
 	while true do
 		local nextAt=now()+CFG.Interval
 		workspace:SetAttribute("GoldenNextAt",nextAt)
-		while now()<nextAt do task.wait(1) end
+		local told=false
+		while now()<nextAt do task.wait(1) if not told and nextAt-now()<=45 and not workspace:GetAttribute("NightTide") then told=true RS.Notify:FireAllClients("Golden coral soon","One rises from the reef in 45 seconds. Get in the water!") end end
 		if busy then repeat task.wait(1) until not busy end
 		-- keep at least 5 min between this and Night Tide (event takes ~4 min)
 		local function clash()

@@ -1,160 +1,106 @@
--- LoadingScreen: replaces Roblox's default loading screen.
--- Shows THE DEEP in the coral colour scheme (same palette as the villas) with a pearl loading bar,
--- then fades out once the game and the character are loaded (player spawns on the Welcome Reef).
-local ReplicatedFirst = game:GetService("ReplicatedFirst")
-local Players = game:GetService("Players")
+-- LoadingScreen: replaces Roblox's loading screen. THE DEEP half under water (like the title screen), rising bubbles, a pearl bar and a tip.
+-- It runs before anything else has arrived, so it draws everything itself instead of using ReefKit.
 local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local plr = game:GetService("Players").LocalPlayer
+game:GetService("ReplicatedFirst"):RemoveDefaultLoadingScreen()
 
-local player = Players.LocalPlayer
-ReplicatedFirst:RemoveDefaultLoadingScreen()
-
-local C3 = Color3.fromRGB
-local CORAL = { pink = C3(226, 142, 188), salmon = C3(226, 170, 154), peach = C3(255, 214, 188), coral = C3(213, 132, 132) }
-local TEAL, CYAN, DEEP = C3(28, 92, 104), C3(96, 212, 218), C3(6, 22, 38)
-local MONT = "rbxasset://fonts/families/Montserrat.json"
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "LoadingScreen"
-gui.IgnoreGuiInset = true
-gui.ResetOnSpawn = false
-gui.DisplayOrder = 100
-gui.Parent = player:WaitForChild("PlayerGui")
-
-local bg = Instance.new("Frame")
-bg.Size = UDim2.fromScale(1, 1)
-bg.BackgroundColor3 = DEEP
-bg.BorderSizePixel = 0
-bg.Parent = gui
-local bgGrad = Instance.new("UIGradient")
-bgGrad.Rotation = 90
-bgGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, C3(18, 92, 112)),
-	ColorSequenceKeypoint.new(0.55, C3(8, 38, 62)),
-	ColorSequenceKeypoint.new(1, C3(4, 14, 26)),
-})
-bgGrad.Parent = bg
-
-local function makeTitle(name, z, color)
-	local t = Instance.new("TextLabel")
-	t.Name = name
-	t.AnchorPoint = Vector2.new(0.5, 0.5)
-	t.Position = UDim2.fromScale(0.5, 0.42)
-	t.Size = UDim2.new(1, 0, 0, 110)
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
-	t.Text = "THE DEEP"
-	t.TextScaled = false
-	t.TextSize = 104
-	t.TextColor3 = color
-	t.ZIndex = z
-	t.Parent = bg
-	return t
+local C3, off, MID = Color3.fromRGB, UDim2.fromOffset, Vector2.new(0.5, 0.5)
+local INK, SOFT, GOLD = C3(8, 10, 20), C3(168, 196, 214), C3(255, 200, 72)
+local HEAVY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+local BOLD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
+local function new(class, parent, props)
+	local o = Instance.new(class)
+	if o:IsA("GuiObject") then o.BorderSizePixel = 0 end
+	for k, v in props do o[k] = v end
+	o.Parent = parent
+	return o
 end
--- cyan drop shadow (like the villa trims), then the coral title on top
-local shadow = makeTitle("Shadow", 2, CYAN)
-shadow.Position = UDim2.new(0.5, 0, 0.42, 8)
-local shStroke = Instance.new("UIStroke")
-shStroke.Thickness = 7
-shStroke.Color = TEAL
-shStroke.LineJoinMode = Enum.LineJoinMode.Round
-shStroke.Parent = shadow
+local function round(o, r) new("UICorner", o, {CornerRadius = r or UDim.new(1, 0)}) return o end
 
-local title = makeTitle("Title", 3, Color3.new(1, 1, 1))
-local tGrad = Instance.new("UIGradient")
-tGrad.Rotation = 90
-tGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, CORAL.peach),
-	ColorSequenceKeypoint.new(0.5, CORAL.salmon),
-	ColorSequenceKeypoint.new(1, CORAL.pink),
-})
-tGrad.Parent = title
-local tStroke = Instance.new("UIStroke")
-tStroke.Thickness = 7
-tStroke.Color = TEAL
-tStroke.LineJoinMode = Enum.LineJoinMode.Round
-tStroke.Parent = title
+local gui = new("ScreenGui", plr:WaitForChild("PlayerGui"), {Name = "LoadingScreen", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 100, ZIndexBehavior = Enum.ZIndexBehavior.Sibling})
+local page = new("CanvasGroup", gui, {Name = "Page", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1)})
+new("UIGradient", page, {Rotation = 90, Color = ColorSequence.new({ColorSequenceKeypoint.new(0, C3(30, 122, 150)), ColorSequenceKeypoint.new(0.45, C3(12, 52, 96)), ColorSequenceKeypoint.new(1, INK)})})
+for i = 1, 4 do -- light from the surface
+	local ray = new("Frame", page, {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.14 + i * 0.17, -0.1), Size = UDim2.fromScale(0.05 + (i % 2) * 0.04, 0.95), Rotation = 14, BackgroundColor3 = C3(196, 240, 250)})
+	new("UIGradient", ray, {Rotation = 90, Transparency = NumberSequence.new(0.86, 1)})
+end
+local rnd, running = Random.new(), true
+for _ = 1, 16 do
+	local b = round(new("Frame", page, {AnchorPoint = MID, BackgroundTransparency = 1}))
+	new("UIStroke", b, {Color = C3(206, 240, 250), Thickness = 1.5, Transparency = rnd:NextNumber(0.35, 0.75)})
+	task.spawn(function()
+		task.wait(rnd:NextNumber(0, 5))
+		while running do
+			local x, size, t = rnd:NextNumber(0.03, 0.97), rnd:NextInteger(5, 18), rnd:NextNumber(5, 9)
+			b.Size, b.Position = off(size, size), UDim2.fromScale(x, 1.06)
+			TweenService:Create(b, TweenInfo.new(t, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {Position = UDim2.fromScale(x + rnd:NextNumber(-0.05, 0.05), -0.06)}):Play()
+			task.wait(t)
+		end
+	end)
+end
 
--- pearl loading bar
-local barBack = Instance.new("Frame")
-barBack.AnchorPoint = Vector2.new(0.5, 0.5)
-barBack.Position = UDim2.fromScale(0.5, 0.58)
-barBack.Size = UDim2.fromOffset(320, 14)
-barBack.BackgroundColor3 = C3(10, 40, 58)
-barBack.BorderSizePixel = 0
-barBack.Parent = bg
-Instance.new("UICorner", barBack).CornerRadius = UDim.new(1, 0)
-local bbStroke = Instance.new("UIStroke")
-bbStroke.Thickness = 2
-bbStroke.Color = TEAL
-bbStroke.Parent = barBack
+local middle = new("Frame", page, {AnchorPoint = MID, Position = UDim2.fromScale(0.5, 0.5), Size = off(900, 420), BackgroundTransparency = 1})
+local scale = new("UIScale", middle, {})
+local cam = workspace.CurrentCamera
+local function fit() local v = cam.ViewportSize scale.Scale = math.clamp(math.min(v.X / 1100, v.Y / 640), 0.45, 1.25) end
+fit()
+cam:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 
-local fill = Instance.new("Frame")
-fill.Size = UDim2.fromScale(0, 1)
-fill.BackgroundColor3 = Color3.new(1, 1, 1)
-fill.BorderSizePixel = 0
-fill.Parent = barBack
-Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
-local fGrad = Instance.new("UIGradient")
-fGrad.Color = ColorSequence.new(C3(255, 246, 236), CORAL.peach)
-fGrad.Parent = fill
+-- the name, cut by the waterline: white above, sea blue and slightly shifted below
+local CUT = 0.56
+for _, part in {{0, CUT, Color3.new(1, 1, 1), 0}, {CUT, 1 - CUT, C3(98, 200, 222), 5}} do
+	local clip = new("Frame", middle, {BackgroundTransparency = 1, ClipsDescendants = true, Position = off(0, 70 + 150 * part[1]), Size = UDim2.new(1, 0, 0, 150 * part[2])})
+	local t = new("TextLabel", clip, {BackgroundTransparency = 1, Position = off(part[4], -150 * part[1]), Size = UDim2.new(1, 0, 0, 150), Text = "THE DEEP", FontFace = HEAVY, TextSize = 138, TextColor3 = part[3]})
+	new("UIStroke", t, {Color = INK, Thickness = 5, Transparency = 0.1, LineJoinMode = Enum.LineJoinMode.Round})
+end
+new("Frame", middle, {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 70 + 150 * CUT), Size = off(760, 3), BackgroundColor3 = C3(224, 248, 252), BackgroundTransparency = 0.25})
 
-local pearl = Instance.new("Frame")
-pearl.AnchorPoint = Vector2.new(0.5, 0.5)
-pearl.Position = UDim2.fromScale(0, 0.5)
-pearl.Size = UDim2.fromOffset(22, 22)
-pearl.BackgroundColor3 = C3(255, 250, 244)
-pearl.BorderSizePixel = 0
-pearl.ZIndex = 3
-pearl.Parent = barBack
-Instance.new("UICorner", pearl).CornerRadius = UDim.new(1, 0)
-local pStroke = Instance.new("UIStroke")
-pStroke.Thickness = 2
-pStroke.Color = CORAL.coral
-pStroke.Parent = pearl
+local bar = round(new("Frame", middle, {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 262), Size = off(420, 24), BackgroundColor3 = INK, BackgroundTransparency = 0.25}))
+new("UIStroke", bar, {Color = C3(120, 190, 214), Thickness = 2, Transparency = 0.5})
+local fill = round(new("Frame", bar, {Position = off(4, 4), Size = UDim2.new(0, 16, 1, -8), BackgroundColor3 = GOLD}))
+local pearl = round(new("Frame", bar, {AnchorPoint = MID, Position = UDim2.new(0, 12, 0.5, 0), Size = off(34, 34), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3}))
+local shine = new("UIGradient", pearl, {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, C3(255, 95, 140)), ColorSequenceKeypoint.new(0.25, C3(255, 170, 110)), ColorSequenceKeypoint.new(0.5, C3(175, 120, 255)), ColorSequenceKeypoint.new(0.75, C3(80, 225, 235)), ColorSequenceKeypoint.new(1, C3(255, 225, 140))})})
+new("UIStroke", pearl, {Color = C3(255, 240, 250), Thickness = 2})
+round(new("Frame", pearl, {Position = UDim2.fromScale(0.2, 0.16), Size = UDim2.fromScale(0.3, 0.22), Rotation = -30, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 4}))
 
-local status = Instance.new("TextLabel")
-status.AnchorPoint = Vector2.new(0.5, 0.5)
-status.Position = UDim2.fromScale(0.5, 0.63)
-status.Size = UDim2.fromOffset(400, 24)
-status.BackgroundTransparency = 1
-status.FontFace = Font.new(MONT, Enum.FontWeight.SemiBold)
-status.TextSize = 16
-status.TextColor3 = CORAL.peach
-status.Text = "Diving in..."
-status.Parent = bg
+local touch = UIS.TouchEnabled and not UIS.MouseEnabled
+local TIPS = {
+	touch and "Hold the pick button to keep mining." or "Hold the mouse button to keep mining.",
+	"Every goggle upgrade lets you dive one zone deeper.",
+	"The shark hunts below 100 metres. It can't follow you into a cave.",
+	"A friend in the same server gives you 10% more pearls.",
+	"A golden coral rises every 15 minutes. Be inside its ring at zero.",
+	"Two corals of the same rarity can grow a rarer one.",
+	"Play 15 minutes a day to build a streak.",
+}
+local tip = new("TextLabel", middle, {BackgroundTransparency = 1, Position = off(0, 312), Size = UDim2.new(1, 0, 0, 34), FontFace = BOLD, TextSize = 22, TextColor3 = SOFT, Text = TIPS[rnd:NextInteger(1, #TIPS)]})
+new("UIStroke", tip, {Color = INK, Thickness = 1.6, Transparency = 0.3})
 
--- progress: asset queue shrinking, capped so it never looks finished early
-local startQueue = math.max(ContentProvider.RequestQueueSize, 1)
-local shown = 0
-local done = false
+-- progress: the asset queue shrinking, held below full until the game has really loaded
+local first = math.max(ContentProvider.RequestQueueSize, 1)
+local shown, finished = 0, false
+local function draw(k) fill.Size = UDim2.new(k, 16 - 24 * k, 1, -8) pearl.Position = UDim2.new(k, 12 - 24 * k, 0.5, 0) end
 task.spawn(function()
-	while not done do
-		local target = math.clamp(1 - ContentProvider.RequestQueueSize / startQueue, 0, 0.92)
-		if game:IsLoaded() then target = math.max(target, 0.85) end
-		shown = shown + (target - shown) * 0.15
-		fill.Size = UDim2.fromScale(shown, 1)
-		pearl.Position = UDim2.fromScale(shown, 0.5)
-		task.wait(1 / 30)
+	while running do
+		local goal = finished and 1 or math.clamp(1 - ContentProvider.RequestQueueSize / first, 0, 0.92)
+		if game:IsLoaded() and not finished then goal = math.max(goal, 0.85) end
+		shown += (goal - shown) * (finished and 0.25 or 0.12)
+		draw(shown)
+		shine.Rotation = os.clock() * 40 % 360
+		task.wait()
 	end
 end)
-
 if not game:IsLoaded() then game.Loaded:Wait() end
-if not player.Character then player.CharacterAdded:Wait() end
+if not plr.Character then plr.CharacterAdded:Wait() end
 local t0 = os.clock()
 while ContentProvider.RequestQueueSize > 0 and os.clock() - t0 < 8 do task.wait(0.1) end
-task.wait(0.6)
-done = true
-TweenService:Create(fill, TweenInfo.new(0.35), { Size = UDim2.fromScale(1, 1) }):Play()
-TweenService:Create(pearl, TweenInfo.new(0.35), { Position = UDim2.fromScale(1, 0.5) }):Play()
-status.Text = "Ready"
+task.wait(0.4)
+finished = true
 task.wait(0.7)
-
-local fadeInfo = TweenInfo.new(1.2, Enum.EasingStyle.Quad)
-TweenService:Create(bg, fadeInfo, { BackgroundTransparency = 1 }):Play()
-for _, o in { title, shadow, status } do TweenService:Create(o, fadeInfo, { TextTransparency = 1 }):Play() end
-for _, s in { tStroke, shStroke, bbStroke, pStroke } do TweenService:Create(s, fadeInfo, { Transparency = 1 }):Play() end
-for _, f in { barBack, fill, pearl } do TweenService:Create(f, fadeInfo, { BackgroundTransparency = 1 }):Play() end
-task.wait(1.3)
-player:SetAttribute("LoadingDone", true)
+TweenService:Create(page, TweenInfo.new(1, Enum.EasingStyle.Quad), {GroupTransparency = 1}):Play()
+task.wait(1.1)
+running = false
+plr:SetAttribute("LoadingDone", true)
 gui:Destroy()
