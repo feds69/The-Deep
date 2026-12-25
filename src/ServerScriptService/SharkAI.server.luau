@@ -3,7 +3,7 @@
 local Players=game:GetService("Players") local RunService=game:GetService("RunService")
 local R=game.ReplicatedStorage:WaitForChild("Remotes")
 local shark=workspace:WaitForChild("Ocean"):WaitForChild("Shark")
-local BOX={xmin=-32,xmax=32,zmin=186,zmax=282,ymin=-226,ymax=-30}
+local BOX={xmin=-32,xmax=32,zmin=186,zmax=282,ymin=-226,ymax=-104} -- the Deep Trench and below; the two zones above it are safe
 local DETECT,LOSE,BITE=42,70,6.5
 local PATROL_SPEED,CHASE_SPEED=8,15.5
 local DMG,BITE_CD=22,1.8
@@ -24,11 +24,11 @@ local function validTarget(plr)
 	local ts=plr:GetAttribute("TutorialStep") if ts and ts~="done" then return end -- leave new players alone during the tutorial
 	local p=r.Position
 	-- must be inside the open shaft (not hiding in a cave) and underwater
-	if p.Y>-24 or p.X<BOX.xmin-3 or p.X>BOX.xmax+3 or p.Z<BOX.zmin-3 or p.Z>BOX.zmax+3 then return end
+	if p.Y>-97 or p.X<BOX.xmin-3 or p.X>BOX.xmax+3 or p.Z<BOX.zmin-3 or p.Z>BOX.zmax+3 then return end
 	return r,h
 end
 local function los(a,b) return workspace:Raycast(a,b-a,terrainOnly)==nil end
-local t=0
+local t,sentAt=0,-1
 RunService.Heartbeat:Connect(function(dt)
 	t+=dt stateT+=dt
 	local goal,speed
@@ -64,8 +64,6 @@ RunService.Heartbeat:Connect(function(dt)
 	local turn=(state=="chase") and 2.6 or 1.2
 	look=(look:Lerp(want,math.clamp(dt*turn,0,1))).Unit
 	pos=clampBox(pos+look*speed*dt)
-	-- body: swish tail, slight roll into turns
-	local swish=math.sin(t*(state=="chase" and 9 or 5))*(state=="chase" and 0.16 or 0.1)
-	local cf=CFrame.lookAt(pos,pos+look)*CFrame.Angles(0,swish,math.sin(t*1.3)*0.04)
-	shark:PivotTo(cf)
+	-- players only get where it is and where it looks, 10 times a second. SeaCreatures (client) draws the smooth swimming.
+	if t-sentAt>=0.1 then sentAt=t shark:SetAttribute("At",pos) shark:SetAttribute("Look",look) shark:SetAttribute("Chasing",state=="chase") end
 end)

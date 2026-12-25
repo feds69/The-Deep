@@ -26,7 +26,8 @@ Back to [[00 The Deep - Home]]
 ## Next
 The full build order now lives in [[Build Plan]].
 
-- [ ] Playtest the arena with 2+ real players (Studio solo test only so far)
+- [x] Playtest the arena with 2 players (25 Dec, in Studio)
+- [ ] Playtest with friends on a live server
 - [ ] Pearl Pick
 - [ ] Abyss Pick
 - [ ] Song Pick
@@ -34,7 +35,10 @@ The full build order now lives in [[Build Plan]].
 - [ ] Coral designs, one by one — [[Coral Design Log]]
 - [ ] Create the real Game Passes + Developer Products and paste IDs into ShopConfig — [[Monetization]]
 - [ ] Unique icons for menu buttons (bag is a briefcase, settings is a ship's wheel)
-- [ ] Pod Sanctuary content (pets) — currently an empty area
+- [x] Coral pets — [[Coral Pets]]
+- [x] Battles and ranked matches — [[Battle]] · [[Ranked]]
+- [x] Hybrids and page II of the Book — [[Breeding & Hybrids]]
 - [ ] Fountain water uses Roblox's default smoke texture
 - [ ] Music / SFX / shark sounds (Forge locked until credits refill)
-- [ ] Balance pass on prices, power, shard values (all placeholder)
+- [x] Balance pass on prices and rewards with numbers — [[Economy & Shop]]
+- [ ] A timed run through page 1 with a real player

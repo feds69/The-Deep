@@ -14,7 +14,8 @@ local function play(i)
 	cur=s
 	s.Ended:Connect(function() if cur==s then play(idx+1) end end)
 end
-task.wait(6) play(math.random(1,#TRACKS))
+while not player:GetAttribute("IntroDone") do task.wait(0.25) end -- the opening film has its own music
+task.wait(1) play(math.random(1,#TRACKS))
 RS:WaitForChild("NextTrack").Event:Connect(function() play(idx+1) end)
 -- SFX group for every other sound
 local fx=Instance.new("SoundGroup",SS) fx.Name="EffectsGroup"

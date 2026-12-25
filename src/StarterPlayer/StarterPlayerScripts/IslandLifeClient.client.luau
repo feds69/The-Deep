@@ -1,5 +1,5 @@
--- IslandLifeClient: waving flags and pennants, fish jumping off the shore, bobbing boats, chimney smoke,
--- and a small district compass that tells you what's nearby while you walk around the island.
+-- IslandLifeClient: waving flags and pennants, fish jumping off the shore, bobbing boats and chimney smoke.
+-- Nothing here runs while the camera is under water.
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
 local TS=game:GetService("TweenService")
@@ -8,16 +8,29 @@ local cam=workspace.CurrentCamera
 local isl=workspace:WaitForChild("Island")
 local life=isl:WaitForChild("Life",20)
 
--- ===== flags & pennants: gentle sway around their original pose
+-- ===== flags & pennants: they swing on the edge that is tied (attribute Hinge), and only near the camera
 local wavers={}
-local function addWaver(p) if p:IsA("BasePart") and p:GetAttribute("Wave") then table.insert(wavers,{p=p,cf=p.CFrame,ph=math.random()*6}) end end
-if life then for _,d in ipairs(life:GetDescendants()) do addWaver(d) end end
+if life then for _,p in ipairs(life:GetDescendants()) do if p:IsA("BasePart") and p:GetAttribute("Wave") then local h=p:GetAttribute("Hinge") or Vector3.zero table.insert(wavers,{p=p,at=p.CFrame*CFrame.new(h),back=CFrame.new(-h),flag=p.Name~="Pennant",ph=(p.Position.X+p.Position.Z)*0.21}) end end end
+local moving,moveTo,nextLook,nextWave={},{},0,0
+local function wave(t,dt)
+	nextLook-=dt if nextLook<=0 then nextLook=0.5 table.clear(moving) for _,w in ipairs(wavers) do if (w.at.Position-cam.CFrame.Position).Magnitude<(w.flag and 420 or 230) then table.insert(moving,w) end end end
+	nextWave-=dt if nextWave>0 or #moving==0 then return end nextWave=1/30
+	local parts={} table.clear(moveTo)
+	for i,w in ipairs(moving) do parts[i]=w.p moveTo[i]=w.at*(w.flag and CFrame.Angles(0,math.sin(t*1.5+w.at.Position.X)*0.16+math.sin(t*3.7)*0.03,0) or CFrame.Angles(0,0,math.sin(t*2.3+w.ph)*0.2+math.sin(t*5.1+w.ph*2)*0.05))*w.back end
+	workspace:BulkMoveTo(parts,moveTo,Enum.BulkMoveMode.FireCFrameChanged)
+end
 
 -- ===== boats that bob on the water
 local bobbers={}
 local dist=isl:FindFirstChild("Districts")
 local ferry=dist and dist:FindFirstChild("BoatDock") and dist.BoatDock:FindFirstChild("Ferry")
 if ferry then table.insert(bobbers,{m=ferry,cf=ferry:GetPivot(),ph=0}) end
+local reef2=workspace:FindFirstChild("World") and workspace.World:FindFirstChild("Reef2") local boat2=reef2 and reef2:FindFirstChild("Ferry") if boat2 then table.insert(bobbers,{m=boat2,cf=boat2:GetPivot(),ph=2}) end
+
+-- ===== the daily wheel: drifts round slowly, and whirls when somebody spins it
+local wheel=dist and dist:FindFirstChild("SpinWheel") local disc=wheel and wheel:FindFirstChild("Disc")
+local discAt,turn,speed=disc and disc:GetPivot(),0,0
+if disc then wheel:GetAttributeChangedSignal("SpinAt"):Connect(function() speed=9 end) end
 
 -- ===== chimney smoke on a few Harbour Town roofs (soft grey puffs, no fire)
 if dist and dist:FindFirstChild("HarbourTown") then
@@ -36,7 +49,7 @@ if dist and dist:FindFirstChild("HarbourTown") then
 end
 
 -- ===== fish that leap out of the water near the shore
-local FISHCOL={Color3.fromRGB(255,170,60),Color3.fromRGB(90,190,220),Color3.fromRGB(240,240,240),Color3.fromRGB(255,110,120)}
+local fishKit=game:GetService("ReplicatedStorage"):WaitForChild("ReefFish")
 local function jump()
 	local hrp=player.Character and player.Character:FindFirstChild("HumanoidRootPart") if not hrp or hrp.Position.Y<-3 then return end
 	-- pick a water point 30-70 studs from the player
@@ -45,8 +58,7 @@ local function jump()
 	local r=workspace:Raycast(Vector3.new(p.X,60,p.Z),Vector3.new(0,-80,0))
 	if not r or r.Material~=Enum.Material.Water then return end
 	local start=Vector3.new(p.X,0,p.Z) local dir=Vector3.new(math.cos(a+1.6),0,math.sin(a+1.6))
-	local fish=Instance.new("Part") fish.Anchored=true fish.CanCollide=false fish.CanQuery=false fish.Size=Vector3.new(0.6,0.9,2)
-	fish.Color=FISHCOL[math.random(1,#FISHCOL)] fish.Material=Enum.Material.SmoothPlastic fish.Shape=Enum.PartType.Ball fish.Parent=workspace
+	local fish=fishKit["Fish"..math.random(1,5)]:Clone() fish.Parent=workspace
 	local t0=os.clock() local dur=0.9
 	local c c=RunService.RenderStepped:Connect(function()
 		local t=(os.clock()-t0)/dur
@@ -61,37 +73,12 @@ local function jump()
 	task.delay(0.9,function() sp.Position=start+dir*7 pe:Emit(10) end) game.Debris:AddItem(sp,2)
 end
 
--- ===== district compass (small parchment tag under the depth readout, only on land)
-local A=require(game.ReplicatedStorage:WaitForChild("UIAssets"))
-local gui=Instance.new("ScreenGui") gui.Name="DistrictCompass" gui.ResetOnSpawn=false gui.DisplayOrder=4 gui.IgnoreGuiInset=true gui.Parent=player:WaitForChild("PlayerGui")
-local tag=Instance.new("ImageLabel",gui) tag.BackgroundTransparency=1 tag.Image=A.BookPaper tag.ImageRectOffset=A.PaperRect.page[1] tag.ImageRectSize=A.PaperRect.page[2]
-tag.AnchorPoint=Vector2.new(0.5,0) tag.Position=UDim2.new(0.5,0,0,96) tag.Size=UDim2.fromOffset(300,46) tag.ImageTransparency=0.05
-local dot=Instance.new("Frame",tag) dot.AnchorPoint=Vector2.new(0,0.5) dot.Position=UDim2.new(0,22,0.5,0) dot.Size=UDim2.fromOffset(12,12) dot.BorderSizePixel=0
-Instance.new("UICorner",dot).CornerRadius=UDim.new(1,0)
-local nameL=Instance.new("TextLabel",tag) nameL.BackgroundTransparency=1 nameL.Position=UDim2.fromOffset(42,4) nameL.Size=UDim2.new(1,-60,0,22) nameL.TextXAlignment=Enum.TextXAlignment.Left
-nameL.FontFace=Font.new("rbxasset://fonts/families/Fondamento.json") nameL.TextSize=19 nameL.TextColor3=Color3.fromRGB(52,32,16)
-local subL=nameL:Clone() subL.Parent=tag subL.Position=UDim2.fromOffset(42,24) subL.Size=UDim2.new(1,-60,0,16) subL.TextSize=12 subL.FontFace=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Bold) subL.TextColor3=Color3.fromRGB(110,84,56)
-local sc=Instance.new("UIScale",tag)
-local function rescale() local v=cam.ViewportSize sc.Scale=math.clamp(math.min(v.X/1280,v.Y/720),0.7,1.15) end rescale() cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
-local districts={}
-if life then for _,m in ipairs(life:GetChildren()) do if m:GetAttribute("District") then table.insert(districts,{n=m:GetAttribute("District"),s=m:GetAttribute("Sub"),p=Vector3.new(m:GetAttribute("X"),0,m:GetAttribute("Z")),c=m:GetAttribute("Color")}) end end end
-
 local t,nextFish=0,3
 RunService.RenderStepped:Connect(function(dt)
 	t+=dt
-	for _,w in ipairs(wavers) do if w.p.Parent then w.p.CFrame=w.cf*CFrame.Angles(0,math.sin(t*2.2+w.ph)*0.12,math.sin(t*3.1+w.ph)*0.04) end end
+	if cam.CFrame.Position.Y<-4 then return end
+	wave(t,dt)
 	for _,b in ipairs(bobbers) do if b.m.Parent then b.m:PivotTo(b.cf*CFrame.new(0,math.sin(t*1.1+b.ph)*0.35,0)*CFrame.Angles(math.sin(t*0.9)*0.03,0,math.sin(t*0.7+1)*0.05)) end end
+	if disc and (cam.CFrame.Position-discAt.Position).Magnitude<240 then speed=math.max(0,speed-dt*(speed>2 and 2.2 or 0.8)) turn=(turn+dt*(0.14+speed))%(math.pi*2) disc:PivotTo(discAt*CFrame.Angles(0,0,turn)) end
 	nextFish-=dt if nextFish<=0 then nextFish=2+math.random()*4 jump() end
-	-- compass
-	local hrp=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local show=false
-	if hrp and hrp.Position.Y>-2 and #districts>0 and not player.PlayerGui:FindFirstChild("IntroGui") then
-		local best,bd
-		for _,d in ipairs(districts) do local dd=(Vector3.new(hrp.Position.X,0,hrp.Position.Z)-d.p).Magnitude if not bd or dd<bd then best,bd=d,dd end end
-		if best then show=true
-			nameL.Text=bd<35 and best.n or (best.n.."  ·  "..math.floor(bd).." m")
-			subL.Text=best.s dot.BackgroundColor3=best.c
-		end
-	end
-	tag.Visible=false
 end)

@@ -18,13 +18,14 @@ R.AdminEquip.OnServerInvoke=function(plr,id)
 end
 R.AdminAction.OnServerInvoke=function(plr,action)
 	if not isAdmin(plr) then return false,"Not allowed" end
-	if action=="pearls" then local ls=plr:FindFirstChild("leaderstats") if ls and ls:FindFirstChild("Pearls") then ls.Pearls.Value+=10000 return true,"+10,000 pearls" end
+	if action=="pearls" then local ls=plr:FindFirstChild("leaderstats") if ls and ls:FindFirstChild("Pearls") then local n=require(RS:WaitForChild("Economy")).pearls(plr,60) ls.Pearls.Value+=n return true,"+"..require(RS:WaitForChild("PearlIcon")).fmt(n).." pearls" end
 	elseif action=="air" then plr:SetAttribute("Breath",plr:GetAttribute("MaxBreath") or 40) local h=plr.Character and plr.Character:FindFirstChildOfClass("Humanoid") if h then h.Health=h.MaxHealth end return true,"Air and health refilled" end
+	if action=="dayready" then local G=require(RS:WaitForChild("GoalConfig")) plr:SetAttribute("S_Day",G.today()) plr:SetAttribute("S_DayT",G.DaySeconds) return true,"Today's 15 minutes are done" end
 	if action=="page1" then -- test: fill the Book with all 20 Page-1 corals, then run the Page-complete moment
 		local Cat=require(RS:WaitForChild("CoralCatalog"))
 		local book=plr:FindFirstChild("Book") if not book then return false,"No Book yet" end
 		for _,sp in ipairs(Cat.Book) do if not book:FindFirstChild(sp.id) then local b=Instance.new("BoolValue") b.Name=sp.id b.Value=true b.Parent=book end end
-		plr:SetAttribute("BookCount",#book:GetChildren())
+		plr:SetAttribute("BookCount",(Cat.stamps(plr)))
 		plr:SetAttribute("Page1Done",nil)
 		game.ServerStorage.CheckPage1:Fire(plr)
 		return true,"Page 1 completed"
@@ -35,6 +36,15 @@ R.AdminAction.OnServerInvoke=function(plr,action)
 	if action=="golden" or action=="golden_solo" then
 		game.ServerStorage.GoldenTrigger:Fire(action=="golden_solo" and "solo" or nil)
 		return true,"Golden Coral spawned"
+	end
+	if action=="battle" then
+		if workspace:GetAttribute("BattleActive") or workspace:GetAttribute("GoldenActive") then return false,"Something is running already" end
+		game.ServerStorage.BattleTrigger:Fire()
+		return true,"Battle: everybody is asked now"
+	end
+	if action=="trophies" then
+		local t=(plr:GetAttribute("S_Trophies") or 0)+100 plr:SetAttribute("S_Trophies",t) plr:SetAttribute("S_TrophyBest",math.max(t,plr:GetAttribute("S_TrophyBest") or 0))
+		return true,"You have "..t.." trophies"
 	end
 	local DIST={rush=1,materials=1,craftall=1,brewall=1,spinreset=1,breedready=1,resetcraft=1}
 	if DIST[action] then return game.ServerStorage.AdminDistrict:Invoke(plr,action) end

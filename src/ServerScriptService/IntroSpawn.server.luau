@@ -14,13 +14,11 @@ ev.Parent = RS
 local welcome = workspace:WaitForChild("WelcomeReef"):WaitForChild("WelcomeSpawn")
 local islandSpawn = workspace:WaitForChild("Island"):WaitForChild("SpawnLocation")
 
--- the Tutorial Coral: a plain Shallow Coral (sellable to Finn) on a ledge halfway down the pit wall,
--- right below the exit lift. It has no Zone, so the mining script regrows it in place.
 local Cat = require(RS:WaitForChild("CoralCatalog"))
 local reef = workspace:WaitForChild("Ocean"):WaitForChild("Reef")
 local ledge = workspace:WaitForChild("Ocean"):WaitForChild("TutorialLedge")
 local CORAL_POS = ledge.Position + Vector3.new(0, ledge.Size.Y / 2, 0)
-local SPAWN_POS = CORAL_POS + Vector3.new(0, 3, 9) -- in open water in front of the coral, facing it
+local SPAWN_POS = CORAL_POS + Vector3.new(-4, 3, 7) -- in reach of the pick, a step to the left so your own head never hides the coral
 do
 	local sp = Cat.ById.reef_common
 	local tpl
@@ -33,6 +31,10 @@ do
 		m:SetAttribute("Mineable", true) m:SetAttribute("MinPower", sp.minPower)
 		m:SetAttribute("HP", sp.hp) m:SetAttribute("MaxHP", sp.hp)
 		m:SetAttribute("Tier", 1) m:SetAttribute("Starter", true) m:SetAttribute("TutorialCoral", true)
+		-- the only warm thing down here, so the eye goes straight to it
+		for _, q in m:GetDescendants() do if q:IsA("BasePart") then local _, sa, va = q.Color:ToHSV() local tip = va > 0.9 and sa < 0.25 q.Color = tip and Color3.fromRGB(255, 226, 150) or Color3.fromRGB(255, 112, 62) if tip then q.Material = Enum.Material.Neon end end end
+		local glow = Instance.new("PointLight") glow.Color = Color3.fromRGB(255, 160, 84) glow.Range = 18 glow.Brightness = 0.3 glow.Parent = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+		m:ScaleTo(m:GetScale() * 1.25)
 		m.Parent = reef
 	else
 		warn("IntroSpawn: no reef_common template for the Tutorial Coral")
@@ -52,10 +54,14 @@ local function faceCoral(plr, char)
 	local hum = char:WaitForChild("Humanoid", 5)
 	if not hrp or not hum then return end
 	hrp.AssemblyLinearVelocity = Vector3.zero
-	char:PivotTo(CFrame.lookAt(SPAWN_POS, CORAL_POS + Vector3.new(0, 2, 0)))
+	char:PivotTo(CFrame.lookAt(SPAWN_POS, SPAWN_POS - Vector3.zAxis))
 	local pick = plr:WaitForChild("Backpack"):WaitForChild("Coral Pick", 5)
 	if pick and hum.Health > 0 then hum:EquipTool(pick) end
 end
+
+-- the island spawn looks down the boardwalk to the sea (three test players all walked the wrong way before)
+local ISLAND_POS = islandSpawn.Position + Vector3.new(0, 4, 0)
+local ISLAND_CF = CFrame.lookAt(ISLAND_POS, ISLAND_POS + Vector3.new(0, 0, 1))
 
 local function inTutorial(plr) local s = plr:GetAttribute("TutorialStep") return s ~= nil and s ~= "done" end
 
@@ -66,7 +72,8 @@ local function watch(plr)
 		if plr:GetAttribute("TutorialDone") then plr.RespawnLocation = islandSpawn end
 	end)
 	plr.CharacterAdded:Connect(function(char)
-		if started[plr] and inTutorial(plr) then task.defer(faceCoral, plr, char) end
+		if started[plr] and inTutorial(plr) then task.defer(faceCoral, plr, char)
+		elseif plr.RespawnLocation == islandSpawn then task.defer(function() char:WaitForChild("HumanoidRootPart", 5) char:PivotTo(ISLAND_CF) end) end
 	end)
 end
 Players.PlayerAdded:Connect(watch)
@@ -76,18 +83,16 @@ Players.PlayerRemoving:Connect(function(plr) started[plr] = nil end)
 ev.OnServerEvent:Connect(function(plr)
 	if started[plr] then return end
 	started[plr] = true
-	-- wait for the save to load so we know if they've done the tutorial
 	local t0 = os.clock()
-	while plr.Parent and not plr:GetAttribute("Loaded") and os.clock() - t0 < 15 do task.wait(0.2) end
+	while plr.Parent and not plr:GetAttribute("Loaded") and os.clock() - t0 < 60 do task.wait(0.2) end
 	if not plr.Parent then return end
 	local char = plr.Character
 	if plr:GetAttribute("TutorialDone") then
 		plr.RespawnLocation = islandSpawn
-		if char then char:PivotTo(islandSpawn.CFrame * CFrame.new(0, 4, 0)) end
+		if char then char:PivotTo(ISLAND_CF) end
 		return
 	end
 	plr.RespawnLocation = tutSpawn
 	plr:SetAttribute("TutorialStep", "mine")
 	if char then faceCoral(plr, char) end
 end)
-

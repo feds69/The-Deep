@@ -7,9 +7,7 @@ local toast=RS:WaitForChild("LocalToast")
 local inside=nil
 local function use(kind)
 	if kind=="sell" then
-		local ok,total=pcall(function() return R.Sell:InvokeServer() end)
-		if ok and total and total>0 then toast:Fire("Sold!","+"..total.." pearls",Color3.fromRGB(255,120,100))
-		else toast:Fire("Nothing to sell","Go mine some coral first.",Color3.fromRGB(255,120,100)) end
+		local os_=RS:WaitForChild("OpenSellShop",3) if os_ then os_:Fire() end
 	elseif kind=="gear" then
 		local og=RS:WaitForChild("OpenGearShop",3) if og then og:Fire() end
 	else
@@ -40,13 +38,14 @@ task.spawn(function()
 		task.wait(0.1)
 	end
 end)
--- glow pads: fully lit floor that breathes; while you stand on one, only its edge stays lit
-local t0=os.clock()
-RunService.RenderStepped:Connect(function()
-	local a=(math.sin((os.clock()-t0)*2.4)+1)/2
+-- pads: a soft coloured panel; while you stand on it the colour clears and only the white line stays
+RunService.RenderStepped:Connect(function(dt)
+	local k=math.min(1,dt*10)
 	for _,f in ipairs(CS:GetTagged("GlowFloor")) do
-		local mine=inside and f.Parent==inside.Parent
-		local target=mine and 1 or ((f:GetAttribute("BaseT") or 0.35)+0.15*a)
-		f.Transparency=f.Transparency+(target-f.Transparency)*0.2
+		local pg=f.Parent and f.Parent:FindFirstChild("PadGlow") local fill=pg and pg:FindFirstChild("Gui") and pg.Gui:FindFirstChild("Fill")
+		if fill then
+			local target=(inside and f.Parent==inside.Parent) and 1 or 0
+			fill.BackgroundTransparency+=(target-fill.BackgroundTransparency)*k
+		end
 	end
 end)

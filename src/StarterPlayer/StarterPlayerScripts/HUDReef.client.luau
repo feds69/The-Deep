@@ -1,237 +1,360 @@
--- HUDReef (Living Reef HUD, v3): pearls + bag capsules, level ring, depth/zone readout with sonar sweep,
--- glass menu dock (STORE / BAG / BOOK / SETTINGS), curved air + health gauges.
--- Only the look lives here: the windows (bag, shops, settings) are still built by HUD, which now hides its own v2 widgets.
--- Rollback: ServerStorage.UI_v1_Backup (and archive/ui_v1 in the repo).
-local Players=game:GetService("Players")
-local RunService=game:GetService("RunService")
-local TS=game:GetService("TweenService")
-local RS=game.ReplicatedStorage
-local A=require(RS:WaitForChild("UIAssets"))
-local L=require(RS:WaitForChild("LevelConfig"))
-local player=Players.LocalPlayer
-local cam=workspace.CurrentCamera
+-- HUDReef (v4): everything on screen while you play. Pearls, bag, next goal, menu buttons, level, depth and zones, air, health.
+-- One layout for computers, one for tablets and one for phones (see place()). The windows live in MenusUI, GoalsUI, GearShopUI, SellShopUI and CoralBook.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local RS = game.ReplicatedStorage
+local K = require(RS:WaitForChild("ReefKit"))
+local T = require(RS:WaitForChild("UITheme"))
+local L = require(RS:WaitForChild("LevelConfig"))
+local S = require(RS:WaitForChild("ShopConfig"))
+local G = require(RS:WaitForChild("GoalConfig"))
+local RC = require(RS:WaitForChild("RankConfig"))
+RS:WaitForChild("RankBadges")
+RS:WaitForChild("GearModels") RS:WaitForChild("CoralTemplates")
+local plr = Players.LocalPlayer
+local new, tw, off = K.new, K.D.tw, UDim2.fromOffset
+local MID, BACK = Vector2.new(0.5, 0.5), Enum.EasingStyle.Back
+pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) end)
 
-local C3=Color3.fromRGB
--- House style (30 Nov): "sea-worn pirate log with bioluminescent glow" = barnacled leather + brass frames + parchment ink, cyan glow for anything alive/rare.
--- abyss = dark sea-worn leather, lumePale = brass rim, lume = bioluminescent cyan accent. Glass v2 colours: ServerStorage.UI_v2_Backup.HUDReef
-local P={abyss=C3(38,24,14),lume=C3(77,234,255),lumePale=C3(206,160,82),text=C3(250,236,206),muted=C3(206,184,150),
-	ink=C3(38,24,14),pearl=C3(255,214,128),gold=C3(255,182,73),warn=C3(222,62,62),health=C3(226,80,80)}
-local F_DISPLAY=Font.new("rbxasset://fonts/families/Fondamento.json",Enum.FontWeight.Regular)
-local F_DATA=Font.new("rbxasset://fonts/families/SpecialElite.json",Enum.FontWeight.Regular)
-local F_BODY=Font.new("rbxasset://fonts/families/Merriweather.json",Enum.FontWeight.Bold)
-local ICON={store=Vector2.new(0,0),bag=Vector2.new(128,0),book=Vector2.new(256,0),settings=Vector2.new(384,0),
-	pearl=Vector2.new(0,128),air=Vector2.new(128,128),heart=Vector2.new(256,128),pick=Vector2.new(384,128)}
-
-local function tw(o,t,p,s,d) local x=TS:Create(o,TweenInfo.new(t,s or Enum.EasingStyle.Quad,d or Enum.EasingDirection.Out),p) x:Play() return x end
-local function new(class,parent,props) local o=Instance.new(class) for k,v in pairs(props or {}) do o[k]=v end o.Parent=parent return o end
-local function corner(o,r) new("UICorner",o,{CornerRadius=UDim.new(0,r)}) end
-local function label(parent,text,size,color,font,props)
-	local l=new("TextLabel",parent,{BackgroundTransparency=1,Text=text,TextSize=size,TextColor3=color,FontFace=font or F_BODY,TextXAlignment=Enum.TextXAlignment.Left})
-	for k,v in pairs(props or {}) do l[k]=v end return l
-end
-local function sprite(parent,which,color,props)
-	local r=A.Rect[which]
-	local i=new("ImageLabel",parent,{BackgroundTransparency=1,Image=A.UI,ImageRectOffset=r[1],ImageRectSize=r[2],ImageColor3=color or Color3.new(1,1,1),AnchorPoint=Vector2.new(0.5,0.5)})
-	for k,v in pairs(props or {}) do i[k]=v end return i
-end
-local function icon(parent,name,color,size,props)
-	local i=new("ImageLabel",parent,{BackgroundTransparency=1,Image=A.Icons,ImageRectOffset=ICON[name],ImageRectSize=Vector2.new(128,128),
-		ImageColor3=color or P.text,AnchorPoint=Vector2.new(0.5,0.5),Size=UDim2.fromOffset(size,size),Position=UDim2.fromScale(0.5,0.5)})
-	for k,v in pairs(props or {}) do i[k]=v end return i
-end
-local function glass(parent,props)
-	local f=new("Frame",parent,{BackgroundColor3=P.abyss,BackgroundTransparency=0.12,BorderSizePixel=0})
-	corner(f,999)
-	local s=new("UIStroke",f,{Color=P.lumePale,Transparency=0.15,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
-	new("UIGradient",f,{Rotation=90,Transparency=NumberSequence.new(0.05,0.3)})
-	for k,v in pairs(props or {}) do f[k]=v end return f,s
-end
-local function sonar(parent,pos,color,size)
-	local r=sprite(parent,"ring",color,{Position=pos,Size=UDim2.fromOffset(size*0.6,size*0.6),ImageTransparency=0.1,ZIndex=20})
-	tw(r,0.8,{Size=UDim2.fromOffset(size*2.2,size*2.2),ImageTransparency=1},Enum.EasingStyle.Quint) game.Debris:AddItem(r,0.9)
+local gui = new("ScreenGui", plr:WaitForChild("PlayerGui"), {Name = "HUDReef", ResetOnSpawn = false, DisplayOrder = 5, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, Enabled = false})
+local root, scale = K.layer(gui)
+local function openWin(n) local e = RS:FindFirstChild("OpenWindow") if e then e:Fire(n) end end
+local function on(names, f) for _, a in names do plr:GetAttributeChangedSignal(a):Connect(f) end f() end
+local function rise(text, color, size, from, anchor) -- a number that floats up and fades
+	local t = K.text(root, text, size, color, {AnchorPoint = anchor or MID, Position = from, Size = off(200, size + 8), TextXAlignment = anchor and anchor.X == 0 and K.LEFT or anchor and anchor.X == 1 and K.RIGHT or K.MID, ZIndex = 20}, K.H)
+	tw(t, 0.9, {Position = from - off(0, 34)})
+	task.delay(0.45, function() tw(t, 0.45, {TextTransparency = 1}) tw(t:FindFirstChildOfClass("UIStroke"), 0.45, {Transparency = 1}) end)
+	game.Debris:AddItem(t, 1)
 end
 
-local gui=new("ScreenGui",player:WaitForChild("PlayerGui"),{Name="HUDReef",ResetOnSpawn=false,DisplayOrder=5,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,IgnoreGuiInset=true})
-local root=new("Frame",gui,{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})
-local uiScale=new("UIScale",root)
-local function rescale() local v=cam.ViewportSize local k=math.clamp(math.min(v.X/1280,v.Y/720),0.62,1.15) uiScale.Scale=k root.Size=UDim2.fromScale(1/k,1/k) end
-rescale() cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
-
--- ================= top-left: pearls, bag, level =================
-local pCap=glass(root,{Position=UDim2.fromOffset(18,18),Size=UDim2.fromOffset(150,42)})
-sprite(pCap,"glow",P.gold,{Position=UDim2.fromOffset(22,21),Size=UDim2.fromOffset(46,46),ImageTransparency=0.55})
-local pIcon=icon(pCap,"pearl",P.pearl,20,{Position=UDim2.fromOffset(22,21)})
-local pearlLbl=label(pCap,"0",22,P.pearl,F_DATA,{Position=UDim2.fromOffset(42,0),Size=UDim2.new(1,-50,1,0)})
-
-local bCap,bStroke=glass(root,{Position=UDim2.fromOffset(176,18),Size=UDim2.fromOffset(118,42)})
-icon(bCap,"bag",P.lumePale,20,{Position=UDim2.fromOffset(22,21)})
-local bagLbl=label(bCap,"0/25",20,P.text,F_DATA,{Position=UDim2.fromOffset(40,0),Size=UDim2.new(1,-46,1,0)})
-local bagBtn=new("TextButton",bCap,{BackgroundTransparency=1,Text="",Size=UDim2.fromScale(1,1),ZIndex=5})
-bagBtn.MouseButton1Click:Connect(function() local ow=RS:FindFirstChild("OpenWindow") if ow then ow:Fire("Inventory") end end)
-local bagSc=new("UIScale",bCap)
-local function paintBag()
-	local n,cap=player:GetAttribute("BagCount") or 0,player:GetAttribute("BagCap") or 25
-	bagLbl.Text=n.."/"..cap
-	local full=n>=cap
-	bagLbl.TextColor3=full and P.warn or (n>=cap*0.8 and P.pearl or P.text)
-	bStroke.Color=full and P.warn or P.lumePale bStroke.Transparency=full and 0 or 0.15
-end
-paintBag()
-player:GetAttributeChangedSignal("BagCap"):Connect(paintBag)
-player:GetAttributeChangedSignal("BagCount"):Connect(function() paintBag() bagSc.Scale=1.08 tw(bagSc,0.25,{Scale=1},Enum.EasingStyle.Back) end)
-do local be=RS:FindFirstChild("BagFullPulse") or new("BindableEvent",RS,{Name="BagFullPulse"})
-	be.Event:Connect(function()
-		sonar(root,UDim2.fromOffset(235,39),P.warn,60)
-		local t0=os.clock() local c c=RunService.RenderStepped:Connect(function()
-			local t=os.clock()-t0 if t>0.45 then c:Disconnect() bCap.Rotation=0 return end
-			bCap.Rotation=math.sin(t*50)*5*(1-t/0.45)
-		end)
+-- ================= pearls and bag
+local pearls = K.plate(root, {Name = "Pearls", Size = off(176, 58)})
+local pearlIcon = K.pearl(pearls, 40, {AnchorPoint = MID, Position = UDim2.new(0, 30, 0.5, 0)})
+local pearlText = K.text(pearls, "0", 26, nil, {Position = off(60, 0), Size = UDim2.new(1, -64, 1, 0)}, K.H)
+local bag = K.plate(root, {Name = "Bag", Size = off(214, 58)})
+K.gear(bag, "pouch", {Position = off(6, 6), Size = off(46, 46)}, 0.94)
+local setBag = K.meter(bag, K.GOLD, {Position = off(60, 14), Size = off(142, 30)}, 16)
+local bagScale = new("UIScale", bag)
+new("TextButton", bag, {Name = "Open", BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 8}).Activated:Connect(function() openWin("Inventory") end)
+local bagWas = 0
+on({"BagCount", "BagCap"}, function()
+	local n, cap = plr:GetAttribute("BagCount") or 0, plr:GetAttribute("BagCap") or 25
+	setBag(n / cap, n >= cap and "Full" or n .. " / " .. cap, n >= cap and K.HEAD.coral[1] or K.GOLD, 0.25)
+	if n > bagWas then bagScale.Scale = 1.08 tw(bagScale, 0.3, {Scale = 1}, BACK) end
+	bagWas = n
+end)
+local pulse = RS:FindFirstChild("BagFullPulse") or new("BindableEvent", RS, {Name = "BagFullPulse"})
+pulse.Event:Connect(function()
+	local t0 = os.clock()
+	local c c = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		if t > 0.45 then c:Disconnect() bag.Rotation = 0 return end
+		bag.Rotation = math.sin(t * 50) * 5 * (1 - t / 0.45)
 	end)
-end
+end)
+task.spawn(function()
+	local v = plr:WaitForChild("leaderstats"):WaitForChild("Pearls")
+	local shown, running = v.Value, nil
+	pearlText.Text = K.fmt(shown)
+	local n = new("NumberValue", gui, {Name = "PearlCounter", Value = shown})
+	n.Changed:Connect(function(x) pearlText.Text = K.fmt(x + 0.5) end)
+	local waiting = false
+	v.Changed:Connect(function()
+		if waiting then return end
+		waiting = true
+		while plr:GetAttribute("HoldPearls") do task.wait(0.1) end -- a window is still showing off the reward
+		waiting = false
+		local a, b = shown, v.Value
+		if a == b then return end
+		shown = b
+		if running then running:Cancel() end
+		running = tw(n, 0.6, {Value = b})
+		if b > a and gui.Enabled then
+			pearlIcon.Size = off(50, 50)
+			tw(pearlIcon, 0.45, {Size = off(40, 40)}, BACK)
+			rise("+" .. K.fmt(b - a), K.GOLD, 24, pearls.Position + off(60, 74), Vector2.zero)
+		end
+	end)
+end)
 
--- level ring + title + XP
-local lvl=new("Frame",root,{BackgroundTransparency=1,Position=UDim2.fromOffset(18,70),Size=UDim2.fromOffset(260,46)})
-local lvGlow=sprite(lvl,"glow",P.lume,{Position=UDim2.fromOffset(23,23),Size=UDim2.fromOffset(70,70),ImageTransparency=0.7})
-local lvOrb=new("Frame",lvl,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(23,23),Size=UDim2.fromOffset(42,42),BackgroundColor3=P.abyss,BackgroundTransparency=0.3,BorderSizePixel=0})
-corner(lvOrb,999) new("UIStroke",lvOrb,{Color=P.lume,Thickness=2,Transparency=0.1})
-local lvT=label(lvOrb,"1",18,P.text,F_DATA,{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center})
-local titleL=label(lvl,"BEACH PADDLER",13,P.text,F_DISPLAY,{Position=UDim2.fromOffset(54,4),Size=UDim2.fromOffset(200,16)})
-local xpBg=new("Frame",lvl,{Position=UDim2.fromOffset(54,26),Size=UDim2.fromOffset(150,4),BackgroundColor3=P.lumePale,BackgroundTransparency=0.82,BorderSizePixel=0}) corner(xpBg,2)
-local xpFill=new("Frame",xpBg,{Size=UDim2.fromScale(0,1),BackgroundColor3=P.lume,BorderSizePixel=0}) corner(xpFill,2)
-local xpL=label(lvl,"0 / 100",11,P.muted,F_DATA,{Position=UDim2.fromOffset(210,19),Size=UDim2.fromOffset(60,16)})
-local lastLv
-local function paintLevel()
-	local lv=player:GetAttribute("Level") or 1 local xp=player:GetAttribute("XP") or 0 local need=player:GetAttribute("XPNeed") or L.xpFor(lv)
-	local ti=L.titleFor(lv)
-	lvT.Text=tostring(lv) titleL.Text=string.upper(ti.name)
-	local f=lv>=L.MaxLevel and 1 or math.clamp(xp/need,0,1)
-	tw(xpFill,0.35,{Size=UDim2.fromScale(f,1)})
-	xpL.Text=lv>=L.MaxLevel and "MAX" or (xp.." / "..need)
-	if lastLv and lv>lastLv then sonar(lvl,UDim2.fromOffset(23,23),P.lume,46) lvGlow.ImageTransparency=0.2 tw(lvGlow,1.2,{ImageTransparency=0.7}) end
-	lastLv=lv
-end
-for _,a in ipairs({"Level","XP","XPNeed"}) do player:GetAttributeChangedSignal(a):Connect(paintLevel) end
-paintLevel()
-
--- ================= top-centre: depth + zone =================
-local depthF=new("Frame",root,{BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,12),Size=UDim2.fromOffset(240,74)})
-local arcTrack=new("ImageLabel",depthF,{BackgroundTransparency=1,Image=A.Icons,ImageRectOffset=Vector2.new(0,256),ImageRectSize=Vector2.new(512,256),
-	ImageColor3=P.lumePale,ImageTransparency=0.82,AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,0),Size=UDim2.fromOffset(180,90)})
-local depthNum=label(depthF,"0",30,P.lumePale,F_DATA,{AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,14),Size=UDim2.fromOffset(200,32),TextXAlignment=Enum.TextXAlignment.Center})
-local zoneL=label(depthF,"SURFACE",12,P.lume,F_DISPLAY,{AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,48),Size=UDim2.fromOffset(240,16),TextXAlignment=Enum.TextXAlignment.Center})
-local sweep=new("Frame",depthF,{AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,68),Size=UDim2.fromOffset(200,2),BackgroundColor3=P.lume,BorderSizePixel=0})
-local sweepG=new("UIGradient",sweep,{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.45,1),NumberSequenceKeypoint.new(0.5,0),NumberSequenceKeypoint.new(0.55,1),NumberSequenceKeypoint.new(1,1)}),Offset=Vector2.new(-1,0)})
-local function zoneSweep() sweepG.Offset=Vector2.new(-0.6,0) tw(sweepG,0.9,{Offset=Vector2.new(0.6,0)},Enum.EasingStyle.Sine) end
-local function arenaVis() depthF.Visible=player:GetAttribute("InArena")~=true end
-arenaVis() player:GetAttributeChangedSignal("InArena"):Connect(arenaVis)
-
--- ================= left: menu dock =================
-local dock=new("Frame",root,{BackgroundTransparency=1,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,20,0.5,10),Size=UDim2.fromOffset(80,360)})
-new("UIListLayout",dock,{Padding=UDim.new(0,14),SortOrder=Enum.SortOrder.LayoutOrder,HorizontalAlignment=Enum.HorizontalAlignment.Center})
-local function orb(order,name,text,key,onClick)
-	local h=new("Frame",dock,{BackgroundTransparency=1,Size=UDim2.fromOffset(80,78),LayoutOrder=order})
-	local glow=sprite(h,"glow",P.lume,{Position=UDim2.fromOffset(40,28),Size=UDim2.fromOffset(96,96),ImageTransparency=1})
-	local o,st=glass(h,{AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,0),Size=UDim2.fromOffset(56,56)})
-	local ic=icon(o,name,P.lumePale,30)
-	local tl=label(h,text,11,P.text,F_DISPLAY,{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,0),Size=UDim2.fromOffset(80,14),TextXAlignment=Enum.TextXAlignment.Center})
-	new("UIStroke",tl,{Color=P.abyss,Transparency=0.45,Thickness=1.5})
-	if key then
-		local k=new("Frame",o,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(1,-4,0,4),Size=UDim2.fromOffset(18,18),BackgroundColor3=P.abyss,BackgroundTransparency=0.15,BorderSizePixel=0})
-		corner(k,999) new("UIStroke",k,{Color=P.lumePale,Transparency=0.6,Thickness=1})
-		label(k,key,10,P.lumePale,F_DATA,{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center})
+-- ================= the next goal: the cheapest gear you don't own yet, then the Coral Book
+local goal = K.plate(root, {Name = "Goal", Size = off(400, 50)})
+local goalArt = new("Frame", goal, {BackgroundTransparency = 1, Position = off(6, 3), Size = off(48, 44)})
+local goalName = K.text(goal, "", 16, nil, {Position = off(60, 0), Size = UDim2.new(0, 142, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd}, K.H)
+local setGoal = K.meter(goal, K.GOLD, {Position = off(206, 10), Size = UDim2.new(1, -218, 0, 30)}, 15)
+new("TextButton", goal, {Name = "Open", BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 8}).Activated:Connect(function() openWin("Goals") end)
+local goalId, told = nil, {}
+local function gearPad() local s = workspace.Island:FindFirstChild("Shops") s = s and s:FindFirstChild("Shop_Gear") return s and s:FindFirstChild("Pad", true) or Vector3.new(-35, 12, -46) end
+local function nextGear()
+	local owned, best = plr:FindFirstChild("Owned"), nil
+	for _, list in {S.Picks, S.Goggles} do
+		for _, it in list do
+			if it.price > 0 and (not it.robux or it.pearlsOk) and not (owned and owned:FindFirstChild(it.id)) and (not best or it.price < best.price) then best = it end
+		end
 	end
-	local b=new("TextButton",h,{BackgroundTransparency=1,Text="",Size=UDim2.fromScale(1,1),ZIndex=5})
-	local sc=new("UIScale",o)
-	b.MouseEnter:Connect(function() tw(sc,0.15,{Scale=1.08}) tw(glow,0.2,{ImageTransparency=0.6}) tw(ic,0.2,{ImageColor3=P.lume}) tw(st,0.2,{Transparency=0}) end)
-	b.MouseLeave:Connect(function() tw(sc,0.15,{Scale=1}) tw(glow,0.25,{ImageTransparency=1}) tw(ic,0.25,{ImageColor3=P.lumePale}) tw(st,0.25,{Transparency=0.15}) end)
-	b.MouseButton1Click:Connect(function()
-		sonar(h,UDim2.fromOffset(40,28),P.lume,56)
-		local s=RS:FindFirstChild("SFX") and RS.SFX:FindFirstChild("Click") if s then local c=s:Clone() c.PlaybackSpeed=1.2 c.Parent=cam c:Play() game.Debris:AddItem(c,2) end
-		onClick()
-	end)
-	return h,o
+	return best
 end
-local function openWin(n) local ow=RS:FindFirstChild("OpenWindow") if ow then ow:Fire(n) end end
-orb(1,"store","STORE","G",function() openWin("Store") end)
-orb(2,"bag","BAG","B",function() openWin("Inventory") end)
-local _,bookOrb=orb(3,"book","BOOK","K",function() local ob=RS:FindFirstChild("OpenBook") if ob then ob:Fire() end end)
-do -- Book progress chip
-	local c=new("Frame",bookOrb,{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0,2,0,4),Size=UDim2.fromOffset(34,16),BackgroundColor3=P.lume,BorderSizePixel=0})
-	corner(c,999)
-	local cl=label(c,"0/20",10,P.ink,F_DATA,{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center})
-	local function paint() cl.Text=(player:GetAttribute("BookCount") or 0).."/20" end
-	paint() player:GetAttributeChangedSignal("BookCount"):Connect(paint)
+local function paintGoal()
+	local step = plr:GetAttribute("TutorialStep")
+	goal.Visible = not (step and step ~= "done") and plr:GetAttribute("InArena") ~= true and not (K.isPhone() and plr:GetAttribute("EventPanel"))
+	if not goal.Visible then return end
+	local it = nextGear()
+	local id = it and it.id or "book"
+	if id ~= goalId then
+		goalId = id
+		goalArt:ClearAllChildren()
+		if it then K.gear(goalArt, it.id, {Size = UDim2.fromScale(1, 1)}, 0.94, it.category == "Picks" and -35 or 0) else K.coral(goalArt, "reef_legendary", {Size = UDim2.fromScale(1, 1)}, 0.94) end
+		goalName.Text = it and it.name or "Coral Book"
+	end
+	if it then
+		local have = K.pearls()
+		if have >= it.price and not told[it.id] and gui.Enabled then -- the moment you can afford it
+			told[it.id] = true
+			local shop = plr.PlayerGui:FindFirstChild("GearShopUI")
+			if not (shop and shop.Enabled) then -- somebody who is looking at the Gear window can see it already
+				K.toast("You can buy the " .. it.name, "It's waiting at the Gear shop.", K.GREEN)
+				K.guide(gearPad(), "Gear shop")
+			end
+		end
+		setGoal(have / it.price, have >= it.price and "Ready to buy" or K.fmt(have) .. " / " .. K.fmt(it.price), have >= it.price and K.GREEN or K.GOLD, 0.4)
+	else
+		local two = plr:GetAttribute("Page1Done") == true
+		local n, all = plr:GetAttribute(two and "BookHybrids" or "BookCount") or 0, two and 30 or 20
+		goalName.Text = two and "Hybrids" or "Coral Book"
+		setGoal(n / all, n >= all and "Complete" or n .. " / " .. all, n >= all and K.GREEN or K.GOLD, 0.4)
+	end
 end
-orb(4,"settings","SETTINGS",nil,function() openWin("Settings") end)
-
--- ================= bottom-left: air + health gauges =================
-local function gauge(x,iconName,color)
-	local g=new("Frame",root,{BackgroundTransparency=1,AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,x,1,-18),Size=UDim2.fromOffset(120,66)})
-	local track=new("ImageLabel",g,{BackgroundTransparency=1,Image=A.Icons,ImageRectOffset=Vector2.new(0,256),ImageRectSize=Vector2.new(512,256),ImageColor3=color,ImageTransparency=0.82,Size=UDim2.fromOffset(120,60)})
-	local fill=track:Clone() fill.ImageTransparency=0 fill.Parent=g
-	local grad=new("UIGradient",fill)
-	local ic=icon(g,iconName,color,18,{Position=UDim2.fromOffset(60,30)})
-	local v=label(g,"",16,P.text,F_DATA,{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,-2),Size=UDim2.fromOffset(120,18),TextXAlignment=Enum.TextXAlignment.Center})
-	return {g=g,fill=fill,grad=grad,ic=ic,v=v,shown=1,color=color}
-end
-local function setArc(gg,f)
-	f=math.clamp(f,0,1)
-	local x=(1-math.cos(math.pi*f))/2
-	if f<=0.002 then gg.fill.Visible=false return end gg.fill.Visible=true
-	if f>=0.998 then gg.grad.Transparency=NumberSequence.new(0) return end
-	x=math.clamp(x,0.003,0.997)
-	gg.grad.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(x-0.002,0),NumberSequenceKeypoint.new(x,1),NumberSequenceKeypoint.new(1,1)})
-end
-local air=gauge(20,"air",P.lume)
-local hp=gauge(150,"heart",P.health)
-
--- ================= live updates =================
+on({"TutorialStep", "InArena", "BookCount", "BookHybrids", "EventPanel"}, paintGoal)
 task.spawn(function()
-	local pv=player:WaitForChild("leaderstats"):WaitForChild("Pearls") local shown=pv.Value
-	pearlLbl.Text=tostring(shown)
-	local nv=new("NumberValue",gui,{Name="PearlCounter",Value=shown})
-	nv.Changed:Connect(function(v) pearlLbl.Text=tostring(math.floor(v+0.5)) end)
-	local cur
-	pv.Changed:Connect(function()
-		local from,to=shown,pv.Value shown=to
-		if cur then cur:Cancel() end
-		cur=tw(nv,0.6,{Value=to})
-		if to>from then pIcon.Size=UDim2.fromOffset(28,28) tw(pIcon,0.4,{Size=UDim2.fromOffset(20,20)},Enum.EasingStyle.Back) end
-	end)
+	plr:WaitForChild("leaderstats"):WaitForChild("Pearls").Changed:Connect(paintGoal)
+	local o = plr:WaitForChild("Owned")
+	o.ChildAdded:Connect(paintGoal)
+	o.ChildRemoved:Connect(paintGoal)
+	paintGoal()
 end)
 
-local zones={{40,"THE SHALLOWS"},{100,"TWILIGHT WALLS"},{180,"DEEP TRENCH"},{238,"GLOW CAVES"},{1e9,"THE BOTTOM"}}
-local lastZone,flashT="",0
+-- ================= menu buttons, each in the colour of the window it opens
+local menu = new("Frame", root, {Name = "Menu", BackgroundTransparency = 1})
+local buttons = {}
+local function item(name, head, key, art, cb)
+	local h = K.HEAD[head]
+	local e = new("TextButton", menu, {Name = name, Text = "", AutoButtonColor = false, BorderSizePixel = 0, Size = off(92, 90), BackgroundColor3 = h[2]:Lerp(K.INK, 0.5)})
+	K.corner(e, 12)
+	new("UIStroke", e, {Color = K.INK, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+	local f = K.box(e, K.WHITE, 12, {Name = "Face", Size = UDim2.new(1, 0, 1, -6)})
+	f.ClipsDescendants = true
+	K.grad(f, h[1], h[2])
+	K.edge(f, h[1]:Lerp(K.WHITE, 0.35), 1.5, 0.7)
+	K.sprite(f, "glow", h[1]:Lerp(K.WHITE, 0.6), 0.4, {Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromScale(1.3, 1.1)})
+	local a = new("Frame", f, {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5), Size = off(58, 54), ZIndex = 3})
+	art(a, {Size = UDim2.fromScale(1, 1), ZIndex = 3})
+	local s = new("UIScale", a)
+	K.text(f, name, 16, nil, {Position = UDim2.new(0, 0, 1, -27), Size = UDim2.new(1, 0, 0, 22), TextXAlignment = K.MID, ZIndex = 4}, K.H)
+	if key and not K.isTouch() then K.text(f, key, 12, nil, {Position = UDim2.new(1, -18, 0, 4), Size = off(14, 16), TextTransparency = 0.25, ZIndex = 4}) end
+	e.MouseEnter:Connect(function() tw(s, 0.18, {Scale = 1.12}, BACK) end)
+	e.MouseLeave:Connect(function() tw(s, 0.15, {Scale = 1}) tw(f, 0.1, {Position = UDim2.new()}) end)
+	e.MouseButton1Down:Connect(function() tw(f, 0.05, {Position = off(0, 6)}) end)
+	e.MouseButton1Up:Connect(function() tw(f, 0.1, {Position = UDim2.new()}) end)
+	e.Activated:Connect(cb)
+	buttons[#buttons + 1] = e
+	return e
+end
+item("Store", "gold", "G", function(h, p) K.img(h, T.Images.store, p) end, function() openWin("Store") end)
+item("Bag", "blue", "B", function(h, p) K.gear(h, "pouch", p, 0.94) end, function() openWin("Inventory") end).Name = "BagButton"
+local book = item("Book", "sea", "K", function(h, p) K.coral(h, "reef_legendary", p, 0.94) end, function() openWin("Book") end)
+local goals = item("Goals", "green", "J", function(h, p) K.img(h, T.Images.op_chest, p) end, function() openWin("Goals") end)
+item("Settings", "slate", nil, function(h, p) K.img(h, T.Images.settings, p) end, function() openWin("Settings") end)
+local bookTag = K.tag(book, "0/20", K.GOLD, {AnchorPoint = MID, Position = UDim2.new(1, 0, 0, 10), ZIndex = 6, BackgroundTransparency = 0.05}):FindFirstChildOfClass("TextLabel")
+on({"BookCount", "BookHybrids", "Page1Done"}, function() bookTag.Text = plr:GetAttribute("Page1Done") and (plr:GetAttribute("BookHybrids") or 0) .. "/30" or (plr:GetAttribute("BookCount") or 0) .. "/20" end)
+local badge = K.box(goals, K.HEAD.coral[1], 99, {Name = "Badge", AnchorPoint = MID, Position = UDim2.new(1, -4, 0, 8), Size = off(30, 30), ZIndex = 6, Visible = false})
+K.edge(badge, K.WHITE, 2, 0.1)
+goals.ZIndex = 2 -- on phones the buttons stand close together, and the next one must not cover the number
+local badgeText = K.text(badge, "", 16, nil, {Size = UDim2.fromScale(1, 1), TextXAlignment = K.MID, ZIndex = 7}, K.H)
+task.spawn(function() -- how many rewards are waiting
+	while true do
+		local n = 0
+		if plr:GetAttribute("Loaded") then
+			for _, g in G.List do local _, _, _, state = G.state(plr, g) if state == "ready" then n += 1 end end
+			local secs, _, claimed = G.day(plr)
+			if secs >= G.DaySeconds and not claimed then n += 1 end
+		end
+		if n > 0 and tostring(n) ~= badgeText.Text then badge.Size = off(44, 44) tw(badge, 0.4, {Size = off(30, 30)}, BACK) end
+		badge.Visible, badgeText.Text = n > 0, tostring(n)
+		task.wait(1)
+	end
+end)
+
+-- ================= level
+local level = K.plate(root, {Name = "Level", Size = off(270, 66)})
+local lvBox = K.box(level, K.WHITE, 9, {Position = off(9, 9), Size = off(48, 48)})
+K.grad(lvBox, Color3.fromRGB(255, 206, 92), Color3.fromRGB(196, 120, 24))
+K.edge(lvBox, K.GOLD, 1.5, 0.5)
+local lvText = K.text(lvBox, "1", 23, nil, {Size = UDim2.fromScale(1, 1), TextXAlignment = K.MID}, K.H)
+local lvTitle = K.text(level, "", 16, nil, {Position = off(68, 8), Size = off(190, 22), TextTruncate = Enum.TextTruncate.AtEnd}, K.H)
+local setXP = K.meter(level, K.GOLD, {Position = off(68, 33), Size = off(190, 24)}, 13)
+on({"Level", "XP", "XPNeed"}, function()
+	local l, x = plr:GetAttribute("Level") or 1, plr:GetAttribute("XP") or 0
+	local need = plr:GetAttribute("XPNeed") or L.xpFor(l)
+	local max = l >= L.MaxLevel
+	lvText.Text = tostring(l)
+	lvTitle.Text = L.titleFor(l).name
+	setXP(max and 1 or x / need, max and "Max level" or K.fmt(x) .. " / " .. K.fmt(need), nil, 0.35)
+end)
+local rank = K.plate(root, {Name = "Rank", Size = off(118, 66), Visible = false}, K.HEAD.violet[1])
+local rankArt = new("Frame", rank, {BackgroundTransparency = 1, Position = off(4, 5), Size = off(56, 56)})
+local rankText = K.text(rank, "0", 20, nil, {Position = off(60, 12), Size = off(52, 24), TextXAlignment = K.MID}, K.H)
+K.text(rank, "Ranked", 12, K.SOFT, {Position = off(60, 35), Size = off(52, 18), TextXAlignment = K.MID})
+new("TextButton", rank, {Name = "Open", BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 8}).Activated:Connect(function() K.toggle("Ranked") end)
+local rankShown = nil
+on({"Level", "S_Trophies", "InArena"}, function()
+	rank.Visible = (plr:GetAttribute("Level") or 1) >= RC.Level and plr:GetAttribute("InArena") ~= true
+	if not rank.Visible then return end
+	local t = plr:GetAttribute("S_Trophies") or 0
+	local _, r = RC.rank(t)
+	rankText.Text = tostring(t)
+	if r.id ~= rankShown then rankShown = r.id rankArt:ClearAllChildren() K.badge(rankArt, r.id, {Size = UDim2.fromScale(1, 1)}) end
+end)
+local xpSum, xpToken = 0, 0
+RS:WaitForChild("Remotes"):WaitForChild("XPGain").OnClientEvent:Connect(function(n) -- quick hits are added up into one number
+	xpSum += n
+	xpToken += 1
+	local my = xpToken
+	task.wait(0.35)
+	if my ~= xpToken and xpSum < 40 then return end
+	if xpSum > 0 and gui.Enabled and level.Visible then
+		local up = level.AnchorPoint.Y == 1
+		rise("+" .. K.fmt(xpSum) .. " XP", Color3.fromRGB(140, 226, 255), 18, level.Position + (up and off(-284, -40) or off(200, 74)), up and Vector2.new(1, 0) or Vector2.zero)
+	end
+	xpSum = 0
+end)
+
+-- ================= depth and zones
+local ZONES = {{"The Shallows", 0, 40}, {"Twilight Walls", 40, 100}, {"Deep Trench", 100, 180}, {"Glow Caves", 180, 238}, {"The Bottom", 238, 1e9}}
+local depth = K.plate(root, {Name = "Depth", AnchorPoint = Vector2.new(1, 0), Size = off(226, 392), Visible = false})
+local depthText = K.text(depth, "0 m", 44, nil, {Position = off(18, 10), Size = UDim2.new(1, -36, 0, 54)}, K.H)
+local zoneText = K.text(depth, "", 16, K.SOFT, {Position = off(18, 54), Size = UDim2.new(1, -30, 0, 24), Visible = false}, K.H)
+local zoneList = new("Frame", depth, {Name = "Zones", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1)})
+local zones, zone, listMade = {}, 0, false
+local function makeZones() -- five little reef scenes; phones never build them
+	if listMade then return end
+	listMade = true
+	for i, z in ZONES do
+		local q = K.scene(zoneList, i, {Position = off(12, 74 + (i - 1) * 61), Size = UDim2.new(1, -24, 0, 55)}, {r = 8, top = 0.9, bottom = 0.1, dust = 5, cz = 13, cy = 2.6, ly = 3})
+		K.edge(q, K.LINE, 1.3, 0.4)
+		local shade = K.box(q, K.INK, 8, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.42, ZIndex = 5})
+		K.ring(q, false)
+		q.Ring.UICorner.CornerRadius = UDim.new(0, 8)
+		zones[i] = {q = q, shade = shade, t = K.text(q, z[1], 15, K.SOFT, {Position = UDim2.new(0, 12, 1, -28), Size = UDim2.new(1, -16, 0, 22), ZIndex = 6}, K.H)}
+	end
+end
+local function setZone(i, force)
+	if i == zone and not force then return end
+	zone = i
+	zoneText.Text = ZONES[i] and ZONES[i][1] or ""
+	for k, z in zones do
+		local here = k == i
+		z.q.Ring.Visible = here
+		z.shade.BackgroundTransparency = here and 1 or 0.42
+		z.t.TextColor3 = here and K.WHITE or K.SOFT
+	end
+end
+
+-- ================= air and health
+local AIR = Color3.fromRGB(88, 206, 224)
+local function vital(name, icon, color)
+	local f = K.plate(root, {Name = name, AnchorPoint = Vector2.new(0.5, 1), Size = off(420, 50), Visible = false})
+	K.img(f, icon, {Name = "Icon", Position = off(8, 6), Size = off(38, 38)})
+	return f, K.meter(f, color, {Position = off(54, 9), Size = UDim2.new(1, -64, 0, 32)}, 16)
+end
+local air, setAir = vital("Air", T.Images.air, AIR)
+local hp, setHp = vital("Health", T.Images.heart, Color3.fromRGB(238, 84, 96))
+-- running out of air: the edges of the screen go dark and breathe
+local dark = {}
+do
+	local g = new("ScreenGui", plr.PlayerGui, {Name = "AirWarning", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 2})
+	for i, d in {{0, 0, 1, 0.34, 90}, {0, 0.66, 1, 0.34, -90}, {0, 0, 0.26, 1, 0}, {0.74, 0, 0.26, 1, 180}} do
+		local f = new("Frame", g, {Position = UDim2.fromScale(d[1], d[2]), Size = UDim2.fromScale(d[3], d[4]), BackgroundColor3 = Color3.fromRGB(2, 8, 22), BorderSizePixel = 0, BackgroundTransparency = 1})
+		new("UIGradient", f, {Rotation = d[5], Transparency = NumberSequence.new(0, 1)})
+		dark[i] = f
+	end
+end
+
+-- ================= where everything goes
+local function place()
+	local phone, touch = K.isPhone(), K.isTouch()
+	local k = scale.Scale
+	local left, bar = K.topbar()
+	if phone then
+		-- top bar: pearls, bag, level, right of Roblox's own buttons. Second row: menu, goal, depth. Thumbs keep the rest.
+		local x, y = left / k + 8, math.max(2, (bar / k - 58) / 2)
+		pearls.Position, bag.Position = off(x, y), off(x + 184, y)
+		level.AnchorPoint, level.Position, level.Size = Vector2.zero, off(x + 406, y - 4), off(270, 66)
+		rank.AnchorPoint, rank.Position = Vector2.zero, off(x + 684, y - 4)
+		local row = math.max(bar / k, y + 58) + 8
+		menu.Position = off(16, row)
+		for i, b in buttons do b.Position = off((i - 1) * 98, 0) end
+		bookTag.Parent.AnchorPoint, bookTag.Parent.Position = Vector2.new(1, 0), UDim2.new(1, -3, 0, 3) -- the next button is right beside it
+		goal.Position, goal.Size = off(16 + 5 * 98, row), off(math.clamp(K.view().X / k - 506 - 258, 330, 400), 50)
+		depth.Size, depth.Position = off(226, 84), UDim2.new(1, -16, 0, row)
+		depthText.TextSize, zoneText.Visible, zoneList.Visible = 38, true, false
+	else
+		local y = math.max(62, (bar + 4) / k)
+		pearls.Position, bag.Position, goal.Position, goal.Size = off(24, y), off(210, y), off(24, y + 66), off(400, 50)
+		menu.Position = touch and off(24, math.max(y + 128, K.view().Y / k / 2 - 260)) or UDim2.new(0, 24, 0.5, -196)
+		for i, b in buttons do b.Position = off(0, (i - 1) * 98) end
+		bookTag.Parent.AnchorPoint, bookTag.Parent.Position = MID, UDim2.new(1, 0, 0, 10)
+		if touch then level.AnchorPoint, level.Position, rank.AnchorPoint, rank.Position = Vector2.zero, off(434, y - 4), Vector2.zero, off(712, y - 4) -- the jump button lives bottom right
+		else level.AnchorPoint, level.Position, rank.AnchorPoint, rank.Position = Vector2.one, UDim2.new(1, -24, 1, -24), Vector2.one, UDim2.new(1, -302, 1, -24) end
+		depth.Size, depth.Position = off(226, 392), UDim2.new(1, -24, 0, y)
+		depthText.TextSize, zoneText.Visible, zoneList.Visible = 44, false, true
+		makeZones()
+	end
+	setZone(zone, true)
+end
+K.onView(function() task.defer(place) end)
+pcall(function() game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(place) end)
+RS:GetAttributeChangedSignal("TestTouch"):Connect(place)
+
+local airNow, hpNow, lowWas = 1, 1, false
 RunService.Heartbeat:Connect(function(dt)
-	local char=player.Character local hrp=char and char:FindFirstChild("HumanoidRootPart") local hum=char and char:FindFirstChildOfClass("Humanoid")
-	if not hrp or not hum then return end
-	local depth=math.max(0,math.floor(-hrp.Position.Y))
-	depthNum.Text=depth.." m"
-	local zn="SURFACE"
-	if depth>1 then for _,z in ipairs(zones) do if depth<z[1] then zn=z[2] break end end end
-	if zn~=lastZone then zoneL.Text=zn if lastZone~="" then zoneSweep() end lastZone=zn end
-	local b=player:GetAttribute("Breath") or 1 local mb=player:GetAttribute("MaxBreath") or 1
-	local a=math.clamp(b/mb,0,1)
-	air.shown+=(a-air.shown)*math.min(1,dt*8) setArc(air,air.shown)
-	air.v.Text=math.ceil(b).."s"
-	local low=a<0.25
-	if low then flashT+=dt*7 end
-	local ac=low and P.warn or P.lume
-	air.fill.ImageColor3=ac air.ic.ImageColor3=ac air.fill.ImageTransparency=low and (0.3+0.3*math.sin(flashT)) or 0
-	local h=math.clamp(hum.Health/hum.MaxHealth,0,1)
-	hp.shown+=(h-hp.shown)*math.min(1,dt*8) setArc(hp,hp.shown)
-	hp.v.Text=tostring(math.ceil(hum.Health))
+	local ch = plr.Character
+	local r, hu = ch and ch:FindFirstChild("HumanoidRootPart"), ch and ch:FindFirstChildOfClass("Humanoid")
+	if not r or not hu then return end
+	local d = math.max(0, math.floor(-r.Position.Y))
+	local arena = plr:GetAttribute("InArena") == true
+	local under = d > 1 and not arena
+	if depth.Visible ~= under then depth.Visible = under end
+	if under then
+		depthText.Text = d .. " m"
+		for i, z in ZONES do if d >= z[2] and d < z[3] then setZone(i) end end
+	end
+	local step = math.min(1, dt * 8)
+	local b, max = plr:GetAttribute("Breath") or 1, plr:GetAttribute("MaxBreath") or 1
+	local a = math.clamp(b / max, 0, 1)
+	airNow += (a - airNow) * step
+	local low = a < 0.25
+	air.Visible = under or (a < 0.99 and not arena)
+	if air.Visible then
+		local secs = math.ceil(b)
+		setAir(airNow, secs == 1 and "1 second of air" or secs .. " seconds of air", low ~= lowWas and (low and K.HEAD.coral[1] or AIR) or nil)
+		lowWas = low
+		air.Rotation = low and math.sin(os.clock() * 14) * 0.7 or 0
+	end
+	local warn = under and low and (1 - a / 0.25) * (0.75 + 0.25 * math.sin(os.clock() * 5)) or 0
+	for _, f in dark do f.BackgroundTransparency += (1 - warn * 0.95 - f.BackgroundTransparency) * step end
+	local h = math.clamp(hu.Health / hu.MaxHealth, 0, 1)
+	hpNow += (h - hpNow) * step
+	hp.Visible = arena and plr:GetAttribute("ArenaGame") ~= "rush" or h < 0.99
+	if hp.Visible then setHp(hpNow, math.ceil(hu.Health) .. " health") end
+	air.Position = UDim2.new(0.5, 0, 1, -134)
+	hp.Position = UDim2.new(0.5, 0, 1, air.Visible and -190 or arena and -148 or -134)
+	for _, f in {pearls, bag, level, menu} do f.Visible = not arena end
 end)
-
--- hide during the intro, and hide the old level card (LevelUI keeps its XP popups and banners)
-task.spawn(function()
-	local pg=player:WaitForChild("PlayerGui")
-	gui.Enabled=false pg:WaitForChild("IntroGui",4)
-	while pg:FindFirstChild("IntroGui") do gui.Enabled=false task.wait(0.25) end
-	gui.Enabled=true
+task.spawn(function() -- hidden until the opening film is over
+	local pg = plr.PlayerGui
+	pg:WaitForChild("IntroGui", 4)
+	while pg:FindFirstChild("IntroGui") do gui.Enabled = false task.wait(0.25) end
+	gui.Enabled = true
 end)
-task.spawn(function()
-	local lu=player:WaitForChild("PlayerGui"):WaitForChild("LevelUI",20)
-	local card=lu and lu:WaitForChild("LevelCard",10)
-	if card then card.Visible=false card:GetPropertyChangedSignal("Visible"):Connect(function() card.Visible=false end) end
-end)
+UIS.InputBegan:Connect(function(i, typing) if not typing and i.KeyCode == Enum.KeyCode.J and gui.Enabled then openWin("Goals") end end)

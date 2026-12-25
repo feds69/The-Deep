@@ -19,10 +19,10 @@ local function inWater(pos)
 end
 local stops={ -- depth, tint, saturation, contrast, brightness, exposure
 	{0,  Color3.fromRGB(150,236,255), 0.25, 0.10, 0.02, 0},
-	{25, Color3.fromRGB(96,206,255),  0.18, 0.12, -0.02,-0.3},
-	{80, Color3.fromRGB(70,150,245),  0.05, 0.14, -0.08,-0.8},
-	{160,Color3.fromRGB(56,96,215),  -0.05, 0.16, -0.14,-1.3},
-	{240,Color3.fromRGB(46,62,170),  -0.12, 0.18, -0.2, -1.7},
+	{25, Color3.fromRGB(96,206,255),  0.18, 0.12, 0,-0.1},
+	{80, Color3.fromRGB(196,232,252),  0.14, 0.08, 0.02, 0.15},
+	{160,Color3.fromRGB(206,224,252),  0.12, 0.09, 0.02, 0.2},
+	{240,Color3.fromRGB(196,192,246),  0.06, 0.11, 0, 0},
 }
 local function sample(d)
 	for i=1,#stops-1 do local a,b=stops[i],stops[i+1]

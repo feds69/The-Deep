@@ -80,24 +80,24 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
 ---
 
 ## Phase B: Battles
-### ☐ 9. Event scheduler + battle lobby + pot *(~1)*
+### ✅ 9. Event scheduler + battle lobby + pot *(done 25 Dec 2026, see [[Battle]])*
 - In each 20-min window, Golden Coral and Battle happen once each at random times, at least 5 minutes apart.
 - YES/NO prompt, pot zoom-out view, real pot listed at the top.
-### ☐ 10. 3 battle games + pot payout *(~1.5)*
-- **Ask first:** the 3 modes, team vs solo.
-### ☐ 11. Ranked + ranked road *(~1.25)*
-- **Ask first:** unlock level, rank names.
+### ✅ 10. 3 battle games + pot payout *(done 25 Dec 2026, see [[Battle]])*
+- Coral Rush, Harpoon Hunt and Reef Defence (two teams). One diver alone plays them for medals.
+### ✅ 11. Ranked + ranked road *(done 25 Dec 2026, see [[Ranked]])*
+- Level 10. Driftwood, Reef, Pearl, Abyss, Leviathan.
 
 ## Phase C: After Page 1 (the "real game")
-### ☐ 12. Breeding + Book pages 2+ *(~1.5)*
-- Breeding tank, recipes, Randomise option, new species to discover.
-### ☐ 13. Crafting + potions → coral pets *(~1.5)*
-### ☐ 14. Boat + Reef 2 + ??? map + trading hub placeholder *(~1.5)*
+### ✅ 12. Breeding + Book page II *(done 25 Dec 2026, see [[Breeding & Hybrids]])*
+- 30 hybrids from two different corals, a Random partner. Pages for Reef 2 to 4 wait for corals of those reefs.
+### ✅ 13. Crafting + potions → coral pets *(done 25 Dec 2026, see [[Coral Pets]])*
+### ✅ 14. Boat + Reef 2 + ??? map + trading hub  *(done 25 Dec 2026, see [[Reef & Ocean]])*
 
 ## Phase D: Retention
-### ☐ 15. Daily spin wheel + 15-min streak *(~0.5)*
-### ☐ 16. Friend boost (+10/12/14%) *(~0.25)*
-### ☐ 17. Five leaderboards *(~0.5)*
+### ✅ 15. Daily spin wheel + 15-min streak  *(wheel 30 Nov, streak and goals 25 Dec 2026)*
+### ✅ 16. Friend boost (+10/12/14%)  *(done 25 Dec 2026)*
+### ✅ 17. Five leaderboards  *(done 30 Nov, spawn boards filled 25 Dec 2026)*
 
 ## Phase E: Monetisation + launch prep
 ### ☐ 18. Skins, pets, passes, packs + real Robux IDs *(~1)*
@@ -107,7 +107,7 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
 - ☐ 20. Page-1 coral models (5 at a time)
 - ☐ 21. Remaining picks + goggles + bags
 - ☐ 22. Book art polish + custom book sound
-- ☐ 23. Pets, Reef 2, boat
+- ✅ 23. Pets, Reef 2, boat *(done 25 Dec 2026)*
 - ☐ 24. Final VFX/UI polish + AI-tell audit
 
 **Total ≈ 21 builds. Starter game (Phase A) ≈ 6.5 builds.**
@@ -117,7 +117,7 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
 ## Notes for later steps
 - Currency stays **pearls**. Trading is postponed (placeholder spot only, step 14).
 - Golden coral's role is decided in the polish phase, after Milestone A.
-- The Golden Coral event keeps its own 15-min loop until step 9.
+- (25 Dec) The Golden Coral, the Battle and the Night Tide are started by `EventCalendar`, not by their own loops.
 - (Step 1) Reef corals are now species clones placed at the OLD reef spots. Step 2's spawner should replace them. Species `condition` (cave / night / shark) is stored but not enforced yet; step 2 enforces it.
 - (Step 1) Mining still gives the old zone shards (via `Tier` = zone index, capped at 4) until step 3 changes drops to coral items.
 - (Step 1) Place saved as version 86. Team Create is in use (someone else saved versions 64–85), so check the version history before overwriting.
@@ -142,3 +142,4 @@ Studio: place 91352914814452. Use `list_roblox_studios` for the current studio i
   5. sell plain coral to Finn
   6. the Shell Pick (180 pearls) goal
 - Runs once per player and is saved as `data.tut`. Veterans skip it automatically, and it can always be skipped. Admin: "RESTART TUTORIAL".
+- (25 Dec) Steps 9 to 14 done in one go. What each one became: [[Battle]], [[Ranked]], [[Breeding & Hybrids]], [[Coral Pets]] and the sea chart in [[Reef & Ocean]]. Open: step 8 (a timed run with real players), 18 (Robux ids), 19 (more than two players, live saving) and the art steps 20 to 22 and 24.
