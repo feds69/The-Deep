@@ -1,0 +1,2 @@
+-- Starts the sea's look (foam, glowing shallows, sun glints, horizon). The old foam script and the arch are in ServerStorage.PreWater_24Dec.
+require(game:GetService("ReplicatedStorage"):WaitForChild("SeaLook")).start()

@@ -56,7 +56,6 @@ ev.OnServerEvent:Connect(function(plr, action)
 		if not hand or not hrp or not hum or hum.Health <= 0 or hrp.Position.Y > -2 then return end
 		local m = KIT:Clone()
 		local handle = m.PrimaryPart
-		-- cylinder held straight up above the raised hand (hand's -Y points up when the arm is raised)
 		m:PivotTo(hand.CFrame * CFrame.new(0, -2.3, 0) * CFrame.Angles(0, 0, math.pi / 2))
 		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") then
@@ -71,11 +70,9 @@ ev.OnServerEvent:Connect(function(plr, action)
 				local base = p.Size p:SetAttribute("BaseSize", base)
 				p.Size = base * 0.3
 				table.insert(caps, p)
-				-- springy inflate: a quick puff, then it wobbles up to full size
 				TweenService:Create(p, TweenInfo.new(INFLATE, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out, 0, false, 0.15), { Size = base * 1.12 }):Play()
 				bubbles(p, 30)
 			elseif p:IsA("BasePart") then
-				-- the cylinder itself pops into the hand instead of appearing at full size
 				local base = p.Size
 				p.Size = base * 0.25
 				TweenService:Create(p, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = base }):Play()

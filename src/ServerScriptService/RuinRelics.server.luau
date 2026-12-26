@@ -3,15 +3,14 @@
 -- Each chest has its own 10-minute cooldown per player, so the ruins are worth a trip every session.
 local Players=game:GetService("Players")
 local RS=game.ReplicatedStorage
-local Progression=require(game.ServerScriptService:WaitForChild("Progression"))
+local Progression=require(game.ServerScriptService:WaitForChild("Progression")) local Eco=require(RS:WaitForChild("Economy")) local fmt=require(RS:WaitForChild("PearlIcon")).fmt
 local Notify=RS:WaitForChild("Notify")
 local ruins=workspace:WaitForChild("World"):WaitForChild("SunkenRuins")
 local rng=Random.new()
 local COOLDOWN=600
 local SPOTS={{300,100},{278,120},{322,82},{262,140},{340,60},{325,150},{285,165},{250,105}}
 local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Include rp.FilterDescendantsInstances={workspace.Terrain} rp.IgnoreWater=true
-local function tier(p) local pw=p:GetAttribute("PickPower") or 1 return ({[1]=1,[2]=2,[3]=4,[5]=8,[8]=15})[pw] or 1 end
-local opened={} -- opened[userId][i]=time
+local function put(plr,id) local inv=plr.Inventory local v=inv:FindFirstChild(id) or Instance.new("IntValue") v.Name=id v.Value+=1 v.Parent=inv end
 local folder=ruins:FindFirstChild("Relics") or Instance.new("Folder",ruins) folder.Name="Relics" folder:ClearAllChildren()
 for i,s in ipairs(SPOTS) do
 	local r=workspace:Raycast(Vector3.new(s[1],-20,s[2]),Vector3.new(0,-200,0),rp)
@@ -27,22 +26,21 @@ for i,s in ipairs(SPOTS) do
 	local touchBox=Instance.new("Part") touchBox.Name="Touch" touchBox.Size=Vector3.new(7,6,7) touchBox.Transparency=1 touchBox.Anchored=true touchBox.CanCollide=false touchBox.CFrame=base.CFrame*CFrame.new(0,1,0) touchBox.Parent=m
 	touchBox.Touched:Connect(function(hit)
 		local plr=Players:GetPlayerFromCharacter(hit.Parent) if not plr or not plr:GetAttribute("Loaded") then return end
-		opened[plr.UserId]=opened[plr.UserId] or {}
-		local last=opened[plr.UserId][i] or 0
-		if os.time()-last<COOLDOWN then return end
-		opened[plr.UserId][i]=os.time()
-		local t=tier(plr) local pearls=math.floor(rng:NextInteger(40,90)*t*(plr:GetAttribute("PotionPearlMult") or 1))
-		plr.leaderstats.Pearls.Value+=pearls Progression.Award(plr,30*t)
+		local key="S_Relic"..i -- saved with the player, so leaving and coming back doesn't reset a chest
+		if os.time()-(plr:GetAttribute(key) or 0)<COOLDOWN then return end
+		plr:SetAttribute(key,os.time())
+		local pearls=Eco.pearls(plr,Eco.Minutes.Relic*rng:NextNumber(0.7,1.4))
+		plr.leaderstats.Pearls.Value+=pearls Progression.Award(plr,Eco.xp(plr,30))
 		local bonus=""
 		local roll=rng:NextNumber()
 		if roll<0.04 then
-			local inv=plr.Inventory local v=inv:FindFirstChild("reef_epic") or Instance.new("IntValue") v.Name="reef_epic" v.Value+=1 v.Parent=inv bonus=" + an Epic Reef Coral!"
-			Notify:FireAllClients("Ruin treasure!",plr.DisplayName.." pulled an Epic Reef Coral from the Sunken Ruins.")
+			local id=Eco.coral(plr,true) put(plr,id) bonus=" and a rarer Reef Coral!"
+			Notify:FireAllClients("Ruin treasure",plr.DisplayName.." found a rare Reef Coral in the Sunken Ruins.")
 		elseif roll<0.16 then
-			local inv=plr.Inventory local v=inv:FindFirstChild("reef_rare") or Instance.new("IntValue") v.Name="reef_rare" v.Value+=1 v.Parent=inv bonus=" + a Rare Reef Coral"
+			put(plr,Eco.coral(plr)) bonus=" and a Reef Coral"
 		end
 		plr:SetAttribute("S_Relics",(plr:GetAttribute("S_Relics") or 0)+1)
-		Notify:FireClient(plr,"Relic opened",pearls.." pearls"..bonus)
+		Notify:FireClient(plr,"Relic opened","+"..fmt(pearls).." pearls"..bonus)
 	end)
 end
-Players.PlayerRemoving:Connect(function(p) opened[p.UserId]=nil end)
+

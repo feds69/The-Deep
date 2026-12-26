@@ -1,3 +1,4 @@
+-- SharkAlert: the shark warning, the red edge when it is close, and the bite.
 local RS=game.ReplicatedStorage local R=RS:WaitForChild("Remotes") local TweenService=game:GetService("TweenService") local RunService=game:GetService("RunService")
 local T=require(RS:WaitForChild("UITheme"))
 local player=game.Players.LocalPlayer

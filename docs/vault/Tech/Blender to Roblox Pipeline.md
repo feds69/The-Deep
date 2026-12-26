@@ -15,3 +15,5 @@ Blender file: `~/Pictures/TheDeepIcons/models/TheDeep_props.blend` (collections 
 7. **Icon**: orthographic EEVEE render with transparent background → crop + dark outline (and soft glow for the coral pick) in Blender → upload as Decal → add to `T.Images`.
 
 Notes: FBX imports mirrored on X — rotate 180° around the handle axis if a pick is asymmetric.
+
+**Keep it light:** coral branches, plants and other repeated pieces look the same with a third of the triangles (Blender: Weld, then Decimate 0.33 to 0.45, then stretch back to the old box so size and place don't move). Never decimate walls, frames or round roofs. Swap in Studio with `MeshPart:ApplyMesh`, then set Size and CFrame again.

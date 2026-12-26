@@ -1,16 +1,11 @@
 -- Interactive dive: back 1.5 somersault off the dock into the reef
 local PPS=game:GetService("ProximityPromptService") local TweenService=game:GetService("TweenService") local RunService=game:GetService("RunService") local SoundService=game:GetService("SoundService")
 local player=game.Players.LocalPlayer local cam=workspace.CurrentCamera
-local T=require(game.ReplicatedStorage:WaitForChild("UITheme"))
 local busy=false
 local gui=Instance.new("ScreenGui") gui.Name="DiveCinematic" gui.IgnoreGuiInset=true gui.ResetOnSpawn=false gui.DisplayOrder=40 gui.Parent=player:WaitForChild("PlayerGui")
 local top=Instance.new("Frame",gui) top.BackgroundColor3=Color3.fromRGB(6,14,28) top.BorderSizePixel=0 top.Size=UDim2.fromScale(1,0.1) top.Position=UDim2.fromScale(0,-0.1)
 local bot=top:Clone() bot.Parent=gui bot.Position=UDim2.fromScale(0,1)
 local flash=Instance.new("Frame",gui) flash.BackgroundColor3=Color3.fromRGB(220,245,255) flash.BorderSizePixel=0 flash.Size=UDim2.fromScale(1,1) flash.BackgroundTransparency=1
-local title=T.title(gui,"The Sunlit Reef",64) title.AnchorPoint=Vector2.new(0.5,0.5) title.Position=UDim2.fromScale(0.5,0.4) title.Size=UDim2.new(1,0,0,80) title.TextTransparency=1
-local tstroke=title:FindFirstChildOfClass("UIStroke") tstroke.Transparency=1 tstroke.Thickness=4
-local sub=T.text(gui,"WATCH YOUR AIR · FINN BUYS EVERY SHARD",20,Color3.fromRGB(255,224,200),T.Body) sub.AnchorPoint=Vector2.new(0.5,0.5) sub.Position=UDim2.fromScale(0.5,0.49) sub.Size=UDim2.new(1,0,0,30) sub.TextTransparency=1
-local line=Instance.new("Frame",gui) line.AnchorPoint=Vector2.new(0.5,0.5) line.Position=UDim2.fromScale(0.5,0.455) line.Size=UDim2.fromOffset(0,3) line.BorderSizePixel=0 line.BackgroundColor3=T.Coral
 
 local function tw(o,t,props,style,dir) local x=TweenService:Create(o,TweenInfo.new(t,style or Enum.EasingStyle.Quad,dir or Enum.EasingDirection.Out),props) x:Play() return x end
 local function sound(id,vol,speed) local s=Instance.new("Sound") s.SoundId=id s.Volume=vol or 1 s.PlaybackSpeed=speed or 1 s.Parent=SoundService s:Play() game.Debris:AddItem(s,6) end
@@ -98,14 +93,9 @@ local function dive(prompt)
 	trail.Rate=0 game.Debris:AddItem(trail,2)
 	char:SetAttribute("DivePose",nil)
 	hrp.Anchored=false
-	tw(line,1,{Size=UDim2.fromOffset(180,3)},Enum.EasingStyle.Quint)
-	tw(title,1.1,{TextTransparency=0}) tw(tstroke,1.1,{Transparency=0})
-	task.delay(0.35,function() tw(sub,1.1,{TextTransparency=0}) end)
 	cam.CameraType=Enum.CameraType.Custom controls(true)
 	tw(top,0.8,{Position=UDim2.fromScale(0,-0.1)}) tw(bot,0.8,{Position=UDim2.fromScale(0,1)})
-	task.wait(2.8)
-	tw(title,1.1,{TextTransparency=1}) tw(tstroke,1.1,{Transparency=1}) tw(sub,1.1,{TextTransparency=1}) tw(line,1,{Size=UDim2.fromOffset(0,3)})
-	task.wait(1.3) busy=false prompt.Enabled=true
+	task.wait(1.5) busy=false prompt.Enabled=true
 end
 local hook=Instance.new("BindableEvent") hook.Name="DiveTest" hook.Parent=script
 local function findDivePrompt() for _,d in ipairs(workspace:WaitForChild("Island"):GetDescendants()) do if d:IsA("ProximityPrompt") and d:GetAttribute("Dive") then return d end end end

@@ -1,7 +1,6 @@
 -- Depth barriers: a red sheet at the top of each zone. You can only pass if your goggles reach that zone.
 -- Locked sheets are solid for you (client-side collision) and you get pushed back up if you slip past.
 -- Unlocked sheets fade out for you. Players in the tutorial (and admins with BypassDepth) pass freely.
--- Sheets live in Workspace.Ocean.DepthBarriers (Order 1-4 at depth 40/100/180/238, Need = goggles id).
 local Players=game:GetService("Players") local RS=game.ReplicatedStorage local RunService=game:GetService("RunService")
 local plr=Players.LocalPlayer
 local folder=workspace:WaitForChild("Ocean"):WaitForChild("DepthBarriers")
@@ -18,6 +17,7 @@ local function locked(b)
 	return (b:GetAttribute("Order") or 1)>r
 end
 local lastToast=0
+local deep=0 -- how long you've been far below a locked sheet
 local function refresh()
 	for _,b in ipairs(folder:GetChildren()) do
 		local lock=locked(b)
@@ -31,13 +31,15 @@ plr:GetAttributeChangedSignal("Goggles"):Connect(refresh)
 plr:GetAttributeChangedSignal("TutorialStep"):Connect(refresh)
 plr:GetAttributeChangedSignal("BypassDepth"):Connect(refresh)
 refresh()
-RunService.Heartbeat:Connect(function()
+RunService.Heartbeat:Connect(function(dt)
 	local c=plr.Character local h=c and c:FindFirstChild("HumanoidRootPart") if not h then return end
 	local p=h.Position if not inReef(p) then return end
 	local list=folder:GetChildren() table.sort(list,function(a,b) return (a:GetAttribute("Order") or 0)<(b:GetAttribute("Order") or 0) end)
 	for _,b in ipairs(list) do
 		if locked(b) then
 			local line=-(b:GetAttribute("Depth") or 0)
+			-- far below the sheet means a teleport (first dive, ferry): the reason can arrive a moment later, so wait before pushing
+			if p.Y<line-10 then deep+=dt if deep<1.5 then break end else deep=0 end
 			if p.Y<line+2.5 then
 				local v=h.AssemblyLinearVelocity
 				if p.Y<line+1 then c:PivotTo(CFrame.new(p.X,line+3,p.Z)*(h.CFrame-h.Position)) end

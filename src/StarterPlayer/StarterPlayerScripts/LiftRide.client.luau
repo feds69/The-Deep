@@ -17,6 +17,14 @@ RS:WaitForChild("Remotes"):WaitForChild("LiftRide").OnClientEvent:Connect(functi
 	face = face.Magnitude > 0.1 and face.Unit or Vector3.new(0, 0, -1)
 	local function cf(p) return CFrame.lookAt(p, p + face) end
 	hrp.Anchored = true
+	-- turn the camera the way you are going to land, so the island and its shops are in front of you
+	local cam = workspace.CurrentCamera
+	if cam.CameraType == Enum.CameraType.Custom then
+		for _ = 1, 3 do
+			cam.CFrame = CFrame.lookAt(hrp.Position - face * 12 + Vector3.new(0, 4, 0), hrp.Position + Vector3.new(0, 1.5, 0))
+			RunService.RenderStepped:Wait()
+		end
+	end
 	local head = char:FindFirstChild("Head")
 	local feetY = hrp.Position.Y - hrp.Size.Y / 2 - hum.HipHeight
 	local charH = head and (head.Position.Y + head.Size.Y / 2 - feetY) or 5.5 -- feet to top of head (ignores held tools)

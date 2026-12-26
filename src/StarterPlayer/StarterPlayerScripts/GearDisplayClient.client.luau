@@ -11,8 +11,8 @@ RunService.RenderStepped:Connect(function()
 	for s,d in pairs(slots) do
 		if not s.Parent then slots[s]=nil continue end
 		if (d.base.Position-cam.CFrame.Position).Magnitude<120 then
-			local bob=math.sin(t*1.6+d.ph)*0.12
-			local spin=math.sin(t*0.6+d.ph)*math.rad(35)
+			local bob=math.sin(t*1.6+d.ph)*0.07
+			local spin=math.sin(t*0.6+d.ph)*math.rad(14)
 			d.it:PivotTo(d.base*CFrame.new(0,bob,0)*CFrame.Angles(0,spin,0))
 		end
 	end
