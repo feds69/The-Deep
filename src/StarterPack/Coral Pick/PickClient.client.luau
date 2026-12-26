@@ -108,8 +108,14 @@ RS:WaitForChild("MineHold").Event:Connect(function(on)
 end)
 R:WaitForChild("MineFX").OnClientEvent:Connect(function(_, kind, who) if who == plr and (kind == "locked" or kind == "bagfull") then holding = false end end)
 
+local nextLook = 0
 RunService.Heartbeat:Connect(function()
-	target = equipped and not plr:GetAttribute("InArena") and aim() or nil
+	local now = os.clock()
+	if not equipped or plr:GetAttribute("InArena") then target = nil
+	elseif now >= nextLook or target and not (target.Parent and open(target)) then -- twenty looks a second are plenty
+		nextLook = now + 0.05
+		target = aim()
+	end
 	outline.Enabled, card.Enabled = target ~= nil, target ~= nil
 	if target then
 		if outline.Adornee ~= target then outline.Adornee, outline.Parent, card.Adornee = target, target, target.PrimaryPart end

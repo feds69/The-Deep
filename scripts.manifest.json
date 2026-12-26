@@ -307,7 +307,7 @@
   "disabled": false,
   "file": "src/ReplicatedStorage/SeaLook.luau",
   "attributes": [],
-  "lines": 43
+  "lines": 44
  },
  {
   "studioPath": "ReplicatedStorage.ShopConfig",
@@ -643,7 +643,7 @@
   "disabled": false,
   "file": "src/StarterPack/Coral Pick/PickClient.client.luau",
   "attributes": [],
-  "lines": 124
+  "lines": 130
  },
  {
   "studioPath": "StarterPack.Coral Pick.PickFX",
@@ -819,7 +819,7 @@
   "disabled": false,
   "file": "src/StarterPlayer/StarterPlayerScripts/IslandFX.client.luau",
   "attributes": [],
-  "lines": 35
+  "lines": 42
  },
  {
   "studioPath": "StarterPlayer.StarterPlayerScripts.IslandLifeClient",
@@ -931,7 +931,7 @@
   "disabled": false,
   "file": "src/StarterPlayer/StarterPlayerScripts/SceneryClient.client.luau",
   "attributes": [],
-  "lines": 164
+  "lines": 206
  },
  {
   "studioPath": "StarterPlayer.StarterPlayerScripts.SeaCreatures",

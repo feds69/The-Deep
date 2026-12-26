@@ -4,15 +4,59 @@
 --   * Deep under water the island above is taken away in small steps, and put back before you surface.
 --   * Corals and rocks too far away to matter are taken away too (closer on phones). There are about 280 corals of up to 83 parts, and 1,000 rocks.
 --   * The same goes for the island's coral gardens, the pearl wall and the gear on the shop wall: 3,700 little parts together.
+--   * Coral branches, plants and other small things only cast a shadow near you. Walls, roofs and docks always do.
+--   * If the game still runs slowly, all these distances shrink a little until it runs well again (Tight attribute: 1 = full distance).
 local RunService = game:GetService("RunService")
 if not game:IsLoaded() then game.Loaded:Wait() end
 local plr, cam = game:GetService("Players").LocalPlayer, workspace.CurrentCamera
 local island, arena = workspace:WaitForChild("Island"), workspace:WaitForChild("Arena")
 
+local UIS = game:GetService("UserInputService")
+local function low() return plr:GetAttribute("SetLowGfx") == true or UIS.TouchEnabled and not UIS.MouseEnabled end
+
+local tight = 1 -- 1 = everything at its full distance, 0.65 = the closest it ever gets
 task.spawn(function()
+	task.wait(20) -- loading in is always slow and says nothing
+	local slow, good = 0, 0
+	while true do
+		local frames, t0 = 0, os.clock()
+		while os.clock() - t0 < 2 do RunService.Heartbeat:Wait() frames += 1 end
+		local fps = frames / (os.clock() - t0)
+		slow, good = fps < 48 and slow + 1 or 0, fps > 57 and good + 1 or 0
+		if fps < 5 then slow = 0 end -- the window is in the background
+		if slow >= 3 and tight > 0.65 then tight, slow = math.max(tight - 0.175, 0.65), 0
+		elseif good >= 45 and tight < 1 then tight, good = math.min(tight + 0.175, 1), 0 end
+		plr:SetAttribute("Tight", tight)
+	end
+end)
+
+task.spawn(function()
+	local SIZE, cells = 40, {}
 	for i, d in island:GetDescendants() do
-		if d:IsA("BasePart") and d.CastShadow and math.max(d.Size.X, d.Size.Y, d.Size.Z) < 1.6 then d.CastShadow = false end
+		if d:IsA("BasePart") and d.CastShadow then
+			local big = math.max(d.Size.X, d.Size.Y, d.Size.Z)
+			if big < 1.6 then d.CastShadow = false
+			elseif big < 5 or d:IsA("MeshPart") and not d.CanCollide and not d.Name:find("_look", 1, true) then
+				local k = (d.Position / SIZE):Floor()
+				local c = cells[tostring(k)]
+				if not c then c = {at = (k + Vector3.one * 0.5) * SIZE, on = true} cells[tostring(k)] = c end
+				c[#c + 1] = d
+			end
+		end
 		if i % 1500 == 0 then task.wait() end
+	end
+	while true do
+		local here, far, n = cam.CFrame.Position, (low() and 60 or 120) * tight, 0
+		for _, c in cells do
+			local on = (c.at - here).Magnitude < far + (c.on and 15 or 0)
+			if on ~= c.on then
+				c.on = on
+				for _, d in ipairs(c) do d.CastShadow = on end
+				n += #c
+				if n > 80 then break end
+			end
+		end
+		task.wait(0.07)
 	end
 end)
 
@@ -40,8 +84,6 @@ local battle = set(decor)
 battle.away = plr:GetAttribute("InArena") ~= true
 plr:GetAttributeChangedSignal("InArena"):Connect(function() if plr:GetAttribute("InArena") then battle.now(false) else battle.away = true end end)
 
-local UIS = game:GetService("UserInputService")
-local function low() return plr:GetAttribute("SetLowGfx") == true or UIS.TouchEnabled and not UIS.MouseEnabled end
 local detail, skip = {}, {} -- only here while you are close enough to make them out: how close on a computer, and on a phone
 local function only(o, desktop, phone)
 	local at, n = Vector3.zero, 0
@@ -53,10 +95,10 @@ end
 do
 	local shops, life = island:FindFirstChild("Shops"), island:FindFirstChild("Life")
 	local wall, gear = shops and shops:FindFirstChild("PearlWall", true), shops and shops:FindFirstChild("GearDisplay", true)
-	if wall then only(wall, 200, 110) end
-	if gear then only(gear, 200, 110) end
+	if wall then only(wall, 150, 100) end
+	if gear then only(gear, 150, 100) end
 	local gardens = life and life:FindFirstChild("CoralGardens")
-	for _, c in gardens and gardens:GetChildren() or {} do only(c, 280, 120) end
+	for _, c in gardens and gardens:GetChildren() or {} do only(c, 240, 120) end
 end
 
 local KEEP = {MainDock = true, DiveWay = true, SpawnLocation = true} -- where you come back up
@@ -83,7 +125,7 @@ task.spawn(function()
 	while true do
 		local here, phone, moved = cam.CFrame.Position, low(), 0
 		for _, e in detail do
-			local want = not land.away and (e.at - here).Magnitude < (phone and e.farPhone or e.far) * (e.here and 1.1 or 1)
+			local want = not land.away and (e.at - here).Magnitude < (phone and e.farPhone or e.far) * tight * (e.here and 1.1 or 1)
 			if want ~= e.here then
 				e.here = want
 				e.o.Parent = want and e.home or nil
@@ -98,7 +140,7 @@ end)
 -- ================= far corals and rocks: the haze hides them anyway
 local ocean = workspace:WaitForChild("Ocean")
 local reef = ocean:WaitForChild("Reef")
-local function reach() return low() and 120 or 190 end
+local function reach() return (low() and 120 or 190) * tight end
 local function nearest(list, n) -- the n closest ones, so what's right in front of you never comes last
 	table.sort(list, function(x, y) return x[1] < y[1] end)
 	for i = #list, n + 1, -1 do list[i] = nil end

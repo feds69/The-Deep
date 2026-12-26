@@ -414,3 +414,28 @@ Next
 4. Reef 3: its own corals, page III, and its name on the sea chart.
 
 Blender files: `~/Pictures/TheDeepIcons/pets25dec/` (`pets.py`, `badges.py`).
+
+## 26 Dec - Speed (LIVE in the place, saved as version 441, NOT published)
+Fedor said the game felt a little laggy. It was the game as well as his laptop: on the island and in the shallows the graphics card was asked for more than one frame's worth of work. Deep water and the Lagoon were fine.
+
+Measured on Fedor's MacBook Air in Studio, same views, quality Automatic (16.7 ms is the budget for 60 fps; triangles in millions)
+
+| View | Graphics card before | after | Triangles before | after | Shadow triangles before | after |
+|---|---|---|---|---|---|---|
+| Spawn | 21.3 ms | 17.3 | 2.50 | 2.15 | 3.31 | 1.40 |
+| Plaza | 18.6 ms | 11.7 | 1.87 | 1.37 | 3.61 | 1.30 |
+| Dock, looking at the island | 27.1 ms (50 fps) | 19.2 (60 fps) | 4.71 | 3.72 | 4.05 | 0.80 |
+| Breeding Lab | 19.3 ms | 15.1 | 4.07 | 3.16 | 3.72 | 0.82 |
+| Shallows | 17.7 ms | 14.0 | 3.55 | 2.68 | 3.36 | 1.00 |
+
+What changed
+- **Lighter coral on the villas, shops, tunnels and the Coral Dome**, palm trunks and two reef stones: 186 meshes with a third to a half of the triangles, same outline and size. Walls, frames and stone are untouched. The shops' solid parts are still the old meshes, now invisible, with a `_look` part on top, so walking into walls feels the same.
+- `SceneryClient`: coral, plants and small things cast a shadow only within 120 studs (60 on phones). Walls, roofs and docks always do. The pearl wall and gear wall are drawn from 150 studs, the coral gardens from 240.
+- `SceneryClient` also watches the frame rate. Below 48 fps for 6 seconds, those distances shrink (down to 65%), and grow back after a long good spell. Player attribute `Tight`.
+- `SeaLook`: foam behind you rests, and far foam is one layer. `IslandFX`: the fountain only turns when you can see it. `PickClient`: looks for a coral 20 times a second, not every frame.
+
+Checked: a flight over the island and down to the Bottom and back (58.5 fps on average, 1 frame in 1,744 over 45 ms), pictures of the shops, dock and shallows, mining, selling, fountain. No script errors. Not checked: a real phone, a live server, and the opening film was not watched again with the lighter meshes.
+
+Good to know: a MacBook Air has no fan. After about 15 minutes of constant tests the same view got a third slower from heat alone, so let it cool before comparing numbers.
+
+Go back: `ServerStorage.PrePerf_26Dec` has every old mesh (attribute `New` = the mesh that replaced it) and the four old scripts. Blender files: `~/Pictures/TheDeepIcons/perf26dec/`.
